@@ -8393,8 +8393,21 @@ function isStillTheVisibleCurrentBall(ball, matchId) {
  );
 }
 
-function playSingleBingoVoice(url, requestId, ball, matchId) {
- if (requestId !== frickBingoVoiceRequestId || !isStillTheVisibleCurrentBall(ball, matchId)) return;
+function canPlayBingoVoiceItem(item) {
+ if (!item || !voiceMode) return false;
+ if (item.finish) return String(currentGameId || "") === String(item.matchId || "");
+ return isStillTheVisibleCurrentBall(item.ball, item.matchId);
+}
+
+function playSingleBingoVoice(item, requestId) {
+ const isFinish = !!item.finish;
+ const stillValid = () => isFinish
+  ? voiceMode && String(currentGameId || "") === String(item.matchId || "")
+  : isStillTheVisibleCurrentBall(item.ball, item.matchId);
+ if (requestId !== frickBingoVoiceRequestId || !stillValid()) {
+  frickBingoVoiceQueuePlaying = false;
+  return;
+ }
  if (!window.frickBingoVoiceAudio) {
   window.frickBingoVoiceAudio = new Audio();
   window.frickBingoVoiceAudio.preload = "auto";
@@ -8415,7 +8428,7 @@ function playSingleBingoVoice(url, requestId, ball, matchId) {
  };
  audio.oncanplay = () => {
   audio.oncanplay = null;
-  if (requestId !== frickBingoVoiceRequestId || !isStillTheVisibleCurrentBall(ball, matchId)) {
+  if (requestId !== frickBingoVoiceRequestId || !stillValid()) {
    frickBingoVoiceQueuePlaying = false;
    playNextBingoVoice();
    return;
@@ -8424,9 +8437,10 @@ function playSingleBingoVoice(url, requestId, ball, matchId) {
   audio.play().catch(error => {
    console.warn("Bingo voice playback failed:", error);
    frickBingoVoiceQueuePlaying = false;
+   playNextBingoVoice();
   });
  };
- audio.src = url;
+ audio.src = item.url;
  audio.load();
 }
 
@@ -8434,14 +8448,19 @@ function playNextBingoVoice() {
  frickBingoVoiceGapTimer = null;
  if (!voiceMode || frickBingoVoiceQueuePlaying || !frickBingoVoiceQueue.length) return;
  const item = frickBingoVoiceQueue.shift();
+ if (!canPlayBingoVoiceItem(item)) {
+  playNextBingoVoice();
+  return;
+ }
  frickBingoVoiceQueuePlaying = true;
  const requestId = ++frickBingoVoiceRequestId;
- playSingleBingoVoice(item.url, requestId);
+ playSingleBingoVoice(item, requestId);
 }
 
-function queueBingoVoice(url) {
- if (!voiceMode) return;
- frickBingoVoiceQueue.push({ url });
+function queueBingoVoice(url, ball, matchId) {
+ if (!isStillTheVisibleCurrentBall(ball, matchId)) return;
+ // Replace stale pending calls so only the ball currently shown can be spoken.
+ frickBingoVoiceQueue = [{ url, ball, matchId }];
  if (!frickBingoVoiceQueuePlaying && !frickBingoVoiceGapTimer) playNextBingoVoice();
 }
 
@@ -8452,13 +8471,14 @@ const frickBingoSpokenBallKeys = new Set();
 function speakNumber(letter, number){
  const ball = Number(number === undefined ? letter : number);
  if(!voiceMode || !Number.isInteger(ball) || ball < 1 || ball > 75) return;
- const matchKey = String(currentGameId || "current-game") + ":" + ball;
+ const matchId = String(currentGameId || "");
+ const matchKey = matchId + ":" + ball;
  if (frickBingoSpokenBallKeys.has(matchKey)) return;
  frickBingoSpokenBallKeys.add(matchKey);
  window.frickBingoLastSpokenBallKey = matchKey;
  loadBingoVoiceClip(ball).then(url => {
-  if(!voiceMode) return;
-  queueBingoVoice(url);
+  if(!isStillTheVisibleCurrentBall(ball, matchId)) return;
+  queueBingoVoice(url, ball, matchId);
  }).catch(error => {
   frickBingoSpokenBallKeys.delete(matchKey);
   console.warn("Amharic Bingo voice loading failed:", error);
@@ -8480,7 +8500,7 @@ function announceBingoFinished() {
    if (!voiceMode) return;
    // Finish announcement waits until any queued ball calls have completed.
    const finishUrl = URL.createObjectURL(blob);
-   frickBingoVoiceQueue.push({ url: finishUrl });
+   frickBingoVoiceQueue.push({ url: finishUrl, finish: true, matchId });
    if (!frickBingoVoiceQueuePlaying && !frickBingoVoiceGapTimer) playNextBingoVoice();
   })
   .catch(error => {
