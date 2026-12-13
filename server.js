@@ -5,6 +5,7 @@ const TelegramBot = require("node-telegram-bot-api");
 const Database = require("better-sqlite3");
 const crypto = require("crypto");
 const path = require("path");
+const { AddisAI } = require("addisai");
 
 const app = express();
 
@@ -9243,6 +9244,82 @@ res.sendFile(
 }
 
 );
+
+// ======================================================
+// ADDIS AI AMHARIC VOICE TEST
+// Authenticated Telegram users only; one test per 30 seconds.
+// ======================================================
+const addisVoiceTestCooldowns = new Map();
+
+app.post("/api/voice/test", auth, async (req, res) => {
+    const apiKey = String(process.env.ADDIS_API_KEY || "").trim();
+
+    if (!apiKey) {
+        return res.status(503).json({
+            success: false,
+            error: "Addis AI is not configured on the server"
+        });
+    }
+
+    const userKey = String(
+        req.user?.telegram_id || req.telegramUser?.id || ""
+    );
+
+    if (!userKey) {
+        return res.status(401).json({
+            success: false,
+            error: "Telegram user could not be identified"
+        });
+    }
+
+    const lastRequest = addisVoiceTestCooldowns.get(userKey) || 0;
+    const remainingMs = 30000 - (Date.now() - lastRequest);
+
+    if (remainingMs > 0) {
+        return res.status(429).json({
+            success: false,
+            error: "Please wait before generating another voice test",
+            retryAfterSeconds: Math.ceil(remainingMs / 1000)
+        });
+    }
+
+    addisVoiceTestCooldowns.set(userKey, Date.now());
+
+    try {
+        const addis = new AddisAI({
+            apiKey,
+            timeout: 120000,
+            maxRetries: 1
+        });
+
+        const clip = await addis.voice.generate({
+            voiceId: "am-yohanes-calm",
+            language: "am",
+            text: "ቢ ሰባት ተጠርቷል።",
+            outputFormat: "mp3_44100",
+            clientRequestId: crypto.randomUUID()
+        });
+
+        if (!clip || !clip.audioUrl) {
+            throw new Error("Addis AI did not return an audio URL");
+        }
+
+        return res.json({
+            success: true,
+            audioUrl: clip.audioUrl,
+            durationSeconds: clip.durationSeconds || null,
+            voiceId: "am-yohanes-calm"
+        });
+    } catch (error) {
+        addisVoiceTestCooldowns.delete(userKey);
+        console.error("ADDIS AI VOICE TEST ERROR:", error.message);
+
+        return res.status(502).json({
+            success: false,
+            error: "Amharic voice generation failed. Check the Render logs."
+        });
+    }
+});
 
 // ======================================================
 // 404 API HANDLER
