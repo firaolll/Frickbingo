@@ -8381,8 +8381,20 @@ let frickBingoVoiceQueue = [];
 let frickBingoVoiceQueuePlaying = false;
 let frickBingoVoiceGapTimer = null;
 
-function playSingleBingoVoice(url, requestId) {
- if (requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+function isStillTheVisibleCurrentBall(ball, matchId) {
+ const display = document.getElementById("gameBall");
+ const expectedText = getBingoLetter(ball) + "-" + ball;
+ return !!(
+  voiceMode &&
+  String(currentGameId || "") === String(matchId || "") &&
+  display &&
+  display.textContent.trim() === expectedText &&
+  !winnerShown
+ );
+}
+
+function playSingleBingoVoice(url, requestId, ball, matchId) {
+ if (requestId !== frickBingoVoiceRequestId || !isStillTheVisibleCurrentBall(ball, matchId)) return;
  if (!window.frickBingoVoiceAudio) {
   window.frickBingoVoiceAudio = new Audio();
   window.frickBingoVoiceAudio.preload = "auto";
@@ -8403,7 +8415,11 @@ function playSingleBingoVoice(url, requestId) {
  };
  audio.oncanplay = () => {
   audio.oncanplay = null;
-  if (requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+  if (requestId !== frickBingoVoiceRequestId || !isStillTheVisibleCurrentBall(ball, matchId)) {
+   frickBingoVoiceQueuePlaying = false;
+   playNextBingoVoice();
+   return;
+  }
   audio.playbackRate = 1.0;
   audio.play().catch(error => {
    console.warn("Bingo voice playback failed:", error);
