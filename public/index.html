@@ -4910,8 +4910,7 @@ console.log(
 
         if(timer){
 
-            timer.textContent =
-                data.countdown;
+            updateSelectionTimerDisplay(data.countdown);
 
         }
 
@@ -6220,7 +6219,7 @@ function resetSelection(){
   
  if(timer){  
   
-  timer.textContent = "30";  
+  updateSelectionTimerDisplay(30);  
   
  }  
   
@@ -6399,14 +6398,14 @@ function startSelectionTimer() {
     const timerElement = document.getElementById("selectionTimer");
 
     if (timerElement) {
-        timerElement.textContent = selectionSeconds;
+        updateSelectionTimerDisplay(selectionSeconds);
     }
 
     selectionTimer = setInterval(() => {
         selectionSeconds--;
 
         if (timerElement) {
-            timerElement.textContent = selectionSeconds;
+            updateSelectionTimerDisplay(selectionSeconds);
         }
 
         if (selectionSeconds <= 0) {
@@ -7344,8 +7343,7 @@ async function waitForSharedGameStart(matchId){
 
             if(timer){
 
-                timer.textContent =
-                    countdown;
+                updateSelectionTimerDisplay(countdown);
 
             }
 
@@ -7659,7 +7657,7 @@ async function refreshPage2State() {
         const timer = document.getElementById("selectionTimer");
 
         if (timer) {
-            timer.textContent = countdown;
+            updateSelectionTimerDisplay(countdown);
         }
 
         // Update player count.
