@@ -8321,42 +8321,21 @@ function getEnglishNumber(number){
 }
 
 function speakNumber(letter, number){
- if(!voiceMode || !("speechSynthesis" in window)) return;
-
- const synth = window.speechSynthesis;
- const spokenText = `${String(letter || getBingoLetter(number)).toUpperCase()}, ${getEnglishNumber(number)}`;
+ const ball = Number(number === undefined ? letter : number);
+ if(!voiceMode || !Number.isInteger(ball) || ball < 1 || ball > 75) return;
 
  try{
-  // Cancel the previous call so each new ball is announced clearly.
-  synth.cancel();
-
-  window.setTimeout(() => {
-   if(!voiceMode) return;
-
-   try{
-    const speech = new SpeechSynthesisUtterance(spokenText);
-    const availableVoices = synth.getVoices();
-    const englishVoice = availableVoices.find(voice =>
-     /^en[-_]/i.test(voice.lang || "") && /google.*english|english.*(united states|united kingdom)/i.test(voice.name || "")
-    ) || availableVoices.find(voice =>
-     /^en[-_]/i.test(voice.lang || "")
-    );
-
-    speech.lang = englishVoice ? englishVoice.lang : "en-US";
-    if(englishVoice) speech.voice = englishVoice;
-    speech.rate = 0.9;
-    speech.pitch = 1;
-    speech.volume = 1;
-
-    speech.onstart = () => console.log("🔊 English Bingo voice started:", spokenText);
-    speech.onerror = event => console.warn("🔇 English speech playback error:", event.error);
-    synth.speak(speech);
-   }catch(error){
-    console.warn("English voice playback error:", error);
-   }
-  }, 120);
+  if (!window.frickBingoVoiceAudio) {
+   window.frickBingoVoiceAudio = new Audio();
+   window.frickBingoVoiceAudio.preload = "auto";
+  }
+  const audio = window.frickBingoVoiceAudio;
+  audio.pause();
+  audio.currentTime = 0;
+  audio.src = "/api/voice/ball/" + ball;
+  audio.play().catch(error => console.warn("Amharic Bingo voice playback failed:", error));
  }catch(error){
-  console.warn("English voice error:", error);
+  console.warn("Amharic Bingo voice error:", error);
  }
 }
 
@@ -8561,11 +8540,11 @@ function toggleVoice(){
         voiceSwitch.classList.toggle("on", voiceMode);
     }
 
-    if ("speechSynthesis" in window) {
+    if (window.frickBingoVoiceAudio) {
         if (!voiceMode) {
-            window.speechSynthesis.cancel();
+            window.frickBingoVoiceAudio.pause();
+            window.frickBingoVoiceAudio.currentTime = 0;
         } else {
-            window.speechSynthesis.resume();
             const currentBall = Number(lastCalledNumber);
             if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
                 lastAnnouncedBall = currentBall;
