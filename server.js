@@ -4,6 +4,7 @@ const express = require("express");
 const TelegramBot = require("node-telegram-bot-api");
 const Database = require("better-sqlite3");
 const crypto = require("crypto");
+const fs = require("fs");
 const path = require("path");
 const { AddisAI } = require("addisai");
 
@@ -9246,82 +9247,107 @@ res.sendFile(
 );
 
 // ======================================================
-// ADDIS AI AMHARIC VOICE TEST
-// Authenticated Telegram users only; one test per 30 seconds.
 // ======================================================
-const addisVoiceTestCooldowns = new Map();
+// HIDDEN ADDIS AI BINGO VOICE CACHE
+// Pre-generate the 75 possible calls once, then play local MP3 files.
+// Page 3 has no Addis AI controls or visible voice widgets.
+// ======================================================
+const ADDIS_VOICE_ID = "am-yohanes-calm";
+const bingoVoiceCacheDir = path.join(__dirname, "public", "voice-cache");
+fs.mkdirSync(bingoVoiceCacheDir, { recursive: true });
 
-app.post("/api/voice/test", auth, async (req, res) => {
+const amharicUnits = [
+    "", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት",
+    "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"
+];
+const amharicTens = {
+    20: "ሃያ",
+    30: "ሰላሳ",
+    40: "አርባ",
+    50: "ሃምሳ",
+    60: "ስልሳ",
+    70: "ሰባ"
+};
+
+function amharicNumberWord(number) {
+    if (number <= 10) return number === 10 ? "አስር" : amharicUnits[number];
+    if (number < 20) return "አስራ " + amharicUnits[number - 10];
+    const ten = Math.floor(number / 10) * 10;
+    const unit = number % 10;
+    return unit === 0 ? amharicTens[ten] : amharicTens[ten] + " " + amharicUnits[unit];
+}
+
+function bingoVoiceText(number) {
+    const letter = number <= 15 ? "ቢ"
+        : number <= 30 ? "አይ"
+        : number <= 45 ? "ኤን"
+        : number <= 60 ? "ጂ" : "ኦ";
+    return letter + " " + amharicNumberWord(number);
+}
+
+let bingoVoiceGenerationStarted = false;
+
+async function generateAllBingoVoiceClips() {
+    if (bingoVoiceGenerationStarted) return;
+    bingoVoiceGenerationStarted = true;
+
     const apiKey = String(process.env.ADDIS_API_KEY || "").trim();
-
     if (!apiKey) {
-        return res.status(503).json({
-            success: false,
-            error: "Addis AI is not configured on the server"
-        });
+        console.warn("ADDIS AI: ADDIS_API_KEY is missing; voice cache was not generated.");
+        return;
     }
 
-    const userKey = String(
-        req.user?.telegram_id || req.telegramUser?.id || ""
-    );
+    const addis = new AddisAI({ apiKey, timeout: 120000, maxRetries: 1 });
+    console.log("ADDIS AI: checking and generating the 75 hidden Bingo voice clips...");
 
-    if (!userKey) {
-        return res.status(401).json({
-            success: false,
-            error: "Telegram user could not be identified"
-        });
-    }
+    for (let number = 1; number <= 75; number++) {
+        const filePath = path.join(bingoVoiceCacheDir, number + ".mp3");
+        if (fs.existsSync(filePath)) continue;
 
-    const lastRequest = addisVoiceTestCooldowns.get(userKey) || 0;
-    const remainingMs = 30000 - (Date.now() - lastRequest);
+        try {
+            const clip = await addis.voice.generate({
+                voiceId: ADDIS_VOICE_ID,
+                language: "am",
+                text: bingoVoiceText(number),
+                outputFormat: "mp3_44100",
+                clientRequestId: "frick-bingo-amharic-v1-" + number
+            });
 
-    if (remainingMs > 0) {
-        return res.status(429).json({
-            success: false,
-            error: "Please wait before generating another voice test",
-            retryAfterSeconds: Math.ceil(remainingMs / 1000)
-        });
-    }
-
-    addisVoiceTestCooldowns.set(userKey, Date.now());
-
-    try {
-        const addis = new AddisAI({
-            apiKey,
-            timeout: 120000,
-            maxRetries: 1
-        });
-
-        const clip = await addis.voice.generate({
-            voiceId: "am-yohanes-calm",
-            language: "am",
-            text: "ቢ ሰባት ተጠርቷል።",
-            outputFormat: "mp3_44100",
-            clientRequestId: crypto.randomUUID()
-        });
-
-        if (!clip || !clip.audioUrl) {
-            throw new Error("Addis AI did not return an audio URL");
+            const audioBytes = Buffer.from(await clip.arrayBuffer());
+            if (!audioBytes.length) throw new Error("Addis AI returned empty audio");
+            await fs.promises.writeFile(filePath, audioBytes);
+            console.log("ADDIS AI: cached Bingo call " + number + "/75");
+        } catch (error) {
+            console.error("ADDIS AI: could not cache call " + number + ":", error.message);
+            // Continue so one failed clip does not block the other numbers.
         }
-
-        return res.json({
-            success: true,
-            audioUrl: clip.audioUrl,
-            durationSeconds: clip.durationSeconds || null,
-            voiceId: "am-yohanes-calm"
-        });
-    } catch (error) {
-        addisVoiceTestCooldowns.delete(userKey);
-        console.error("ADDIS AI VOICE TEST ERROR:", error.message);
-
-        return res.status(502).json({
-            success: false,
-            error: "Amharic voice generation failed. Check the Render logs."
-        });
     }
+
+    console.log("ADDIS AI: Bingo voice cache generation pass completed.");
+}
+
+app.get("/api/voice/ball/:number", (req, res) => {
+    const number = Number(req.params.number);
+    if (!Number.isInteger(number) || number < 1 || number > 75) {
+        return res.status(400).json({ success: false, error: "Invalid Bingo number" });
+    }
+
+    const filePath = path.join(bingoVoiceCacheDir, number + ".mp3");
+    if (!fs.existsSync(filePath)) {
+        return res.status(503).json({ success: false, error: "This voice clip is still being prepared" });
+    }
+
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.sendFile(filePath);
 });
 
-// ======================================================
+// Generate in the background so the game server starts immediately.
+setImmediate(() => {
+    generateAllBingoVoiceClips().catch(error => {
+        console.error("ADDIS AI CACHE STARTUP ERROR:", error);
+    });
+});
+
 // 404 API HANDLER
 // ======================================================
 
