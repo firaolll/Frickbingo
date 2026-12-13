@@ -3523,20 +3523,7 @@ button{
 
                 </button>
 
-                <button
-                    class="game-control-row"
-                    onclick="generateAmharicVoiceTest()">
-                    <span class="control-icon">🇪🇹</span>
-                    <span class="control-text">
-                        <strong>Test Amharic Voice</strong>
-                        <small>Generate a sample announcement</small>
-                    </span>
-                </button>
-
-                <div style="padding: 8px 12px;">
-                    <small id="amharicVoiceStatus" style="display:block;margin-bottom:6px;color:#aaa;">Test the Addis AI voice here.</small>
-                    <audio id="amharicVoiceAudio" controls hidden style="width:100%;max-width:100%;"></audio>
-                </div></div>
+</div>
 
 
             <!-- PLAYER CARDS -->
@@ -5574,74 +5561,32 @@ function toggleVoice(){
    VOICE CALL  
 ================================================== */  
   
-function speakNumber(number){  
-  
-    if(!voiceMode){  
-  
-        return;  
-  
-    }  
-  
-  
-    if(  
-        !("speechSynthesis" in window)  
-    ){  
-  
-        return;  
-  
-    }  
-  
-  
-    try{  
-  
-        window.speechSynthesis.cancel();  
-  
-  
-        const letter =  
-            number <= 15  
-                ? "B"  
-                : number <= 30  
-                    ? "I"  
-                    : number <= 45  
-                        ? "N"  
-                        : number <= 60  
-                            ? "G"  
-                            : "O";  
-  
-  
-        const text =  
-            `${letter} ${number}`;  
-  
-  
-        const utterance =  
-            new SpeechSynthesisUtterance(  
-                text  
-            );  
-  
-  
-        utterance.rate = .8;  
-  
-        utterance.pitch = 1;  
-  
-        utterance.volume = 1;  
-  
-  
-        window.speechSynthesis.speak(  
-            utterance  
-        );  
-  
-    }catch(error){  
-  
-        console.log(  
-            "Voice:",  
-            error  
-        );  
-  
-    }  
-  
-}  
-  
-  
+function speakNumber(number) {
+    if (!voiceMode) return;
+
+    const ball = Number(number);
+    if (!Number.isInteger(ball) || ball < 1 || ball > 75) return;
+
+    try {
+        // Addis AI audio is pre-generated on the server; no browser TTS is used.
+        if (!window.frickBingoVoiceAudio) {
+            window.frickBingoVoiceAudio = new Audio();
+            window.frickBingoVoiceAudio.preload = "auto";
+        }
+
+        const audio = window.frickBingoVoiceAudio;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.src = "/api/voice/ball/" + ball;
+        audio.play().catch(error => {
+            console.warn("Amharic Bingo voice is not ready or could not play:", error);
+        });
+    } catch (error) {
+        console.warn("Amharic Bingo voice error:", error);
+    }
+}
+
+
 /* =================…333 tokens truncated…must be 50 - 1000 ETB."  
         );  
   
@@ -6849,7 +6794,7 @@ async function syncSharedGameState() {
             // has already updated calledNumbers.
             if (lastAnnouncedBall !== serverBall) {
                 lastAnnouncedBall = serverBall;
-                speakNumber(getBingoLetter(serverBall), serverBall);
+                speakNumber(serverBall);
             }
 
             const display = document.getElementById("gameBall");
@@ -8345,7 +8290,7 @@ async function callNumber(){
         // Shared guard prevents polling and sync from suppressing or duplicating speech.
         if(lastAnnouncedBall !== number){
             lastAnnouncedBall = number;
-            speakNumber(letter, number);
+            speakNumber(number);
             haptic();
             console.log("🎱 SERVER BALL:", ballText);
         }
@@ -8622,7 +8567,7 @@ function toggleVoice(){
             const currentBall = Number(lastCalledNumber);
             if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
                 lastAnnouncedBall = currentBall;
-                speakNumber(getBingoLetter(currentBall), currentBall);
+                speakNumber(currentBall);
             }
         }
     }
