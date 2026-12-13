@@ -4276,8 +4276,13 @@ function updateAllDisplays(){
   
     }  
 
+    // Page 3 uses #gameStake for the live stake display.
+    const gameStake = document.getElementById("gameStake");
+    if (gameStake) gameStake.textContent = String(Number(selectedStake) || 0);
+
+    // Keep the legacy display in sync too, if present.
     const playingStake = document.getElementById("stakeDisplay3");
-    if (playingStake) playingStake.textContent = String(selectedStake || 0);
+    if (playingStake) playingStake.textContent = String(Number(selectedStake) || 0);
 
     const derash = document.getElementById("derashDisplay");
     if (derash) derash.textContent = money(calculateDerash());
