@@ -8355,26 +8355,41 @@ function getAmharicNumber(number){
  return unit ? `${tens[ten]} ${units[unit]}` : tens[ten];
 }
 
-function speakNumber(
- letter,
- number
-){
- if(!voiceMode || !("speechSynthesis" in window)){
-  return;
- }
+function speakNumber(letter, number){
+ if(!voiceMode || !("speechSynthesis" in window)) return;
+
+ const synth = window.speechSynthesis;
+ const spokenText = `${getAmharicLetter(letter)}, ${getAmharicNumber(number)}`;
 
  try{
-  window.speechSynthesis.cancel();
+  // Cancel any previous call, then wait briefly. Android Chrome can
+  // sometimes drop an utterance submitted immediately after cancel().
+  synth.cancel();
 
-  const spokenText = `${getAmharicLetter(letter)}, ${getAmharicNumber(number)}`;
-  const speech = new SpeechSynthesisUtterance(spokenText);
+  window.setTimeout(() => {
+   if(!voiceMode) return;
 
-  speech.lang = "am-ET";
-  speech.rate = .82;
-  speech.pitch = 1;
-  speech.volume = 1;
+   try{
+    const speech = new SpeechSynthesisUtterance(spokenText);
+    const availableVoices = synth.getVoices();
+    const amharicVoice = availableVoices.find(voice =>
+     /^am([_-]|$)/i.test(voice.lang || "")
+    );
 
-  window.speechSynthesis.speak(speech);
+    speech.lang = amharicVoice ? amharicVoice.lang : "am";
+    if(amharicVoice) speech.voice = amharicVoice;
+    speech.rate = 0.88;
+    speech.pitch = 1;
+    speech.volume = 1;
+
+    speech.onstart = () => console.log("🔊 Amharic voice started:", spokenText);
+    speech.onerror = event => console.warn("🔇 Speech playback error:", event.error, "Language:", speech.lang);
+
+    synth.speak(speech);
+   }catch(error){
+    console.warn("Voice playback error:", error);
+   }
+  }, 120);
  }catch(error){
   console.warn("Voice error:", error);
  }
