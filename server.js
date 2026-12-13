@@ -9252,8 +9252,8 @@ res.sendFile(
 // Pre-generate the 75 possible calls once, then play local MP3 files.
 // Page 3 has no Addis AI controls or visible voice widgets.
 // ======================================================
-const ADDIS_VOICE_ID = "am-hamen";
-const bingoVoiceCacheDir = path.join(__dirname, "public", "voice-cache");
+const ADDIS_VOICE_ID = "am-muaz";
+const bingoVoiceCacheDir = path.join(__dirname, "public", "voice-cache-muaz");
 fs.mkdirSync(bingoVoiceCacheDir, { recursive: true });
 
 const amharicUnits = [
@@ -9309,8 +9309,8 @@ async function ensureBingoVoiceClip(number) {
                 language: "am",
                 text: bingoVoiceText(number),
                 outputFormat: "mp3_44100",
-                voiceSettings: { speed: 50, stability: 50, similarity: 50, style: 0 },
-                clientRequestId: "frick-bingo-amharic-v2-" + number
+                voiceSettings: { speed: 45, stability: 50, similarity: 50, style: 0 },
+                clientRequestId: "frick-bingo-amharic-muaz-v3-" + number
             });
             const temporaryPath = filePath + ".tmp";
             await clip.toFile(temporaryPath);
@@ -9330,12 +9330,17 @@ async function ensureBingoVoiceClip(number) {
 }
 
 async function generateAllBingoVoiceClips() {
-    console.log("ADDIS AI: preparing all 75 Bingo voice clips...");
-    for (let number = 1; number <= 75; number++) {
-        try { await ensureBingoVoiceClip(number); }
-        catch (error) { /* A live request can retry any missing clip. */ }
-    }
-    console.log("ADDIS AI: background pass over all 75 Bingo calls completed.");
+    console.log("ADDIS AI: preparing all 75 male Muaz Bingo voice clips...");
+    let nextNumber = 1;
+    const workers = Array.from({ length: 3 }, async () => {
+        while (nextNumber <= 75) {
+            const number = nextNumber++;
+            try { await ensureBingoVoiceClip(number); }
+            catch (error) { /* A live request can retry any missing clip. */ }
+        }
+    });
+    await Promise.all(workers);
+    console.log("ADDIS AI: background pass over all 75 male Muaz Bingo calls completed.");
 }
 
 app.get("/api/voice/ball/:number", async (req, res) => {
