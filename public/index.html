@@ -8334,51 +8334,42 @@ async function callNumber(){
    VOICE  
 ===================================================== */  
   
-function speakNumber(  
- letter,  
- number  
-){  
-  
- if(  
-  !voiceMode ||  
-  !("speechSynthesis" in window)  
- ){  
-  
-  return;  
-  
- }  
-  
-  
- try{  
-  
-  window.speechSynthesis.cancel();  
-  
-  
-  const speech =  
-   new SpeechSynthesisUtterance(  
-    `${getAmharicLetter(letter)}, ${number}`  
-   );  
-  
-  
-  speech.lang = "am-ET";  
-  speech.rate = .85;  
-  speech.pitch = 1;  
-  speech.volume = 1;  
-  
-  
-  window.speechSynthesis.speak(  
-   speech  
-  );  
-  
- }catch(error){  
-  
-  console.warn(  
-   "Voice error:",  
-   error  
-  );  
-  
- }  
-  
+function getAmharicNumber(number){
+ const units = ["","አንድ","ሁለት","ሶስት","አራት","አምስት","ስድስት","ሰባት","ስምንት","ዘጠኝ"];
+ const teens = ["አስር","አስራ አንድ","አስራ ሁለት","አስራ ሶስት","አስራ አራት","አስራ አምስት","አስራ ስድስት","አስራ ሰባት","አስራ ስምንት","አስራ ዘጠኝ"];
+ const tens = {2:"ሃያ",3:"ሰላሳ",4:"አርባ",5:"ሃምሳ",6:"ስልሳ",7:"ሰባ"};
+ const value = Math.floor(Number(number));
+ if(!Number.isFinite(value) || value < 1 || value > 75) return String(number);
+ if(value < 10) return units[value];
+ if(value < 20) return teens[value - 10];
+ const ten = Math.floor(value / 10);
+ const unit = value % 10;
+ return unit ? `${tens[ten]} ${units[unit]}` : tens[ten];
+}
+
+function speakNumber(
+ letter,
+ number
+){
+ if(!voiceMode || !("speechSynthesis" in window)){
+  return;
+ }
+
+ try{
+  window.speechSynthesis.cancel();
+
+  const spokenText = `${getAmharicLetter(letter)}, ${getAmharicNumber(number)}`;
+  const speech = new SpeechSynthesisUtterance(spokenText);
+
+  speech.lang = "am-ET";
+  speech.rate = .82;
+  speech.pitch = 1;
+  speech.volume = 1;
+
+  window.speechSynthesis.speak(speech);
+ }catch(error){
+  console.warn("Voice error:", error);
+ }
 }  
   
   
