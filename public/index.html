@@ -6895,6 +6895,7 @@ if (matchStatus === "FINISHED") {
         return;
     }
     sharedResultHandledMatchId = finishedMatchKey;
+    announceBingoFinished();
 
     console.log(
         "🏁 SHARED MATCH FINISHED:",
@@ -8368,35 +8369,64 @@ function preloadBingoVoiceClips() {
  Promise.all(workers).then(() => console.log("Amharic male Bingo voice preload finished."));
 }
 
-function speakNumber(letter, number){
+function playSingleBingoVoice(url, requestId) {
+ if (requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+ if (!window.frickBingoVoiceAudio) {
+  window.frickBingoVoiceAudio = new Audio();
+  window.frickBingoVoiceAudio.preload = "auto";
+ }
+ const audio = window.frickBingoVoiceAudio;
+ audio.pause();
+ audio.oncanplay = null;
+ audio.onended = null;
+ audio.currentTime = 0;
+ audio.playbackRate = 1.0;
+ audio.defaultPlaybackRate = 1.0;
+ audio.oncanplay = () => {
+  audio.oncanplay = null;
+  if (requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+  audio.playbackRate = 1.0;
+  audio.play().catch(error => console.warn("Bingo voice playback failed:", error));
+ };
+ audio.src = url;
+ audio.load();
+}
+
+function speakNumber(letter, number, forceReplay = false){
  const ball = Number(number === undefined ? letter : number);
  if(!voiceMode || !Number.isInteger(ball) || ball < 1 || ball > 75) return;
+ const matchKey = String(currentGameId || "current-game") + ":" + ball;
+ if (!forceReplay && window.frickBingoLastSpokenBallKey === matchKey) return;
+ window.frickBingoLastSpokenBallKey = matchKey;
  const requestId = ++frickBingoVoiceRequestId;
-
  loadBingoVoiceClip(ball).then(url => {
   if(requestId !== frickBingoVoiceRequestId || !voiceMode) return;
-  try{
-   if (!window.frickBingoVoiceAudio) {
-    window.frickBingoVoiceAudio = new Audio();
-    window.frickBingoVoiceAudio.preload = "auto";
-   }
-   const audio = window.frickBingoVoiceAudio;
-   audio.pause();
-   audio.currentTime = 0;
-   audio.playbackRate = 1.0;
-   audio.defaultPlaybackRate = 1.0;
-   audio.oncanplay = () => {
-    audio.oncanplay = null;
-    if(requestId !== frickBingoVoiceRequestId || !voiceMode) return;
-    audio.playbackRate = 1.0;
-    audio.play().catch(error => console.warn("Amharic Bingo voice playback failed:", error));
-   };
-   audio.src = url;
-   audio.load();
-  }catch(error){
-   console.warn("Amharic Bingo voice error:", error);
-  }
- }).catch(error => console.warn("Amharic Bingo voice loading failed:", error));
+  playSingleBingoVoice(url, requestId);
+ }).catch(error => {
+  if (window.frickBingoLastSpokenBallKey === matchKey) window.frickBingoLastSpokenBallKey = null;
+  console.warn("Amharic Bingo voice loading failed:", error);
+ });
+}
+
+function announceBingoFinished() {
+ if (!voiceMode) return;
+ const matchKey = String(currentGameId || "current-game");
+ if (window.frickBingoFinishVoiceMatchKey === matchKey) return;
+ window.frickBingoFinishVoiceMatchKey = matchKey;
+ const requestId = ++frickBingoVoiceRequestId;
+ fetch("/api/voice/finish", { cache: "force-cache" })
+  .then(response => {
+   if (!response.ok) throw new Error("Finish announcement unavailable (" + response.status + ")");
+   return response.blob();
+  })
+  .then(blob => {
+   if (requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+   playSingleBingoVoice(URL.createObjectURL(blob), requestId);
+  })
+  .catch(error => {
+   if (window.frickBingoFinishVoiceMatchKey === matchKey) window.frickBingoFinishVoiceMatchKey = null;
+   console.warn("Bingo finish voice failed:", error);
+  });
 }
 
 async function generateAmharicVoiceTest(){
@@ -9160,6 +9190,7 @@ if (window.isSpectator === true) {
     // ==========================================
 
     winnerShown = true;
+    announceBingoFinished();
 
     stopAutoCalling();
 
@@ -9748,6 +9779,8 @@ window.sharedWinnerHandledKey = null;
 
     lastCalledNumber = null;
     lastAnnouncedBall = null;
+    window.frickBingoLastSpokenBallKey = null;
+    window.frickBingoFinishVoiceMatchKey = null;
 
 
     // ==========================================
