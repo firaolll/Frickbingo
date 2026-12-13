@@ -8640,7 +8640,7 @@ function toggleVoice(){
         const currentBall = Number(lastCalledNumber);
         if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
             lastAnnouncedBall = currentBall;
-            speakNumber(currentBall);
+            speakNumber(currentBall, undefined, true);
         }
     }
 
