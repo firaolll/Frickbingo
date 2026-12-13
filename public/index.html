@@ -3276,10 +3276,7 @@ button{
 </div>  
 
 <div id="cardsPreview"></div>
-<div class="shared-players-section">
-    <div class="shared-players-title">PLAYERS' SELECTED CARDS</div>
-    <div id="sharedPlayersCards" class="shared-players-cards"></div>
-</div>  
+  
 
 
   
@@ -5119,11 +5116,9 @@ function renderSharedPlayerCards(players){
             "sharedPlayersCards"
         );
 
-    if(!container){
-        return;
+    if(container){
+        container.innerHTML = "";
     }
-
-    container.innerHTML = "";
 
     otherPlayersSelectedCards = [];
 
@@ -5132,10 +5127,12 @@ function renderSharedPlayerCards(players){
         !players.length
     ){
 
-        container.innerHTML =
-            `<div class="shared-player-card">
-                Waiting for players...
-            </div>`;
+        if(container){
+            container.innerHTML =
+                `<div class="shared-player-card">
+                    Waiting for players...
+                </div>`;
+        }
 
         return;
     }
@@ -5217,7 +5214,9 @@ if (isAnotherPlayer) {
             </div>
         `;
 
-        container.appendChild(card);
+        if(container){
+            container.appendChild(card);
+        }
 
     });
 
