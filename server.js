@@ -9285,67 +9285,74 @@ function bingoVoiceText(number) {
     return letter + " " + amharicNumberWord(number);
 }
 
-let bingoVoiceGenerationStarted = false;
+const bingoVoiceGenerationJobs = new Map();
+let bingoAddisClient = null;
 
-async function generateAllBingoVoiceClips() {
-    if (bingoVoiceGenerationStarted) return;
-    bingoVoiceGenerationStarted = true;
-
+function getBingoAddisClient() {
     const apiKey = String(process.env.ADDIS_API_KEY || "").trim();
-    if (!apiKey) {
-        console.warn("ADDIS AI: ADDIS_API_KEY is missing; voice cache was not generated.");
-        return;
-    }
+    if (!apiKey) throw new Error("ADDIS_API_KEY is missing");
+    if (!bingoAddisClient) bingoAddisClient = new AddisAI({ apiKey, timeout: 120000, maxRetries: 2 });
+    return bingoAddisClient;
+}
 
-    const addis = new AddisAI({ apiKey, timeout: 120000, maxRetries: 1 });
-    console.log("ADDIS AI: checking and generating the 75 hidden Bingo voice clips...");
+async function ensureBingoVoiceClip(number) {
+    const filePath = path.join(bingoVoiceCacheDir, number + ".mp3");
+    if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) return filePath;
+    if (bingoVoiceGenerationJobs.has(number)) return bingoVoiceGenerationJobs.get(number);
 
-    for (let number = 1; number <= 75; number++) {
-        const filePath = path.join(bingoVoiceCacheDir, number + ".mp3");
-        if (fs.existsSync(filePath)) continue;
-
+    const job = (async () => {
         try {
+            const addis = getBingoAddisClient();
+            console.log("ADDIS AI: generating Bingo call " + number + "/75");
             const clip = await addis.voice.generate({
                 voiceId: ADDIS_VOICE_ID,
                 language: "am",
                 text: bingoVoiceText(number),
                 outputFormat: "mp3_44100",
-                clientRequestId: "frick-bingo-amharic-v1-" + number
+                voiceSettings: { speed: 50, stability: 50, similarity: 50, style: 0 },
+                clientRequestId: "frick-bingo-amharic-v2-" + number
             });
-
-            const audioBytes = Buffer.from(await clip.arrayBuffer());
-            if (!audioBytes.length) throw new Error("Addis AI returned empty audio");
-            await fs.promises.writeFile(filePath, audioBytes);
-            console.log("ADDIS AI: cached Bingo call " + number + "/75");
+            const temporaryPath = filePath + ".tmp";
+            await clip.toFile(temporaryPath);
+            if (!fs.existsSync(temporaryPath) || fs.statSync(temporaryPath).size < 1000) throw new Error("Invalid or empty audio file");
+            await fs.promises.rename(temporaryPath, filePath);
+            console.log("ADDIS AI: ready Bingo call " + number + "/75");
+            return filePath;
         } catch (error) {
-            console.error("ADDIS AI: could not cache call " + number + ":", error.message);
-            // Continue so one failed clip does not block the other numbers.
+            console.error("ADDIS AI: failed Bingo call " + number + ":", error.message);
+            throw error;
+        } finally {
+            bingoVoiceGenerationJobs.delete(number);
         }
-    }
-
-    console.log("ADDIS AI: Bingo voice cache generation pass completed.");
+    })();
+    bingoVoiceGenerationJobs.set(number, job);
+    return job;
 }
 
-app.get("/api/voice/ball/:number", (req, res) => {
+async function generateAllBingoVoiceClips() {
+    console.log("ADDIS AI: preparing all 75 Bingo voice clips...");
+    for (let number = 1; number <= 75; number++) {
+        try { await ensureBingoVoiceClip(number); }
+        catch (error) { /* A live request can retry any missing clip. */ }
+    }
+    console.log("ADDIS AI: background pass over all 75 Bingo calls completed.");
+}
+
+app.get("/api/voice/ball/:number", async (req, res) => {
     const number = Number(req.params.number);
-    if (!Number.isInteger(number) || number < 1 || number > 75) {
-        return res.status(400).json({ success: false, error: "Invalid Bingo number" });
+    if (!Number.isInteger(number) || number < 1 || number > 75) return res.status(400).json({ success: false, error: "Invalid Bingo number" });
+    try {
+        const filePath = await ensureBingoVoiceClip(number);
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return res.sendFile(filePath);
+    } catch (error) {
+        return res.status(503).json({ success: false, error: "Amharic voice is temporarily unavailable. Please retry." });
     }
-
-    const filePath = path.join(bingoVoiceCacheDir, number + ".mp3");
-    if (!fs.existsSync(filePath)) {
-        return res.status(503).json({ success: false, error: "This voice clip is still being prepared" });
-    }
-
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    return res.sendFile(filePath);
 });
 
-// Generate in the background so the game server starts immediately.
 setImmediate(() => {
-    generateAllBingoVoiceClips().catch(error => {
-        console.error("ADDIS AI CACHE STARTUP ERROR:", error);
-    });
+    generateAllBingoVoiceClips().catch(error => console.error("ADDIS AI CACHE STARTUP ERROR:", error.message));
 });
 
 // 404 API HANDLER
