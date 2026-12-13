@@ -9356,6 +9356,36 @@ app.get("/api/voice/ball/:number", async (req, res) => {
     }
 });
 
+app.get("/api/voice/finish", async (req, res) => {
+    const filePath = path.join(bingoVoiceCacheDir, "game-finished.mp3");
+    try {
+        if (!fs.existsSync(filePath) || fs.statSync(filePath).size < 1000) {
+            const addis = getBingoAddisClient();
+            console.log("ADDIS AI: generating male Bingo finish announcement");
+            const clip = await addis.voice.generate({
+                voiceId: ADDIS_VOICE_ID,
+                language: "am",
+                text: "ቢንጎ!",
+                outputFormat: "mp3_44100",
+                voiceSettings: { speed: 45, stability: 50, similarity: 50, style: 0 },
+                clientRequestId: "frick-bingo-amharic-muaz-finish-v1"
+            });
+            const temporaryPath = filePath + ".tmp";
+            await clip.toFile(temporaryPath);
+            if (!fs.existsSync(temporaryPath) || fs.statSync(temporaryPath).size < 1000) throw new Error("Invalid or empty finish audio file");
+            await fs.promises.rename(temporaryPath, filePath);
+            console.log("ADDIS AI: male Bingo finish announcement ready");
+        }
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return res.sendFile(filePath);
+    } catch (error) {
+        console.error("ADDIS AI: failed Bingo finish announcement:", error.message);
+        return res.status(503).json({ success: false, error: "Bingo announcement is temporarily unavailable." });
+    }
+});
+
+
 setImmediate(() => {
     generateAllBingoVoiceClips().catch(error => console.error("ADDIS AI CACHE STARTUP ERROR:", error.message));
 });
