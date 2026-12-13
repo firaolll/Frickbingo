@@ -9253,7 +9253,7 @@ res.sendFile(
 // Page 3 has no Addis AI controls or visible voice widgets.
 // ======================================================
 const ADDIS_VOICE_ID = "am-muaz";
-const bingoVoiceCacheDir = path.join(__dirname, "public", "voice-cache-muaz-clean-v7");
+const bingoVoiceCacheDir = path.join(__dirname, "public", "voice-cache-muaz-clean-v8");
 fs.mkdirSync(bingoVoiceCacheDir, { recursive: true });
 
 const amharicUnits = [
@@ -9280,7 +9280,7 @@ function amharicNumberWord(number) {
 function bingoVoiceText(number) {
     const letter = number <= 15 ? "ቢ"
         : number <= 30 ? "አይ"
-        : number <= 45 ? "ነ"
+        : number <= 45 ? "ኤን"
         : number <= 60 ? "ጂ" : "ኦ";
     return letter + "፣ " + amharicNumberWord(number);
 }
@@ -9310,7 +9310,7 @@ async function ensureBingoVoiceClip(number) {
                 text: bingoVoiceText(number),
                 outputFormat: "mp3_44100",
                 voiceSettings: { speed: 45, stability: 100, similarity: 100, style: 0 },
-                clientRequestId: "frick-bingo-amharic-muaz-clean-v7-" + number
+                clientRequestId: "frick-bingo-amharic-muaz-clean-v8-" + number
             });
             const temporaryPath = filePath + ".tmp";
             await clip.toFile(temporaryPath);
