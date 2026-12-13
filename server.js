@@ -9252,7 +9252,7 @@ res.sendFile(
 // Pre-generate the 75 possible calls once, then play local MP3 files.
 // Page 3 has no Addis AI controls or visible voice widgets.
 // ======================================================
-const ADDIS_VOICE_ID = "am-yohanes-calm";
+const ADDIS_VOICE_ID = "am-hamen";
 const bingoVoiceCacheDir = path.join(__dirname, "public", "voice-cache");
 fs.mkdirSync(bingoVoiceCacheDir, { recursive: true });
 
