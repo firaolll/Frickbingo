@@ -8500,6 +8500,7 @@ function speakNumber(letter, number){
 function announceBingoFinished() {
  if (!voiceMode) return;
  const matchKey = String(currentGameId || "current-game");
+ const matchId = matchKey;
  if (window.frickBingoFinishVoiceMatchKey === matchKey) return;
  window.frickBingoFinishVoiceMatchKey = matchKey;
  const requestId = ++frickBingoVoiceRequestId;
