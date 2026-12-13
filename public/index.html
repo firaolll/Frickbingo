@@ -8334,7 +8334,7 @@ function loadBingoVoiceClip(number) {
  if (frickBingoVoiceClipUrls.has(number)) return Promise.resolve(frickBingoVoiceClipUrls.get(number));
  if (frickBingoVoiceClipPromises.has(number)) return frickBingoVoiceClipPromises.get(number);
 
- const request = fetch("/api/voice/ball/" + number + "?v=5", { cache: "force-cache" })
+ const request = fetch("/api/voice/ball/" + number + "?v=6", { cache: "force-cache" })
   .then(response => {
    if (!response.ok) throw new Error("Voice clip " + number + " is not ready (" + response.status + ")");
    return response.blob();
@@ -8414,7 +8414,7 @@ function announceBingoFinished() {
  if (window.frickBingoFinishVoiceMatchKey === matchKey) return;
  window.frickBingoFinishVoiceMatchKey = matchKey;
  const requestId = ++frickBingoVoiceRequestId;
- fetch("/api/voice/finish?v=5", { cache: "force-cache" })
+ fetch("/api/voice/finish?v=6", { cache: "force-cache" })
   .then(response => {
    if (!response.ok) throw new Error("Finish announcement unavailable (" + response.status + ")");
    return response.blob();
