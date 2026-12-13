@@ -5553,10 +5553,12 @@ function toggleVoice(){
         );  
   
     }  
-  
-}  
-  
-  
+    // Muting also stops any clip that is currently playing.
+    if (!voiceMode && window.frickBingoVoiceAudio) {
+        window.frickBingoVoiceAudio.pause();
+        window.frickBingoVoiceAudio.currentTime = 0;
+    }
+}
 /* ==================================================  
    VOICE CALL  
 ================================================== */  
