@@ -4079,8 +4079,8 @@ function showPage(pageId) {
         startPage2Sync();
     }
 
-    // Prepare the male Amharic voice clips when the game board opens.
-    if (pageId === "page3") {
+    // Start loading voice clips as soon as card selection opens, before the first ball.
+    if (pageId === "page2" || pageId === "page3") {
         preloadBingoVoiceClips();
     }
 
@@ -6779,13 +6779,6 @@ async function syncSharedGameState() {
             const ballText =
                 `${getBingoLetter(serverBall)}-${serverBall}`;
 
-            // Speak each newly received ball once, even when polling
-            // has already updated calledNumbers.
-            if (lastAnnouncedBall !== serverBall) {
-                lastAnnouncedBall = serverBall;
-                speakNumber(serverBall);
-            }
-
             const display = document.getElementById("gameBall");
             if (display) {
                 display.textContent = ballText;
@@ -6794,6 +6787,12 @@ async function syncSharedGameState() {
             const lastCalled = document.getElementById("lastCalled");
             if (lastCalled) {
                 lastCalled.textContent = ballText;
+            }
+
+            // Speak once, immediately after the new ball is visible.
+            if (lastAnnouncedBall !== serverBall) {
+                lastAnnouncedBall = serverBall;
+                speakNumber(serverBall);
             }
         }
 
@@ -8351,8 +8350,8 @@ function preloadBingoVoiceClips() {
  Promise.all(workers).then(() => console.log("Amharic male Bingo voice preload finished."));
 }
 
-// Keep a fixed silent gap after every spoken ball so calls never run together.
-const BINGO_VOICE_GAP_MS = 1200;
+// Keep only a tiny transition gap; never delay a newly visible ball by 1.2 seconds.
+const BINGO_VOICE_GAP_MS = 100;
 let frickBingoVoiceQueue = [];
 let frickBingoVoiceQueuePlaying = false;
 let frickBingoVoiceGapTimer = null;
@@ -8462,7 +8461,7 @@ function speakNumber(letter, number){
   window.frickBingoVoiceAudio.pause();
   window.frickBingoVoiceAudio.currentTime = 0;
  }
- frickBingoNextVoiceAllowedAt = Date.now() + BINGO_VOICE_GAP_MS;
+ frickBingoNextVoiceAllowedAt = 0;
  frickBingoVoiceRequestId++;
  frickBingoVoiceQueue = [];
  frickBingoVoiceQueuePlaying = false;
