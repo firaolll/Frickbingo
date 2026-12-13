@@ -8474,6 +8474,18 @@ function speakNumber(letter, number){
  const matchId = String(currentGameId || "");
  const matchKey = matchId + ":" + ball;
  if (frickBingoSpokenBallKeys.has(matchKey)) return;
+ // A newly displayed ball takes priority immediately; never finish speaking an old ball.
+ if (window.frickBingoVoiceAudio) {
+  window.frickBingoVoiceAudio.pause();
+  window.frickBingoVoiceAudio.currentTime = 0;
+ }
+ frickBingoVoiceRequestId++;
+ frickBingoVoiceQueue = [];
+ frickBingoVoiceQueuePlaying = false;
+ if (frickBingoVoiceGapTimer) {
+  clearTimeout(frickBingoVoiceGapTimer);
+  frickBingoVoiceGapTimer = null;
+ }
  frickBingoSpokenBallKeys.add(matchKey);
  window.frickBingoLastSpokenBallKey = matchKey;
  loadBingoVoiceClip(ball).then(url => {
