@@ -8347,28 +8347,27 @@ async function callNumber(){
    VOICE  
 ===================================================== */  
   
-function getAmharicNumber(number){
- const units = ["","አንድ","ሁለት","ሶስት","አራት","አምስት","ስድስት","ሰባት","ስምንት","ዘጠኝ"];
- const teens = ["አስር","አስራ አንድ","አስራ ሁለት","አስራ ሶስት","አስራ አራት","አስራ አምስት","አስራ ስድስት","አስራ ሰባት","አስራ ስምንት","አስራ ዘጠኝ"];
- const tens = {2:"ሃያ",3:"ሰላሳ",4:"አርባ",5:"ሃምሳ",6:"ስልሳ",7:"ሰባ"};
+function getEnglishNumber(number){
+ const units = ["zero","one","two","three","four","five","six","seven","eight","nine"];
+ const teens = ["ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+ const tens = {2:"twenty",3:"thirty",4:"forty",5:"fifty",6:"sixty",7:"seventy"};
  const value = Math.floor(Number(number));
  if(!Number.isFinite(value) || value < 1 || value > 75) return String(number);
  if(value < 10) return units[value];
  if(value < 20) return teens[value - 10];
  const ten = Math.floor(value / 10);
  const unit = value % 10;
- return unit ? `${tens[ten]} ${units[unit]}` : tens[ten];
+ return unit ? `${tens[ten]}-${units[unit]}` : tens[ten];
 }
 
 function speakNumber(letter, number){
  if(!voiceMode || !("speechSynthesis" in window)) return;
 
  const synth = window.speechSynthesis;
- const spokenText = `${getAmharicLetter(letter)}, ${getAmharicNumber(number)}`;
+ const spokenText = `${String(letter || getBingoLetter(number)).toUpperCase()}, ${getEnglishNumber(number)}`;
 
  try{
-  // Cancel any previous call, then wait briefly. Android Chrome can
-  // sometimes drop an utterance submitted immediately after cancel().
+  // Cancel the previous call so each new ball is announced clearly.
   synth.cancel();
 
   window.setTimeout(() => {
@@ -8377,34 +8376,30 @@ function speakNumber(letter, number){
    try{
     const speech = new SpeechSynthesisUtterance(spokenText);
     const availableVoices = synth.getVoices();
-    const amharicVoice = availableVoices.find(voice =>
-     /^am([_-]|$)/i.test(voice.lang || "")
+    const englishVoice = availableVoices.find(voice =>
+     /^en[-_]/i.test(voice.lang || "") && /google.*english|english.*(united states|united kingdom)/i.test(voice.name || "")
+    ) || availableVoices.find(voice =>
+     /^en[-_]/i.test(voice.lang || "")
     );
 
-    speech.lang = amharicVoice ? amharicVoice.lang : "am";
-    if(amharicVoice) speech.voice = amharicVoice;
-    speech.rate = 0.88;
+    speech.lang = englishVoice ? englishVoice.lang : "en-US";
+    if(englishVoice) speech.voice = englishVoice;
+    speech.rate = 0.9;
     speech.pitch = 1;
     speech.volume = 1;
 
-    speech.onstart = () => console.log("🔊 Amharic voice started:", spokenText);
-    speech.onerror = event => console.warn("🔇 Speech playback error:", event.error, "Language:", speech.lang);
-
+    speech.onstart = () => console.log("🔊 English Bingo voice started:", spokenText);
+    speech.onerror = event => console.warn("🔇 English speech playback error:", event.error);
     synth.speak(speech);
    }catch(error){
-    console.warn("Voice playback error:", error);
+    console.warn("English voice playback error:", error);
    }
   }, 120);
  }catch(error){
-  console.warn("Voice error:", error);
+  console.warn("English voice error:", error);
  }
-}  
-  
-  
-/* =====================================================  
-   AUTO  
-===================================================== */  
-  
+}
+
 function toggleAuto(){  
   
  autoMode =  
