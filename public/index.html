@@ -3523,7 +3523,20 @@ button{
 
                 </button>
 
-            </div>
+                <button
+                    class="game-control-row"
+                    onclick="generateAmharicVoiceTest()">
+                    <span class="control-icon">🇪🇹</span>
+                    <span class="control-text">
+                        <strong>Test Amharic Voice</strong>
+                        <small>Generate a sample announcement</small>
+                    </span>
+                </button>
+
+                <div style="padding: 8px 12px;">
+                    <small id="amharicVoiceStatus" style="display:block;margin-bottom:6px;color:#aaa;">Test the Addis AI voice here.</small>
+                    <audio id="amharicVoiceAudio" controls hidden style="width:100%;max-width:100%;"></audio>
+                </div></div>
 
 
             <!-- PLAYER CARDS -->
@@ -8398,6 +8411,49 @@ function speakNumber(letter, number){
  }catch(error){
   console.warn("English voice error:", error);
  }
+}
+
+async function generateAmharicVoiceTest(){
+    const status = document.getElementById("amharicVoiceStatus");
+    const audio = document.getElementById("amharicVoiceAudio");
+    const button = document.querySelector('button[onclick="generateAmharicVoiceTest()"]');
+
+    if (status) status.textContent = "Generating Amharic voice... Please wait.";
+    if (button) button.disabled = true;
+    if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.hidden = true;
+        audio.load();
+    }
+
+    try {
+        const result = await apiFetch("/api/voice/test", {
+            method: "POST"
+        });
+
+        if (!result || !result.success || !result.audioUrl) {
+            throw new Error(result?.error || "Could not generate the Amharic voice.");
+        }
+
+        if (audio) {
+            audio.src = result.audioUrl;
+            audio.hidden = false;
+            audio.load();
+
+            try {
+                await audio.play();
+                if (status) status.textContent = "Playing Addis AI male Amharic voice: ቢ ሰባት።";
+            } catch (playError) {
+                if (status) status.textContent = "Voice generated successfully. Tap Play below to hear it.";
+            }
+        }
+    } catch (error) {
+        console.error("ADDIS AMHARIC TEST:", error);
+        if (status) status.textContent = error.message || "Amharic voice test failed.";
+    } finally {
+        if (button) button.disabled = false;
+    }
 }
 
 function toggleAuto(){  
