@@ -8320,9 +8320,12 @@ function getEnglishNumber(number){
  return unit ? `${tens[ten]}-${units[unit]}` : tens[ten];
 }
 
+let frickBingoVoiceRequestId = 0;
+
 function speakNumber(letter, number){
  const ball = Number(number === undefined ? letter : number);
  if(!voiceMode || !Number.isInteger(ball) || ball < 1 || ball > 75) return;
+ const requestId = ++frickBingoVoiceRequestId;
 
  try{
   if (!window.frickBingoVoiceAudio) {
@@ -8332,8 +8335,15 @@ function speakNumber(letter, number){
   const audio = window.frickBingoVoiceAudio;
   audio.pause();
   audio.currentTime = 0;
+  audio.playbackRate = 1.0;
+  audio.defaultPlaybackRate = 1.0;
   audio.src = "/api/voice/ball/" + ball;
-  audio.play().catch(error => console.warn("Amharic Bingo voice playback failed:", error));
+  audio.oncanplay = () => {
+   if(requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+   audio.playbackRate = 1.0;
+   audio.play().catch(error => console.warn("Amharic Bingo voice playback failed:", error));
+  };
+  audio.load();
  }catch(error){
   console.warn("Amharic Bingo voice error:", error);
  }
@@ -8540,16 +8550,17 @@ function toggleVoice(){
         voiceSwitch.classList.toggle("on", voiceMode);
     }
 
-    if (window.frickBingoVoiceAudio) {
-        if (!voiceMode) {
+    if (!voiceMode) {
+        frickBingoVoiceRequestId++;
+        if (window.frickBingoVoiceAudio) {
             window.frickBingoVoiceAudio.pause();
             window.frickBingoVoiceAudio.currentTime = 0;
-        } else {
-            const currentBall = Number(lastCalledNumber);
-            if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
-                lastAnnouncedBall = currentBall;
-                speakNumber(currentBall);
-            }
+        }
+    } else {
+        const currentBall = Number(lastCalledNumber);
+        if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
+            lastAnnouncedBall = currentBall;
+            speakNumber(currentBall);
         }
     }
 
