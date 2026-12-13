@@ -4079,6 +4079,11 @@ function showPage(pageId) {
         startPage2Sync();
     }
 
+    // Prepare the male Amharic voice clips when the game board opens.
+    if (pageId === "page3") {
+        preloadBingoVoiceClips();
+    }
+
     window.scrollTo(0, 0);
 }
 
@@ -8321,32 +8326,77 @@ function getEnglishNumber(number){
 }
 
 let frickBingoVoiceRequestId = 0;
+const frickBingoVoiceClipPromises = new Map();
+const frickBingoVoiceClipUrls = new Map();
+
+function loadBingoVoiceClip(number) {
+ if (frickBingoVoiceClipUrls.has(number)) return Promise.resolve(frickBingoVoiceClipUrls.get(number));
+ if (frickBingoVoiceClipPromises.has(number)) return frickBingoVoiceClipPromises.get(number);
+
+ const request = fetch("/api/voice/ball/" + number, { cache: "force-cache" })
+  .then(response => {
+   if (!response.ok) throw new Error("Voice clip " + number + " is not ready (" + response.status + ")");
+   return response.blob();
+  })
+  .then(blob => {
+   const url = URL.createObjectURL(blob);
+   frickBingoVoiceClipUrls.set(number, url);
+   return url;
+  })
+  .catch(error => {
+   frickBingoVoiceClipPromises.delete(number);
+   throw error;
+  });
+
+ frickBingoVoiceClipPromises.set(number, request);
+ return request;
+}
+
+function preloadBingoVoiceClips() {
+ if (window.frickBingoVoicePreloadStarted) return;
+ window.frickBingoVoicePreloadStarted = true;
+ let nextNumber = 1;
+
+ const workers = Array.from({ length: 3 }, async () => {
+  while (nextNumber <= 75) {
+   const number = nextNumber++;
+   try { await loadBingoVoiceClip(number); }
+   catch (error) { console.warn("Bingo voice preload failed for", number, error.message); }
+  }
+ });
+
+ Promise.all(workers).then(() => console.log("Amharic male Bingo voice preload finished."));
+}
 
 function speakNumber(letter, number){
  const ball = Number(number === undefined ? letter : number);
  if(!voiceMode || !Number.isInteger(ball) || ball < 1 || ball > 75) return;
  const requestId = ++frickBingoVoiceRequestId;
 
- try{
-  if (!window.frickBingoVoiceAudio) {
-   window.frickBingoVoiceAudio = new Audio();
-   window.frickBingoVoiceAudio.preload = "auto";
-  }
-  const audio = window.frickBingoVoiceAudio;
-  audio.pause();
-  audio.currentTime = 0;
-  audio.playbackRate = 1.0;
-  audio.defaultPlaybackRate = 1.0;
-  audio.src = "/api/voice/ball/" + ball;
-  audio.oncanplay = () => {
-   if(requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+ loadBingoVoiceClip(ball).then(url => {
+  if(requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+  try{
+   if (!window.frickBingoVoiceAudio) {
+    window.frickBingoVoiceAudio = new Audio();
+    window.frickBingoVoiceAudio.preload = "auto";
+   }
+   const audio = window.frickBingoVoiceAudio;
+   audio.pause();
+   audio.currentTime = 0;
    audio.playbackRate = 1.0;
-   audio.play().catch(error => console.warn("Amharic Bingo voice playback failed:", error));
-  };
-  audio.load();
- }catch(error){
-  console.warn("Amharic Bingo voice error:", error);
- }
+   audio.defaultPlaybackRate = 1.0;
+   audio.oncanplay = () => {
+    audio.oncanplay = null;
+    if(requestId !== frickBingoVoiceRequestId || !voiceMode) return;
+    audio.playbackRate = 1.0;
+    audio.play().catch(error => console.warn("Amharic Bingo voice playback failed:", error));
+   };
+   audio.src = url;
+   audio.load();
+  }catch(error){
+   console.warn("Amharic Bingo voice error:", error);
+  }
+ }).catch(error => console.warn("Amharic Bingo voice loading failed:", error));
 }
 
 async function generateAmharicVoiceTest(){
