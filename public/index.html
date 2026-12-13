@@ -8429,17 +8429,22 @@ function queueBingoVoice(url) {
  if (!frickBingoVoiceQueuePlaying && !frickBingoVoiceGapTimer) playNextBingoVoice();
 }
 
-function speakNumber(letter, number, forceReplay = false){
+// A ball is eligible for speech only once per match, even if multiple
+// polling/sync functions report the same current ball.
+const frickBingoSpokenBallKeys = new Set();
+
+function speakNumber(letter, number){
  const ball = Number(number === undefined ? letter : number);
  if(!voiceMode || !Number.isInteger(ball) || ball < 1 || ball > 75) return;
  const matchKey = String(currentGameId || "current-game") + ":" + ball;
- if (!forceReplay && window.frickBingoLastSpokenBallKey === matchKey) return;
+ if (frickBingoSpokenBallKeys.has(matchKey)) return;
+ frickBingoSpokenBallKeys.add(matchKey);
  window.frickBingoLastSpokenBallKey = matchKey;
  loadBingoVoiceClip(ball).then(url => {
   if(!voiceMode) return;
   queueBingoVoice(url);
  }).catch(error => {
-  if (window.frickBingoLastSpokenBallKey === matchKey) window.frickBingoLastSpokenBallKey = null;
+  frickBingoSpokenBallKeys.delete(matchKey);
   console.warn("Amharic Bingo voice loading failed:", error);
  });
 }
@@ -8674,12 +8679,6 @@ function toggleVoice(){
         if (window.frickBingoVoiceAudio) {
             window.frickBingoVoiceAudio.pause();
             window.frickBingoVoiceAudio.currentTime = 0;
-        }
-    } else {
-        const currentBall = Number(lastCalledNumber);
-        if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
-            lastAnnouncedBall = currentBall;
-            speakNumber(currentBall, undefined, true);
         }
     }
 
@@ -9819,6 +9818,7 @@ window.sharedWinnerHandledKey = null;
     lastCalledNumber = null;
     lastAnnouncedBall = null;
     window.frickBingoLastSpokenBallKey = null;
+    frickBingoSpokenBallKeys.clear();
     window.frickBingoFinishVoiceMatchKey = null;
 
 
