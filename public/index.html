@@ -3912,8 +3912,8 @@ let sharedResultHandledMatchId = null;
   
 let calledNumbers = [];  
   
-let lastCalledNumber = null;  
-  
+let lastCalledNumber = null;
+let lastAnnouncedBall = null;
 let automaticMode = true;  
   
 let voiceMode = true;  
@@ -6827,6 +6827,13 @@ async function syncSharedGameState() {
             const ballText =
                 `${getBingoLetter(serverBall)}-${serverBall}`;
 
+            // Speak each newly received ball once, even when polling
+            // has already updated calledNumbers.
+            if (lastAnnouncedBall !== serverBall) {
+                lastAnnouncedBall = serverBall;
+                speakNumber(getBingoLetter(serverBall), serverBall);
+            }
+
             const display = document.getElementById("gameBall");
             if (display) {
                 display.textContent = ballText;
@@ -8317,8 +8324,9 @@ async function callNumber(){
         checkWinner();
         updateAllDisplays();
 
-        // Announce only when a new ball arrives.
-        if(previousBall !== number){
+        // Shared guard prevents polling and sync from suppressing or duplicating speech.
+        if(lastAnnouncedBall !== number){
+            lastAnnouncedBall = number;
             speakNumber(letter, number);
             haptic();
             console.log("🎱 SERVER BALL:", ballText);
@@ -8526,46 +8534,29 @@ function stopAutoCalling(){
    VOICE TOGGLE  
 ===================================================== */  
   
-function toggleVoice(){  
-  
- voiceMode =  
-  !voiceMode;  
-  
-  
- const button =  
-  document.getElementById(  
-   "voiceBtn"  
-  );  
-  
-  
- if(button){  
-  
-  button.textContent =  
-   voiceMode  
-    ? "🔊 Voice ON"  
-    : "🔇 Voice OFF";  
-  
-  
-  button.classList.toggle(  
-   "on",  
-   voiceMode  
-  );  
-  
- }  
-  
-  
- if(  
-  !voiceMode &&  
-  "speechSynthesis" in window  
- ){  
-  
-  window.speechSynthesis.cancel();  
-  
- }  
-  
-  
- haptic();  
-  
+function toggleVoice(){
+
+    voiceMode = !voiceMode;
+
+    const voiceSwitch = document.getElementById("voiceSwitch");
+    if (voiceSwitch) {
+        voiceSwitch.classList.toggle("on", voiceMode);
+    }
+
+    if ("speechSynthesis" in window) {
+        if (!voiceMode) {
+            window.speechSynthesis.cancel();
+        } else {
+            window.speechSynthesis.resume();
+            const currentBall = Number(lastCalledNumber);
+            if (Number.isInteger(currentBall) && currentBall >= 1 && currentBall <= 75) {
+                lastAnnouncedBall = currentBall;
+                speakNumber(getBingoLetter(currentBall), currentBall);
+            }
+        }
+    }
+
+    haptic();
 }  
   
   function renderBigBoard(){
