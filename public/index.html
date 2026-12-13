@@ -5574,31 +5574,7 @@ function toggleVoice(){
    VOICE CALL  
 ================================================== */  
   
-function speakNumber(number) {
-    if (!voiceMode) return;
-
-    const ball = Number(number);
-    if (!Number.isInteger(ball) || ball < 1 || ball > 75) return;
-
-    try {
-        // Addis AI audio is pre-generated on the server; no browser TTS is used.
-        if (!window.frickBingoVoiceAudio) {
-            window.frickBingoVoiceAudio = new Audio();
-            window.frickBingoVoiceAudio.preload = "auto";
-        }
-
-        const audio = window.frickBingoVoiceAudio;
-        audio.pause();
-        audio.currentTime = 0;
-        audio.src = "/api/voice/ball/" + ball;
-        audio.play().catch(error => {
-            console.warn("Amharic Bingo voice is not ready or could not play:", error);
-        });
-    } catch (error) {
-        console.warn("Amharic Bingo voice error:", error);
-    }
-}
-
+/* Legacy direct playback removed: use the single queued voice player only. */
 
 /* =================…333 tokens truncated…must be 50 - 1000 ETB."  
         );  
@@ -8340,7 +8316,7 @@ function loadBingoVoiceClip(number) {
  if (frickBingoVoiceClipUrls.has(number)) return Promise.resolve(frickBingoVoiceClipUrls.get(number));
  if (frickBingoVoiceClipPromises.has(number)) return frickBingoVoiceClipPromises.get(number);
 
- const request = fetch("/api/voice/ball/" + number + "?v=8", { cache: "force-cache" })
+ const request = fetch("/api/voice/ball/" + number + "?v=9", { cache: "force-cache" })
   .then(response => {
    if (!response.ok) throw new Error("Voice clip " + number + " is not ready (" + response.status + ")");
    return response.blob();
@@ -8376,10 +8352,11 @@ function preloadBingoVoiceClips() {
 }
 
 // Keep a fixed silent gap after every spoken ball so calls never run together.
-const BINGO_VOICE_GAP_MS = 1000;
+const BINGO_VOICE_GAP_MS = 1200;
 let frickBingoVoiceQueue = [];
 let frickBingoVoiceQueuePlaying = false;
 let frickBingoVoiceGapTimer = null;
+let frickBingoNextVoiceAllowedAt = 0;
 
 function isStillTheVisibleCurrentBall(ball, matchId) {
  const display = document.getElementById("gameBall");
@@ -8422,6 +8399,7 @@ function playSingleBingoVoice(item, requestId) {
  audio.onended = () => {
   audio.onended = null;
   frickBingoVoiceQueuePlaying = false;
+  frickBingoNextVoiceAllowedAt = Date.now() + BINGO_VOICE_GAP_MS;
   if (frickBingoVoiceQueue.length && voiceMode) {
    frickBingoVoiceGapTimer = setTimeout(playNextBingoVoice, BINGO_VOICE_GAP_MS);
   }
@@ -8447,6 +8425,11 @@ function playSingleBingoVoice(item, requestId) {
 function playNextBingoVoice() {
  frickBingoVoiceGapTimer = null;
  if (!voiceMode || frickBingoVoiceQueuePlaying || !frickBingoVoiceQueue.length) return;
+ const remainingGap = frickBingoNextVoiceAllowedAt - Date.now();
+ if (remainingGap > 0) {
+  frickBingoVoiceGapTimer = setTimeout(playNextBingoVoice, remainingGap);
+  return;
+ }
  const item = frickBingoVoiceQueue.shift();
  if (!canPlayBingoVoiceItem(item)) {
   playNextBingoVoice();
@@ -8479,6 +8462,7 @@ function speakNumber(letter, number){
   window.frickBingoVoiceAudio.pause();
   window.frickBingoVoiceAudio.currentTime = 0;
  }
+ frickBingoNextVoiceAllowedAt = Date.now() + BINGO_VOICE_GAP_MS;
  frickBingoVoiceRequestId++;
  frickBingoVoiceQueue = [];
  frickBingoVoiceQueuePlaying = false;
@@ -8504,7 +8488,7 @@ function announceBingoFinished() {
  if (window.frickBingoFinishVoiceMatchKey === matchKey) return;
  window.frickBingoFinishVoiceMatchKey = matchKey;
  const requestId = ++frickBingoVoiceRequestId;
- fetch("/api/voice/finish?v=8", { cache: "force-cache" })
+ fetch("/api/voice/finish?v=9", { cache: "force-cache" })
   .then(response => {
    if (!response.ok) throw new Error("Finish announcement unavailable (" + response.status + ")");
    return response.blob();
