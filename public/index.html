@@ -6789,11 +6789,10 @@ async function syncSharedGameState() {
                 lastCalled.textContent = ballText;
             }
 
-            // Speak once, immediately after the new ball is visible.
-            if (lastAnnouncedBall !== serverBall) {
-                lastAnnouncedBall = serverBall;
-                speakNumber(serverBall);
-            }
+            // The per-match spoken-ball Set prevents duplicates.
+            // Always check the current ball so a new match can announce the same number again.
+            lastAnnouncedBall = serverBall;
+            speakNumber(serverBall);
         }
 
         // =====================================================
@@ -8393,8 +8392,8 @@ function playSingleBingoVoice(item, requestId) {
  audio.oncanplay = null;
  audio.onended = null;
  audio.currentTime = 0;
- audio.playbackRate = 1.0;
- audio.defaultPlaybackRate = 1.0;
+ audio.playbackRate = 1.08;
+ audio.defaultPlaybackRate = 1.08;
  audio.onended = () => {
   audio.onended = null;
   frickBingoVoiceQueuePlaying = false;
@@ -8410,7 +8409,7 @@ function playSingleBingoVoice(item, requestId) {
    playNextBingoVoice();
    return;
   }
-  audio.playbackRate = 1.0;
+  audio.playbackRate = 1.08;
   audio.play().catch(error => {
    console.warn("Bingo voice playback failed:", error);
    frickBingoVoiceQueuePlaying = false;
