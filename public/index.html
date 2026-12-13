@@ -6379,6 +6379,18 @@ function renderCardSelection(){
    TIMER  
 ===================================================== */  
 
+function updateSelectionTimerDisplay(seconds) {
+    const timerElement = document.getElementById("selectionTimer");
+    if (!timerElement) return;
+
+    const remaining = Number(seconds);
+    timerElement.textContent = Number.isFinite(remaining) ? remaining : seconds;
+    timerElement.classList.toggle(
+        "danger",
+        Number.isFinite(remaining) && remaining <= 10 && remaining > 0
+    );
+}
+
 function startSelectionTimer() {
     clearInterval(selectionTimer);
 
