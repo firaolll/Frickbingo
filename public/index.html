@@ -698,6 +698,7 @@ button{
   
 #cardsPreview .bingo-card{  
     flex:0 0 108px;  
+    position:relative;
 }  
   
 /* =========================  
@@ -722,6 +723,24 @@ button{
         0 0 10px rgba(124,60,255,.22);  
 }  
   
+
+/* Small card number label on the live 5x5 player card */
+.bingo-card-number{
+    position:absolute;
+    top:4px;
+    right:6px;
+    z-index:3;
+    padding:2px 5px;
+    border-radius:5px;
+    background:rgba(124,60,255,.22);
+    border:1px solid rgba(192,150,255,.65);
+    color:#eadcff;
+    font-size:8px;
+    line-height:1.2;
+    font-weight:900;
+    letter-spacing:.2px;
+    pointer-events:none;
+}
 .bingo-header,  
 .bingo-grid{  
     display:grid;  
@@ -8067,6 +8086,12 @@ function createCardElement(cardNumber){
 
     wrapper.dataset.cardNumber =
         cardNumber;
+
+    // Display the selected card ID discreetly in the corner.
+    const cardNumberLabel = document.createElement("div");
+    cardNumberLabel.className = "bingo-card-number";
+    cardNumberLabel.textContent = "CARD " + cardNumber;
+    wrapper.appendChild(cardNumberLabel);
 
 
     const header =
