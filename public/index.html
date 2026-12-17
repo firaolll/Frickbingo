@@ -8270,18 +8270,18 @@ async function callNumber(){
         const lastCalled = document.getElementById("lastCalled");
         if(lastCalled) lastCalled.textContent = ballText;
 
-        renderBigBoard();
-        markPlayerCards();
-        checkWinner();
-        updateAllDisplays();
-
-        // Shared guard prevents polling and sync from suppressing or duplicating speech.
+        // Announce immediately after updating the visible ball, before heavier rendering.
         if(lastAnnouncedBall !== number){
             lastAnnouncedBall = number;
             speakNumber(number);
             haptic();
             console.log("🎱 SERVER BALL:", ballText);
         }
+
+        renderBigBoard();
+        markPlayerCards();
+        checkWinner();
+        updateAllDisplays();
 
     }catch(error){
 
@@ -8309,6 +8309,7 @@ function getEnglishNumber(number){
 let frickBingoVoiceRequestId = 0;
 const frickBingoVoiceClipPromises = new Map();
 const frickBingoVoiceClipUrls = new Map();
+const frickBingoVoiceAudioElements = new Map();
 
 function loadBingoVoiceClip(number) {
  if (frickBingoVoiceClipUrls.has(number)) return Promise.resolve(frickBingoVoiceClipUrls.get(number));
@@ -8325,6 +8326,12 @@ function loadBingoVoiceClip(number) {
   .then(blob => {
    const url = URL.createObjectURL(blob);
    frickBingoVoiceClipUrls.set(ball, url);
+   // Buffer the media element during preload, before the ball is displayed.
+   const audio = new Audio();
+   audio.preload = "auto";
+   audio.src = url;
+   audio.load();
+   frickBingoVoiceAudioElements.set(ball, audio);
    return url;
   })
   .catch(error => {
@@ -8386,15 +8393,14 @@ function playSingleBingoVoice(item, requestId) {
   frickBingoVoiceQueuePlaying = false;
   return;
  }
- if (!window.frickBingoVoiceAudio) {
-  window.frickBingoVoiceAudio = new Audio();
-  window.frickBingoVoiceAudio.preload = "auto";
- }
- const audio = window.frickBingoVoiceAudio;
+ const audio = (!isFinish && frickBingoVoiceAudioElements.get(Number(item.ball)))
+  || new Audio(item.url);
+ window.frickBingoVoiceAudio = audio;
+ audio.preload = "auto";
  audio.pause();
  audio.oncanplay = null;
  audio.onended = null;
- audio.currentTime = 0;
+ try { audio.currentTime = 0; } catch (_) {}
  audio.playbackRate = 1.08;
  audio.defaultPlaybackRate = 1.08;
  audio.onended = () => {
@@ -8405,7 +8411,7 @@ function playSingleBingoVoice(item, requestId) {
    frickBingoVoiceGapTimer = setTimeout(playNextBingoVoice, BINGO_VOICE_GAP_MS);
   }
  };
- audio.oncanplay = () => {
+ const startPlayback = () => {
   audio.oncanplay = null;
   if (requestId !== frickBingoVoiceRequestId || !stillValid()) {
    frickBingoVoiceQueuePlaying = false;
@@ -8419,8 +8425,13 @@ function playSingleBingoVoice(item, requestId) {
    playNextBingoVoice();
   });
  };
- audio.src = item.url;
- audio.load();
+ if (audio.readyState >= 2) {
+  startPlayback();
+ } else {
+  audio.oncanplay = startPlayback;
+  if (audio.src !== item.url) audio.src = item.url;
+  if (audio.readyState === 0) audio.load();
+ }
 }
 
 function playNextBingoVoice() {
