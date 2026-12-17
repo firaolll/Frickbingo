@@ -8316,15 +8316,11 @@ function loadBingoVoiceClip(number) {
 
  const ball = Number(number);
  const letter = ball <= 15 ? "B" : ball <= 30 ? "I" : ball <= 45 ? "N" : ball <= 60 ? "G" : "O";
- const localUrl = "/voice/" + letter + ball + ".ogg?v=10";
- const request = fetch(localUrl, { cache: "force-cache" })
+ const localUrl = "/voice/" + letter + ball + ".ogg?v=11";
+ const request = fetch(localUrl, { cache: "no-cache" })
   .then(response => {
-   if (response.ok) return response.blob();
-   // Keep the existing server voice endpoint as a safe fallback until local clips are uploaded.
-   return fetch("/api/voice/ball/" + ball + "?v=10", { cache: "force-cache" }).then(fallback => {
-    if (!fallback.ok) throw new Error("Voice clip " + ball + " is unavailable (" + fallback.status + ")");
-    return fallback.blob();
-   });
+   if (!response.ok) throw new Error("Recorded voice clip " + letter + ball + ".ogg is missing (" + response.status + ")");
+   return response.blob();
   })
   .then(blob => {
    const url = URL.createObjectURL(blob);
@@ -8493,13 +8489,10 @@ function announceBingoFinished() {
  if (window.frickBingoFinishVoiceMatchKey === matchKey) return;
  window.frickBingoFinishVoiceMatchKey = matchKey;
  const requestId = ++frickBingoVoiceRequestId;
- fetch("/voice/BINGO.ogg?v=10", { cache: "force-cache" })
+ fetch("/voice/BINGO.ogg?v=11", { cache: "no-cache" })
   .then(response => {
-   if (response.ok) return response.blob();
-   return fetch("/api/voice/finish?v=10", { cache: "force-cache" }).then(fallback => {
-    if (!fallback.ok) throw new Error("Finish announcement unavailable (" + fallback.status + ")");
-    return fallback.blob();
-   });
+   if (!response.ok) throw new Error("Recorded finish voice /voice/BINGO.ogg is missing (" + response.status + ")");
+   return response.blob();
   })
   .then(blob => {
    if (!voiceMode) return;
@@ -8514,49 +8507,23 @@ function announceBingoFinished() {
   });
 }
 
-async function generateAmharicVoiceTest(){
+function generateAmharicVoiceTest(){
     const status = document.getElementById("amharicVoiceStatus");
     const audio = document.getElementById("amharicVoiceAudio");
-    const button = document.querySelector('button[onclick="generateAmharicVoiceTest()"]');
-
-    if (status) status.textContent = "Generating Amharic voice... Please wait.";
-    if (button) button.disabled = true;
-    if (audio) {
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.hidden = true;
-        audio.load();
+    if (!audio) {
+        if (status) status.textContent = "Recorded voice playback is enabled.";
+        return;
     }
-
-    try {
-        const result = await apiFetch("/api/voice/test", {
-            method: "POST"
-        });
-
-        if (!result || !result.success || !result.audioUrl) {
-            throw new Error(result?.error || "Could not generate the Amharic voice.");
-        }
-
-        if (audio) {
-            audio.src = result.audioUrl;
-            audio.hidden = false;
-            audio.load();
-
-            try {
-                await audio.play();
-                if (status) status.textContent = "Playing Addis AI male Amharic voice: ቢ ሰባት።";
-            } catch (playError) {
-                if (status) status.textContent = "Voice generated successfully. Tap Play below to hear it.";
-            }
-        }
-    } catch (error) {
-        console.error("ADDIS AMHARIC TEST:", error);
-        if (status) status.textContent = error.message || "Amharic voice test failed.";
-    } finally {
-        if (button) button.disabled = false;
-    }
+    audio.pause();
+    audio.src = "/voice/B7.ogg?v=11";
+    audio.hidden = false;
+    audio.load();
+    audio.play().then(() => {
+        if (status) status.textContent = "Playing your recorded Bingo voice: B-7.";
+    }).catch(() => {
+        if (status) status.textContent = "Recorded voice files are not installed yet in public/voice/.";
+    });
 }
-
 function toggleAuto(){  
   
  autoMode =  
