@@ -724,7 +724,17 @@ button{
 }  
   
 
-/* Small card number label on the live 5x5 player card */
+/* Card number is shown only on the live game page (Page 3), not the selection preview (Page 2). */
+.bingo-card{
+    position:relative;
+}
+#page2 .bingo-card-number{
+    display:none !important;
+}
+#page3 .bingo-card-number{
+    display:block !important;
+}
+/* Small, readable card number label on the live 5x5 player card */
 .bingo-card-number{
     position:absolute;
     top:4px;
@@ -3549,10 +3559,6 @@ button{
             <div class="your-card-section">
 
                 <div class="your-card-title">
-
-                    <span>
-                        YOUR CARDS
-                    </span>
 
                     <span class="auto-mark-badge">
                         ✓ AUTO MARK
