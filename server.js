@@ -346,11 +346,12 @@ function findActiveMatch(stake) {
         SELECT *
         FROM matches
         WHERE stake = ?
-          AND status IN ('WAITING', 'PLAYING')
+          AND status IN ('WAITING', 'PLAYING', 'CLAIM_WINDOW')
         ORDER BY
             CASE
                 WHEN status = 'WAITING' THEN 0
                 WHEN status = 'PLAYING' THEN 1
+                WHEN status = 'CLAIM_WINDOW' THEN 2
             END,
             id ASC
         LIMIT 1
@@ -1664,6 +1665,58 @@ app.post("/api/match/create", auth, (req, res) => {
         const matchStatus = String(
             match.status || ""
         ).toUpperCase();
+
+        // A player who already joined cannot change, remove, or add cards
+        // after the round starts. Return their original server-owned cards.
+        if (
+            existingGame &&
+            ["PLAYING", "CLAIM_WINDOW"].includes(matchStatus)
+        ) {
+            let lockedCardNumbers = [];
+            let lockedGeneratedCards = {};
+            try {
+                lockedCardNumbers = JSON.parse(existingGame.card_numbers || "[]");
+                if (!Array.isArray(lockedCardNumbers)) lockedCardNumbers = [];
+            } catch (error) {
+                lockedCardNumbers = [];
+            }
+            try {
+                lockedGeneratedCards = JSON.parse(existingGame.generated_cards || "{}");
+                if (!lockedGeneratedCards || typeof lockedGeneratedCards !== "object") {
+                    lockedGeneratedCards = {};
+                }
+            } catch (error) {
+                lockedGeneratedCards = {};
+            }
+
+            const playerCount = db.prepare(`
+                SELECT COUNT(DISTINCT user_id) AS count
+                FROM games
+                WHERE match_id = ?
+                  AND COALESCE(cards, 0) > 0
+                  AND card_numbers IS NOT NULL
+                  AND TRIM(card_numbers) != ''
+                  AND TRIM(card_numbers) != '[]'
+            `).get(matchId).count;
+
+            return res.json({
+                success: true,
+                locked: true,
+                alreadyJoined: true,
+                matchId,
+                gameId: matchId,
+                sharedGameId: matchId,
+                stake: Number(match.stake),
+                status: matchStatus,
+                cards: Number(existingGame.cards || 0),
+                cardNumbers: lockedCardNumbers,
+                generatedCards: lockedGeneratedCards,
+                playerCount,
+                minPlayers: MIN_PLAYERS,
+                countdown: getMatchCountdown(match),
+                message: "This round has started. Your card selection is locked."
+            });
+        }
 
         if (
             !existingGame &&
