@@ -5358,6 +5358,8 @@ async function finishGame(
 
 
     gameRunning = false;
+    actualGameStarted = false;
+    releaseBingoWakeLock();
 
 
     // ==========================================
@@ -7822,7 +7824,47 @@ async function finishSelectionPeriod(){
 /* =====================================================  
    BEGIN GAME  
 ===================================================== */  
-window.sharedWinnerHandled = false; 
+/* Keep the phone screen awake while a Bingo match is active. */
+let bingoWakeLock = null;
+
+async function requestBingoWakeLock(){
+    if(!("wakeLock" in navigator) || !actualGameStarted || winnerShown) return;
+
+    try{
+        if(bingoWakeLock && !bingoWakeLock.released) return;
+
+        bingoWakeLock = await navigator.wakeLock.request("screen");
+        console.log("🔆 Screen wake lock active");
+
+        bingoWakeLock.addEventListener("release", () => {
+            console.log("🔅 Screen wake lock released");
+            bingoWakeLock = null;
+        });
+    }catch(error){
+        console.warn("Screen wake lock unavailable:", error);
+    }
+}
+
+async function releaseBingoWakeLock(){
+    if(!bingoWakeLock) return;
+
+    try{
+        await bingoWakeLock.release();
+    }catch(error){
+        console.warn("Could not release screen wake lock:", error);
+    }
+    bingoWakeLock = null;
+}
+
+/* Android releases a wake lock when the app becomes hidden.
+   Request it again when the player returns to the active game. */
+document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "visible" && actualGameStarted && !winnerShown){
+        requestBingoWakeLock();
+    }
+});
+
+window.sharedWinnerHandled = false;
 function beginActualGame() {
 
     if (actualGameStarted) {
@@ -7842,6 +7884,7 @@ function beginActualGame() {
 
     actualGameStarted = true;
 
+    requestBingoWakeLock();
     stopSelectionTimer();
     stopAutoCalling();
 
