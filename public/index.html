@@ -4563,6 +4563,12 @@ async function selectCard(number){
 
     number = Number(number);
 
+    if (actualGameStarted || window.isSpectator === true) {
+        showToast("ጨዋታው ከጀመረ በኋላ ካርድ መቀየር አይቻልም።");
+        haptic("error");
+        return;
+    }
+
     if(playerReady){
 
         showToast(
@@ -4844,6 +4850,25 @@ if (data.spectator === true) {
     return;
 }
 
+// Existing participant tried to change cards after the round started.
+// Restore the original server-owned cards and resume the same match.
+if (data.locked === true) {
+    selectedCards = Array.isArray(data.cardNumbers)
+        ? data.cardNumbers.map(Number)
+        : [];
+    serverGeneratedCards = data.generatedCards || {};
+    currentGameId = Number(data.matchId ?? data.gameId ?? data.sharedGameId);
+    window.isSpectator = false;
+    actualGameStarted = true;
+    gameRunning = true;
+
+    updateSelectedCards();
+    showToast("ጨዋታው ተጀምሯል። የመጀመሪያ ካርድዎ ተቆልፏል።");
+
+    waitForSharedGameStart(currentGameId);
+    return true;
+}
+
 // Normal players are not spectators
 window.isSpectator = false;
 
@@ -5041,6 +5066,12 @@ console.log(
    REMOVE CARD  
 ================================================== */  
   async function removeCard(number){
+
+    if (actualGameStarted || window.isSpectator === true) {
+        showToast("ጨዋታው ከጀመረ በኋላ ካርድ መቀየር አይቻልም።");
+        haptic("error");
+        return;
+    }
 
     if(playerReady){
         return;
@@ -5524,6 +5555,14 @@ function closeWinner(){
 ================================================== */  
   
  async function leaveGame(){  
+
+    // A live round cannot be cancelled by leaving the screen.
+    // The server keeps the player's original card locked until FINISHED.
+    if (actualGameStarted) {
+        showToast("ጨዋታው ከተጀመረ በኋላ መውጣት ወይም ካርድ መቀየር አይቻልም።");
+        haptic("error");
+        return;
+    }
   
     if(gameInterval){  
   
