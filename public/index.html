@@ -978,6 +978,25 @@ button{
     transform:scale(.98);  
 }  
   
+/* Spectator notice replaces the card area on Page 3. */
+#page3 .spectator-watch-message{
+    width:100%;
+    min-height:112px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px 14px;
+    text-align:center;
+    line-height:1.9;
+    font-size:15px;
+    font-weight:900;
+    color:#eadcff;
+    background:linear-gradient(145deg,rgba(42,29,75,.96),rgba(17,12,34,.98));
+    border:1px solid rgba(165,107,255,.55);
+    border-radius:14px;
+    box-shadow:0 0 16px rgba(124,60,255,.2);
+}
+
 /* =========================  
    WATCH MESSAGE  
 ========================= */  
@@ -8883,8 +8902,24 @@ function renderPlayingPage(){
   
  container.innerHTML = "";
 
-  // Show each selected card number in the header, beside AUTO MARK.
   const cardNumberHeader = document.getElementById("playingCardNumbers");
+
+  // Spectators do not own a card in this round. Show the waiting message
+  // exactly where the player card normally appears.
+  if (window.isSpectator === true) {
+      if (cardNumberHeader) cardNumberHeader.innerHTML = "";
+
+      const message = document.createElement("div");
+      message.className = "spectator-watch-message";
+      message.textContent = "የዚን ዙር ጨዋታ በመመልከት ላይ ኖት!እባኮ የሚቀጥለዉን ዙር ይጠብቁ!!";
+      container.appendChild(message);
+
+      renderBigBoard();
+      updateAllDisplays();
+      return;
+  }
+
+  // Show each selected card number in the header, beside AUTO MARK.
   if(cardNumberHeader){
       cardNumberHeader.innerHTML = selectedCards
           .map(number => '<span class="playing-card-number-badge">CARD ' + Number(number) + '</span>')
