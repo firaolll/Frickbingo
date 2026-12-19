@@ -1214,38 +1214,29 @@ function getOrCreateUser(telegramUser, referralTelegramId = null) {
 // ======================================================
 
 function auth(req, res, next) {
+    try {
+        const telegramUser = getTelegramUser(req);
+        console.log("AUTH TELEGRAM USER:", telegramUser);
 
-try {  
+        const user = getUserByTelegramId(telegramUser.id);
+        if (!user) {
+            return res.status(403).json({
+                success: false,
+                registrationRequired: true,
+                error: "Please register with the Telegram bot before playing."
+            });
+        }
 
-    const telegramUser =  
-        getTelegramUser(req);  
-    console.log("AUTH TELEGRAM USER:", telegramUser);
-    const user =  
-        getOrCreateUser(  
-            telegramUser  
-        );  
-
-    req.telegramUser =  
-        telegramUser;  
-
-    req.user =  
-        user;  
-
-    next();  
-
-} catch (error) {  
-
-    console.error(  
-        "AUTH ERROR:",  
-        error.message  
-    );  
-
-    res.status(401).json({  
-        success: false,  
-        error:  
-            error.message ||  
-            "Unauthorized"  
-    });  
+        req.telegramUser = telegramUser;
+        req.user = user;
+        next();
+    } catch (error) {
+        console.error("AUTH ERROR:", error.message);
+        res.status(401).json({
+            success: false,
+            error: error.message || "Unauthorized"
+        });
+    }
 }
 }
 
@@ -7504,32 +7495,41 @@ bot.onText(
         try {  
 
             const startPayload = String(match?.[1] || "");
-            const referralMatch = /^ref_(\d+)$/.exec(startPayload);
-            const inviterTelegramId = referralMatch ? referralMatch[1] : null;
+            const user = getUserByTelegramId(telegramUser.id);
 
-            const user = getOrCreateUser(telegramUser, inviterTelegramId);  
+            if (!user) {
+                await sendBotMessage(
+                    chatId,
+                    `🎉 Welcome to Frick Bingo!
 
-await sendBotMessage(  
-                chatId,  
+Hello ${telegramUser.first_name || "Player"}!
 
-                `🎉 Welcome to Frick Bingo!
+Before entering the game, please register your player information.
 
-Hello ${
-telegramUser.first_name ||
-"Player"
-}!
+Tap 📝 Register below to save your Telegram account.`,
+                    {
+                        reply_markup: {
+                            keyboard: [[{ text: "📝 Register" }]],
+                            resize_keyboard: true,
+                            is_persistent: true,
+                            one_time_keyboard: false
+                        }
+                    }
+                );
+                return;
+            }
 
-Your account is ready.
+            await sendBotMessage(
+                chatId,
+                `🎉 Welcome back to Frick Bingo!
 
-💰 Main Wallet:
-${num(user.balance)} ETB
+Player: ${user.first_name || "Player"}
 
-🎮 Play Wallet:
-${num(user.play_balance)} ETB
+💰 Main Wallet: ${num(user.balance)} ETB
+🎮 Play Wallet: ${num(user.play_balance)} ETB
 
-Choose an option below.`,
-
-{ reply_markup: buildPlayerReplyKeyboard() }  
+Your account is registered. Choose an option below.`,
+                { reply_markup: buildPlayerReplyKeyboard() }
             );
 
             if (startPayload === "play" && WEB_APP_URL) {
@@ -7687,14 +7687,27 @@ bot.onText(
     /^(\/play|🎮 Play)$/,  
     async msg => {  
 
-        if (!WEB_APP_URL) {  
+        if (!getUserByTelegramId(msg.from.id)) {
+            await sendBotMessage(
+                msg.chat.id,
+                "📝 Please register first before entering the game.",
+                {
+                    reply_markup: {
+                        keyboard: [[{ text: "📝 Register" }]],
+                        resize_keyboard: true,
+                        is_persistent: true
+                    }
+                }
+            );
+            return;
+        }
 
-            await sendBotMessage(  
-                msg.chat.id,  
-                "❌ Game URL is not configured."  
-            );  
-
-            return;  
+        if (!WEB_APP_URL) {
+            await sendBotMessage(
+                msg.chat.id,
+                "❌ Game URL is not configured."
+            );
+            return;
         }  
 
         await sendBotMessage(  
@@ -8325,10 +8338,23 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         let user = getUserByTelegramId(telegramUser.id);
 
         if (data === "start_menu") {
-            user = user || getOrCreateUser(telegramUser);
+            if (!user) {
+                await sendBotMessage(
+                    chatId,
+                    "Please register first by pressing 📝 Register.",
+                    {
+                        reply_markup: {
+                            keyboard: [[{ text: "📝 Register" }]],
+                            resize_keyboard: true,
+                            is_persistent: true
+                        }
+                    }
+                );
+                return true;
+            }
             await sendBotMessage(
                 chatId,
-                `🎉 Welcome to Frick Bingo!
+                `🎉 Welcome back to Frick Bingo!
 
 💰 Main Wallet: ${num(user.balance)} ETB
 🎮 Play Wallet: ${num(user.play_balance)} ETB
