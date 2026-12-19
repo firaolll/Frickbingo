@@ -3320,6 +3320,28 @@ button{
     }
 }
 
+
+
+
+/* Page 2: compact header countdown and a taller card-number picker. */
+#page2 .page2-header-timer{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:32px;
+    height:32px;
+    margin:0 8px;
+    padding:0 5px;
+    font-size:11px;
+    white-space:nowrap;
+}
+#page2 .selector-panel{height:330px;}
+#page2 .card-number-board{height:293px;}
+#page2 #cardsPreview{min-height:105px;}
+@media(max-width:360px){
+    #page2 .page2-header-timer{font-size:9px;margin:0 4px;}
+    #page2 .selector-panel{height:315px;}
+    #page2 .card-number-board{height:278px;}
+}
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -3424,14 +3446,11 @@ button{
         ← Back  
     </button>  
 
-    <div  
-        style="  
-            font-size:13px;  
-            font-weight:1000;  
-            text-align:center;  
-        ">  
-        Choose Your Bingo Card  
-    </div>  
+    <div
+        id="selectionTimer"
+        class="timer page2-header-timer">
+        time to start: 30
+    </div>
 
     <button  
         class="header-btn"  
@@ -3492,11 +3511,7 @@ button{
 </div>  
 
 
-<div
-    id="selectionTimer"
-    class="timer">
-    time to start: 30
-</div>  
+
 
 
 <div class="selector-panel">  
@@ -3504,7 +3519,7 @@ button{
     <div class="selector-title">  
 
         <span>  
-            Choose card number  
+            Card number  
         </span>  
 
         <span>  
@@ -3521,32 +3536,8 @@ button{
 </div>  
 
 
-<div class="selected-section">  
-
-    <div class="selected-title">  
-
-        <span>  
-            Selected Cards  
-        </span>  
-
-        <span id="selectedCountText">  
-            0 / 2  
-        </span>  
-
-    </div>  
-
-    <div id="selectedCards">  
-        <div class="selected-empty">  
-            No card selected  
-        </div>  
-    </div>  
-
-</div>  
-
-
-<div class="preview-title">  
-    Your 5×5 Cards  
-</div>  
+<!-- Kept hidden because card-selection logic updates this container. -->
+<div id="selectedCards" style="display:none"></div>
 
 <div id="cardsPreview"></div>
   
