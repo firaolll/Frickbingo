@@ -8082,20 +8082,13 @@ bot.onText(
 
         const chatId = msg.chat.id;
 
-        userState[chatId] = {
-            step: "deposit_amount"
-        };
-
-        await sendBotMessage(
-            chatId,
-            `1. ከዚህ በታች በተቀመጠው የቴሌ ብር አካውንት ገቢ ያድርጉ።
-ከ10 ብር ጀምሮ የሚፈልጉትን መጠን ይላኩ።
-
-ስም = Mulualem
-ስልክ = 0940521110
-
-2. 💰 ገቢ የሚያደርጉትን መጠን ያስገቡ።`
-        );
+        userState[chatId] = { step: "deposit_method" };
+        await sendBotMessage(chatId, "Choose your deposit payment method:", {
+            reply_markup: { inline_keyboard: [[
+                { text: "Telebirr", callback_data: "deposit_method:telebirr" },
+                { text: "CBEbirr", callback_data: "deposit_method:cbebirr" }
+            ]] }
+        });
     }
 );
 
@@ -8209,7 +8202,7 @@ bot.on(
                             status
                         )
                         VALUES (?, ?, ?, 'pending')
-                    `).run(user.id, amount, state.phone);
+                    `).run(user.id, amount, `${state.paymentMethod || "Telebirr"} | ${state.phone}`);
 
                     return Number(result.lastInsertRowid);
                 });
@@ -8241,7 +8234,8 @@ bot.on(
 📛 Username: ${username}
 🆔 Telegram ID: ${user.telegram_id}
 
-📱 Telebirr: ${state.phone}
+🏦 Payment method: ${state.paymentMethod || "Telebirr"}
+📱 Account: ${state.phone}
 💵 Amount: ${amount.toFixed(2)} ETB
 📌 Status: PENDING
 
@@ -8312,7 +8306,8 @@ bot.on(
 
             userState[chatId] = {
                 step: "deposit_sms",
-                amount: amount
+                amount: amount,
+                paymentMethod: state.paymentMethod || "Telebirr"
             };
 
             await sendBotMessage(
@@ -8375,7 +8370,7 @@ bot.on(
             `).run(
                 user.id,
                 state.amount,
-                sms
+                `[${state.paymentMethod || "Telebirr"}] ${sms}`
             );
 
 
@@ -8408,8 +8403,9 @@ bot.on(
 🆔 Telegram ID: ${user.telegram_id}
 
 💵 Amount: ${state.amount} ETB
+🏦 Payment method: ${state.paymentMethod || "Telebirr"}
 
-🧾 Telebirr SMS:
+🧾 Payment SMS / reference:
 ${sms}
 
 📌 Status: PENDING`,
@@ -8447,19 +8443,13 @@ bot.onText(/^\/withdraw$|^💸 Withdraw$/i, async (msg) => {
     try {
         const chatId = msg.chat.id;
 
-        userState[chatId] = {
-            step: "withdraw_phone"
-        };
-
-        await sendBotMessage(
-            chatId,
-            `💸 ማውጣት (Withdrawal)
-
-Minimum withdrawal: ${MIN_WITHDRAW} ETB
-
-እባኮ ገንዘብ የሚቀበሉበትን
-የTelebirr ስልክ ቁጥር ያስገቡ።`
-        );
+        userState[chatId] = { step: "withdraw_method" };
+        await sendBotMessage(chatId, `💸 Withdrawal\n\nMinimum: ${MIN_WITHDRAW} ETB\nChoose your payment method:`, {
+            reply_markup: { inline_keyboard: [[
+                { text: "Telebirr", callback_data: "withdraw_method:telebirr" },
+                { text: "CBEbirr", callback_data: "withdraw_method:cbebirr" }
+            ]] }
+        });
     } catch (error) {
         console.error("Withdraw start error:", error);
         await sendBotMessage(
@@ -8475,6 +8465,20 @@ Minimum withdrawal: ${MIN_WITHDRAW} ETB
 // ======================================================
 
 async function handlePlayerMenuCallback(query, data, chatId) {
+    if (data.startsWith("deposit_method:") || data.startsWith("withdraw_method:")) {
+        const [flow, methodRaw] = data.split(":");
+        const method = methodRaw === "cbebirr" ? "CBEbirr" : "Telebirr";
+        if (flow === "deposit_method") {
+            userState[chatId] = { step: "deposit_amount", paymentMethod: method };
+            await sendBotMessage(chatId, `1. Send your deposit to this ${method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum ${MIN_DEPOSIT} ETB).`);
+        } else {
+            userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
+            await sendBotMessage(chatId, `Withdrawal method: ${method}\n\nEnter the ${method} phone number where you want to receive the money.\nMinimum withdrawal: ${MIN_WITHDRAW} ETB.`);
+        }
+        await bot.answerCallbackQuery(query.id, { text: `${method} selected` });
+        return true;
+    }
+
     const playerMenuActions = new Set([
         "start_menu",
         "register",
@@ -8540,25 +8544,17 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
                 );
             }
         } else if (data === "deposit") {
-            userState[chatId] = { step: "deposit_amount" };
-            await sendBotMessage(
-                chatId,
-                `1. ከዚህ በታች በተቀመጠው የቴሌ ብር አካውንት ገቢ ያድርጉ።
-ከ${MIN_DEPOSIT} ብር ጀምሮ የሚፈልጉትን መጠን ይላኩ።
-
-ስም = Mulualem
-ስልክ = 0940521110
-
-2. 💰 ገቢ የሚያደርጉትን መጠን ያስገቡ።`
-            );
+            userState[chatId] = { step: "deposit_method" };
+            await sendBotMessage(chatId, "Choose your deposit payment method:", { reply_markup: { inline_keyboard: [[
+                { text: "Telebirr", callback_data: "deposit_method:telebirr" },
+                { text: "CBEbirr", callback_data: "deposit_method:cbebirr" }
+            ]] } });
         } else if (data === "withdraw") {
-            userState[chatId] = { step: "withdraw_phone" };
-            await sendBotMessage(
-                chatId,
-                `እባኮ ለማውጣት የሚጠቀሙትን የTelebirr ስልክ ቁጥር ያስገቡ።
-
-💰 ትንሹ ${MIN_WITHDRAW} ETB`
-            );
+            userState[chatId] = { step: "withdraw_method" };
+            await sendBotMessage(chatId, "Choose your withdrawal payment method:", { reply_markup: { inline_keyboard: [[
+                { text: "Telebirr", callback_data: "withdraw_method:telebirr" },
+                { text: "CBEbirr", callback_data: "withdraw_method:cbebirr" }
+            ]] } });
         } else if (data === "history") {
             if (!user) {
                 await sendBotMessage(chatId, "❌ Please use /start first.");
