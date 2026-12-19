@@ -234,6 +234,17 @@ db.exec(`
         FOREIGN KEY(event_id) REFERENCES lucky_spin_events(id),
         FOREIGN KEY(user_id) REFERENCES users(id)
     );
+    CREATE TABLE IF NOT EXISTS lucky_spin_spins (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        result TEXT NOT NULL,
+        reward REAL NOT NULL DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(event_id, user_id),
+        FOREIGN KEY(event_id) REFERENCES lucky_spin_events(id),
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    );
 
 CREATE TABLE IF NOT EXISTS telegram_broadcast_deliveries (
         audience TEXT NOT NULL,
@@ -1578,17 +1589,14 @@ app.get("/api/lucky-spin/status", auth, (req,res)=>{
         const event = getOpenLuckySpin();
         const participantCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
         const joined = !!db.prepare("SELECT 1 FROM lucky_spin_entries WHERE event_id=? AND user_id=?").get(event.id,req.user.id);
+        const mySpin = db.prepare("SELECT result,reward FROM lucky_spin_spins WHERE event_id=? AND user_id=?").get(event.id,req.user.id);
+        const spunCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
+        const winnerCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_winners WHERE event_id=?").get(event.id).count;
         const remaining = event.ends_at - Date.now();
-        return res.json({
-            success:true,
-            eventId:event.id,
-            endsAt:event.ends_at,
-            participantCount,
-            joined,
-            announced:!!event.announced,
-            canJoin:remaining > 0,
-            closed:remaining <= 0
-        });
+        return res.json({success:true,eventId:event.id,endsAt:event.ends_at,participantCount,joined,
+            announced:!!event.announced,canJoin:remaining>0,closed:remaining<=0,spinOpen:remaining<=0,
+            spun:!!mySpin,myResult:mySpin?.result||null,myReward:Number(mySpin?.reward||0),
+            spunCount,winnerCount,winnerLimit:10});
     }catch(error){
         console.error("LUCKY SPIN STATUS ERROR:",error);
         return res.status(500).json({success:false,error:"Could not load Lucky Spin."});
@@ -1597,13 +1605,46 @@ app.get("/api/lucky-spin/status", auth, (req,res)=>{
 app.post("/api/lucky-spin/join", auth, (req,res)=>{
     try{
         const event = getOpenLuckySpin();
-        if(event.ends_at <= Date.now()) return res.status(409).json({success:false,error:"This Lucky Spin is closing. Please wait for the next event."});
+        if(event.ends_at<=Date.now()) return res.status(409).json({success:false,error:"The joining period has ended. Wait for the spin round."});
         const result = db.prepare("INSERT OR IGNORE INTO lucky_spin_entries (event_id,user_id) VALUES (?,?)").run(event.id,req.user.id);
         const count = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
-        return res.json({success:true,joined:true,participantCount:count,message:result.changes ? "You joined the Lucky Spin! Good luck 🍀" : "You have already joined this Lucky Spin."});
+        return res.json({success:true,joined:true,participantCount:count,message:result.changes?"You joined the Lucky Spin! 🍀":"You have already joined this Lucky Spin."});
     }catch(error){
         console.error("LUCKY SPIN JOIN ERROR:",error);
         return res.status(500).json({success:false,error:"Could not join Lucky Spin."});
+    }
+});
+app.post("/api/lucky-spin/spin", auth, (req,res)=>{
+    try{
+        const event = getOpenLuckySpin();
+        if(event.ends_at>Date.now()) return res.status(409).json({success:false,error:"The countdown has not finished yet."});
+        if(!db.prepare("SELECT 1 FROM lucky_spin_entries WHERE event_id=? AND user_id=?").get(event.id,req.user.id))
+            return res.status(403).json({success:false,error:"You did not join this round."});
+        const outcome = db.transaction(()=>{
+            const prior=db.prepare("SELECT result,reward FROM lucky_spin_spins WHERE event_id=? AND user_id=?").get(event.id,req.user.id);
+            if(prior) return {result:prior.result,reward:Number(prior.reward),alreadySpun:true};
+            const players=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
+            const wonSoFar=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_winners WHERE event_id=?").get(event.id).count;
+            const chance=wonSoFar>=10?0:Math.min(1,10/Math.max(1,players));
+            const won=crypto.randomInt(10000)<Math.floor(chance*10000);
+            const reward=won?crypto.randomInt(5,21):0;
+            const result=won?"WIN":"NO_WIN";
+            db.prepare("INSERT INTO lucky_spin_spins (event_id,user_id,result,reward) VALUES (?,?,?,?)").run(event.id,req.user.id,result,reward);
+            if(won){
+                db.prepare("INSERT INTO lucky_spin_winners (event_id,user_id,reward) VALUES (?,?,?)").run(event.id,req.user.id,reward);
+                db.prepare("UPDATE users SET play_balance=play_balance+? WHERE id=?").run(reward,req.user.id);
+            }
+            return {result,reward,alreadySpun:false,totalPlayers:players,winnerCount:wonSoFar+(won?1:0),winChance:Math.round(chance*100)};
+        })();
+        const spun=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
+        const entrants=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
+        if(entrants>0&&spun>=entrants) completeLuckySpin(event).catch(error=>console.error("LUCKY SPIN CLOSE ERROR:",error));
+        const user=db.prepare("SELECT telegram_id FROM users WHERE id=?").get(req.user.id);
+        if(outcome.result==="WIN"&&bot&&user) sendBotMessage(user.telegram_id,`🎉 Congratulations! You won ${outcome.reward} ETB in Lucky Spin. It has been added to your Play Balance.`).catch(error=>console.error("LUCKY SPIN WIN DM ERROR:",error.message));
+        return res.json({success:true,...outcome});
+    }catch(error){
+        console.error("LUCKY SPIN SPIN ERROR:",error);
+        return res.status(500).json({success:false,error:"Could not spin. Please try again."});
     }
 });
 
@@ -7797,54 +7838,20 @@ async function broadcastLuckySpinStart(event){
 }
 
 async function completeLuckySpin(event){
-    const entrants = db.prepare(`
-        SELECT u.id,u.telegram_id,u.username,u.first_name
-        FROM lucky_spin_entries e JOIN users u ON u.id=e.user_id
-        WHERE e.event_id=? ORDER BY e.joined_at ASC
-    `).all(event.id);
-    const shuffled = entrants.slice();
-    for(let i=shuffled.length-1;i>0;i--){
-        const j=crypto.randomInt(i+1);
-        [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
-    }
-    const winners = shuffled.slice(0,10);
-    // Ten different whole-ETB rewards, selected randomly from 5 through 20.
-    const rewardPool = [];
-    for(let n=5;n<=20;n++) rewardPool.push(n);
-    for(let i=rewardPool.length-1;i>0;i--){
-        const j=crypto.randomInt(i+1);
-        [rewardPool[i],rewardPool[j]]=[rewardPool[j],rewardPool[i]];
-    }
-    const rewards = rewardPool.slice(0,winners.length);
-    const pay = db.transaction(()=>{
+    const closed=db.transaction(()=>{
+        const current=db.prepare("SELECT status FROM lucky_spin_events WHERE id=?").get(event.id);
+        if(!current||current.status!=="OPEN") return false;
         db.prepare("UPDATE lucky_spin_events SET status='COMPLETED',completed_at=? WHERE id=? AND status='OPEN'").run(Date.now(),event.id);
-        const insert = db.prepare("INSERT OR IGNORE INTO lucky_spin_winners (event_id,user_id,reward) VALUES (?,?,?)");
-        const credit = db.prepare("UPDATE users SET play_balance=play_balance+? WHERE id=?");
-        winners.forEach((winner,index)=>{
-            insert.run(event.id,winner.id,rewards[index]);
-            credit.run(rewards[index],winner.id);
-        });
-    });
-    pay();
-    let resultText = "🏆 <b>FRICK BINGO LUCKY SPIN RESULTS</b>\n\n";
-    if(winners.length){
-        resultText += winners.map((w,i)=>`${i+1}. ${escapeHtml(w.first_name || w.username || "Player")} — <b>${rewards[i]} ETB</b>`).join("\n");
-        resultText += "\n\n🎁 Rewards credited to Play Balance. Congratulations!";
-    }else{
-        resultText += "No players joined this round. The next Lucky Spin is now open!";
-    }
-    if(bot){
-        try{ await bot.sendMessage(BINGO_CHANNEL_TARGET,resultText,{parse_mode:"HTML"}); }
-        catch(error){ console.error("LUCKY SPIN RESULT CHANNEL ERROR:",error.message); }
-        for(const w of winners){
-            try{ await bot.sendMessage(w.telegram_id,`🎉 Congratulations! You won ${rewards[winners.indexOf(w)]} ETB in Frick Bingo Lucky Spin. The reward has been added to your Play Balance.`); }
-            catch(error){ console.error("LUCKY SPIN WINNER MESSAGE ERROR:",error.message); }
-        }
-    }
-    const now = Date.now();
-    db.prepare("INSERT INTO lucky_spin_events (starts_at,ends_at) VALUES (?,?)").run(now,now+LUCKY_SPIN_CYCLE_MS);
+        const now=Date.now();
+        db.prepare("INSERT INTO lucky_spin_events (starts_at,ends_at) VALUES (?,?)").run(now,now+LUCKY_SPIN_CYCLE_MS);
+        return true;
+    })();
+    if(!closed) return;
+    const winners=db.prepare(`SELECT u.first_name,u.username,w.reward FROM lucky_spin_winners w JOIN users u ON u.id=w.user_id WHERE w.event_id=? ORDER BY w.id ASC`).all(event.id);
+    let resultText="🏆 <b>FRICK BINGO LUCKY SPIN RESULTS</b>\\n\\n";
+    resultText+=winners.length?winners.map((w,i)=>`${i+1}. ${escapeHtml(w.first_name||w.username||"Player")} — <b>${num(w.reward)} ETB</b>`).join("\\n")+"\\n\\n🎁 Rewards credited to Play Balance!":"No winners this round. The next Lucky Spin countdown has started.";
+    if(bot){try{await bot.sendMessage(BINGO_CHANNEL_TARGET,resultText,{parse_mode:"HTML"});}catch(error){console.error("LUCKY SPIN RESULT CHANNEL ERROR:",error.message);}}
 }
-
 async function processLuckySpin(){
     if(luckySpinSchedulerBusy) return;
     luckySpinSchedulerBusy = true;
@@ -7855,7 +7862,9 @@ async function processLuckySpin(){
             await broadcastLuckySpinStart(event);
         }
         if(remaining <= 0){
-            await completeLuckySpin(event);
+            const entrants=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
+            const spun=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
+            if(entrants===0||spun>=entrants) await completeLuckySpin(event);
         }
     }catch(error){ console.error("LUCKY SPIN SCHEDULER ERROR:",error); }
     finally{ luckySpinSchedulerBusy=false; }
