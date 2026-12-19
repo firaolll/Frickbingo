@@ -3549,6 +3549,152 @@ button{
     #page1 .ready-button{height:46px;margin-top:9px !important;}
 }
 
+
+
+/* ==================================================
+   PAGE 2 — NEON PURPLE + GOLD OPTION 1
+   Visual-only styling. Existing markup, IDs and handlers stay intact.
+================================================== */
+#page2{
+    min-height:calc(100dvh - 61px);
+    padding:10px 9px 74px;
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(112,0,255,.24),transparent 43%),
+      radial-gradient(ellipse at 50% 55%,rgba(255,149,0,.07),transparent 60%),
+      linear-gradient(180deg,#10051f 0%,#090613 58%,#05040b 100%);
+}
+#page2 .app-header{
+    height:52px;
+    margin:0 0 10px;
+    padding:0 2px 8px;
+    border-bottom:1px solid rgba(255,190,54,.35);
+}
+#page2 .header-btn{
+    min-width:48px;
+    height:38px;
+    border:1px solid rgba(210,76,255,.75);
+    border-radius:12px;
+    background:linear-gradient(145deg,#2b0750,#10051f);
+    color:#fff;
+    box-shadow:0 0 10px rgba(183,36,255,.28),inset 0 1px 0 rgba(255,255,255,.08);
+}
+#page2 .page2-header-timer{
+    min-height:43px;
+    margin:0 7px;
+    flex:1;
+    border:1px solid #ffbd32 !important;
+    border-radius:14px;
+    background:linear-gradient(100deg,#381300,#a94b00 48%,#381300) !important;
+    color:#fff4d2 !important;
+    font-size:18px;
+    font-weight:1000;
+    text-shadow:0 0 8px rgba(255,192,65,.9);
+    box-shadow:0 0 8px rgba(255,161,0,.7),0 0 18px rgba(255,127,0,.34),inset 0 1px 8px rgba(255,231,168,.15);
+}
+#page2 .page2-header-timer.warning,
+#page2 .page2-header-timer.danger{
+    color:#ff4545 !important;
+    border-color:#ff3c55 !important;
+    box-shadow:0 0 12px rgba(255,38,70,.6) !important;
+}
+#page2 .top-info{gap:5px;margin-bottom:9px;}
+#page2 .info-box{
+    padding:9px 2px;
+    border:1px solid rgba(205,72,255,.72);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(45,10,76,.98),rgba(13,6,27,.99));
+    box-shadow:0 0 9px rgba(173,30,255,.19),inset 0 1px 0 rgba(255,255,255,.07);
+}
+#page2 .info-label{color:#d7c5f0;font-size:9px;letter-spacing:.4px;}
+#page2 .info-value{
+    margin-top:3px;
+    color:#ffe16a;
+    font-size:12px;
+    text-shadow:0 0 8px rgba(255,197,42,.25);
+}
+#page2 .selector-panel{
+    height:calc(100dvh - 330px);
+    min-height:250px;
+    padding:10px;
+    border:1px solid #ffbd35;
+    border-radius:18px;
+    background:linear-gradient(145deg,rgba(47,8,78,.98),rgba(12,5,25,.99) 72%);
+    box-shadow:0 0 0 1px rgba(214,55,255,.38),0 0 14px rgba(190,32,255,.42),0 0 25px rgba(255,154,0,.14),inset 0 1px 0 rgba(255,255,255,.09);
+}
+#page2 .selector-title{
+    margin-bottom:9px;
+    color:#fff;
+    font-size:13px;
+}
+#page2 .selector-title span:last-child{
+    color:#ffdc59;
+    font-size:12px;
+    text-shadow:0 0 8px rgba(255,194,45,.38);
+}
+#page2 .card-number-board{
+    height:calc(100% - 30px);
+    gap:5px;
+    padding:2px 5px 2px 1px;
+    scrollbar-width:thin;
+    scrollbar-color:#ffb91f #270b43;
+}
+#page2 .card-number-board::-webkit-scrollbar{width:6px;}
+#page2 .card-number-board::-webkit-scrollbar-track{background:#260b43;border-radius:10px;}
+#page2 .card-number-board::-webkit-scrollbar-thumb{
+    background:linear-gradient(180deg,#ffe05a,#ff8b00);
+    border-radius:10px;
+    box-shadow:0 0 8px rgba(255,175,0,.65);
+}
+#page2 .card-number{
+    height:clamp(31px,5.2vh,43px);
+    border:1px solid #a83de0;
+    border-radius:9px;
+    background:linear-gradient(145deg,#2a0750,#10051f);
+    color:#fff;
+    font-size:clamp(11px,3.2vw,16px);
+    font-weight:1000;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 5px rgba(185,44,255,.18);
+}
+#page2 .card-number:active{transform:scale(.96);}
+#page2 .card-number:hover{
+    border-color:#ffd34f;
+    box-shadow:0 0 10px rgba(255,191,45,.35);
+}
+#page2 .card-number.selected{
+    border:1px solid #fff0a0;
+    background:linear-gradient(145deg,#ffd95a,#d88a00);
+    color:#281400;
+    box-shadow:0 0 7px rgba(255,198,48,.9),0 0 15px rgba(255,151,0,.55),inset 0 1px 5px rgba(255,255,255,.45);
+}
+#page2 .card-number.other-player-selected{
+    border:1px solid #ff8c9f;
+    background:linear-gradient(145deg,#8c164f,#4b0737);
+    color:#fff;
+    box-shadow:0 0 8px rgba(255,54,116,.5);
+}
+#page2 .watch-message{
+    margin-top:10px;
+    padding:10px;
+    border:1px solid rgba(255,190,54,.5);
+    border-radius:12px;
+    background:linear-gradient(145deg,#2b0750,#10051f);
+    color:#f8df9b;
+    font-size:12px;
+    box-shadow:0 0 12px rgba(183,36,255,.2);
+}
+@media(max-height:650px){
+    #page2{padding-top:6px;}
+    #page2 .app-header{height:45px;margin-bottom:7px;}
+    #page2 .selector-panel{height:calc(100dvh - 285px);min-height:220px;}
+    #page2 .card-number-board{gap:3px;}
+}
+@media(max-width:360px){
+    #page2{padding-left:6px;padding-right:6px;}
+    #page2 .top-info{gap:3px;}
+    #page2 .info-label{font-size:8px;}
+    #page2 .card-number{border-radius:7px;}
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
