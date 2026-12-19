@@ -4863,8 +4863,18 @@ if (data.locked === true) {
     gameRunning = true;
 
     updateSelectedCards();
-    showToast("ጨዋታው ተጀምሯል። የመጀመሪያ ካርድዎ ተቆልፏል።");
 
+    // Restore the existing player's live game immediately.
+    // The server-owned card numbers and generated card data above are
+    // restored before Page 3 is rendered.
+    showPage("page3");
+    renderPlayingPage();
+    startSharedGameSync();
+    requestBingoWakeLock();
+
+    showToast("ጨዋታው ተጀምሯል። የመጀመሪያ ካርድዎ ተመልሷል።");
+
+    // Continue checking the server so the live round stays synchronized.
     waitForSharedGameStart(currentGameId);
     return true;
 }
