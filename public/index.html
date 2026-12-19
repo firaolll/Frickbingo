@@ -11571,3 +11571,19 @@ document.addEventListener(
 </script>  </body>  
 
 </html>
+
+
+/* Wallet page: keep long weekly standings scrollable above the fixed bottom nav. */
+#walletPage.page.active{
+    height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    overflow-y:auto !important;
+    overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:calc(22px + env(safe-area-inset-bottom));
+    scrollbar-width:none;
+}
+#walletPage.page.active::-webkit-scrollbar{
+    display:none;
+}
