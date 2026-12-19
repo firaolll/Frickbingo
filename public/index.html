@@ -4334,22 +4334,34 @@ html,body{
 
 /* Minimal circular Lucky Spin: countdown and independent PLAY action share the wheel centre. */
 #page1.active #luckySpinCard{
-  position:fixed;left:50%;transform:translateX(-50%);
-  bottom:calc(62px + env(safe-area-inset-bottom) + 9px);
-  width:184px;height:184px;max-width:none;
-  margin:0;padding:0;border:0;border-radius:50%;
-  display:grid;place-items:center;text-align:center;
-  background:transparent;box-shadow:none;overflow:visible;z-index:45;
+  position:fixed!important;left:50%;transform:translateX(-50%);
+  bottom:calc(61px + env(safe-area-inset-bottom) + 12px);
+  width:min(360px,calc(100vw - 12px));height:136px;max-width:none;
+  margin:0;padding:0 4px;border:0;border-radius:18px;
+  display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:5px;
+  text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45;
 }
 #page1.active #luckySpinCard .lucky-spin-wheel-wrap{
-  position:relative;width:176px;height:176px;margin:0;display:grid;place-items:center;
+  position:relative;flex:0 0 132px;width:132px;height:132px;margin:0;display:grid;place-items:center;
 }
 #page1.active #luckySpinCard .lucky-spin-wheel{
-  width:166px;height:166px;border:6px solid #ffe18a;
+  width:124px;height:124px;border:5px solid #ffe18a;
   box-shadow:0 0 26px rgba(255,190,40,.7),0 0 48px rgba(255,0,122,.22);
 }
-#page1.active #luckySpinCard .lucky-spin-wheel:before{inset:13px;border-width:2px}
-#page1.active #luckySpinCard .lucky-spin-wheel span{font-size:40px}
+#page1.active #luckySpinCard .lucky-spin-wheel:before{inset:10px;border-width:2px}
+#page1.active #luckySpinCard .lucky-spin-wheel span{font-size:34px}
+#page1.active #luckySpinCard #luckySpinJoin{
+  display:flex;flex:1 1 0;min-width:0;max-width:94px;height:44px;margin:0;padding:5px 4px;
+  align-items:center;justify-content:center;white-space:normal;line-height:1.1;text-align:center;
+  border:1px solid #ffe18a;border-radius:12px;background:linear-gradient(110deg,#ffcf33,#ff7b38);
+  color:#241033;font-size:12px;font-weight:1000;box-shadow:0 0 14px rgba(255,175,40,.45);
+}
+#page1.active #luckySpinCard #luckySpinJoin[style*="display: none"]{display:none!important}
+#page1.active #luckySpinCard .lucky-spin-promo{
+  flex:1 1 0;min-width:0;max-width:108px;color:#ffe078;font-size:12px;
+  font-weight:1000;line-height:1.45;text-align:center;text-shadow:0 0 10px rgba(255,170,45,.45);
+}
+
 #page1.active #luckySpinCard .lucky-spin-countdown-center{
   position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
   display:block;width:132px;min-width:0;margin:0;padding:9px 3px;
@@ -4359,7 +4371,7 @@ html,body{
 }
 #page1.active #luckySpinCard #luckySpinGo{
   position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:112px;min-width:0;height:46px;margin:0;padding:0 8px;
+  width:104px;min-width:0;height:44px;margin:0;padding:0 8px;
   border:2px solid #ffe18a;border-radius:24px;
   background:linear-gradient(110deg,#ffcf33,#ff7b38);
   color:#241033;font-size:17px;font-weight:1000;letter-spacing:1px;
@@ -4369,7 +4381,6 @@ html,body{
 #page1.active #luckySpinCard .lucky-spin-sub,
 #page1.active #luckySpinCard .lucky-spin-status,
 #page1.active #luckySpinCard .lucky-spin-meta,
-#page1.active #luckySpinCard #luckySpinJoin,
 #page1.active #luckySpinCard .lucky-spin-note{display:none!important}
 #page1.active #luckySpinCard .lucky-spin-wheel.spinning{animation:luckyWheelSpin .75s linear infinite}
 @media(max-height:700px){
@@ -4475,8 +4486,9 @@ html,body{
 
 
 <div id="luckySpinCard" class="lucky-spin-card lucky-spin-expanded" aria-label="Lucky Spin"
-      style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom) + 9px);width:min(184px,42vw);height:min(184px,42vw);margin:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45">
-  <div class="lucky-spin-wheel-wrap" style="position:relative;width:100%;height:100%;margin:0;display:grid;place-items:center">
+      style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(61px + env(safe-area-inset-bottom) + 12px);width:min(360px,calc(100vw - 12px));height:136px;margin:0;padding:0 4px;border:0;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45">
+  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()" style="display:none">JOIN</button>
+  <div class="lucky-spin-wheel-wrap" style="position:relative;flex:0 0 132px;width:132px;height:132px;margin:0;display:grid;place-items:center">
     <div class="lucky-spin-wheel" id="luckySpinWheel"
          style="position:relative;width:92%;height:92%;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffcf33 0 36deg,#6c2bd9 36deg 72deg,#ff007a 72deg 108deg,#ff8a00 108deg 144deg,#6c2bd9 144deg 180deg,#ffcf33 180deg 216deg,#ff007a 216deg 252deg,#ff8a00 252deg 288deg,#6c2bd9 288deg 324deg,#ffcf33 324deg);border:6px solid #ffe18a;box-shadow:0 0 26px rgba(255,190,40,.7),0 0 48px rgba(255,0,122,.22)">
       <span style="position:relative;z-index:2;font-size:clamp(27px,9vw,40px)">🍀</span>
@@ -4487,11 +4499,11 @@ html,body{
     <button class="lucky-spin-join" id="luckySpinGo" onclick="spinLuckySpin()"
             style="display:none;position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:68%;min-width:0;height:46px;margin:0;padding:0 8px;border:2px solid #ffe18a;border-radius:24px;background:linear-gradient(110deg,#ffcf33,#ff7b38);color:#241033;font-size:17px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 20px rgba(255,175,40,.65)">PLAY</button>
   </div>
+  <div class="lucky-spin-promo">የዛሬዉ ቦነስ<br>እንዳያመልጦ!</div>
   <div class="lucky-spin-title" style="display:none">LUCKY SPIN</div>
   <div class="lucky-spin-sub" style="display:none">Spin for a chance to win <b>5–20 ETB</b>!</div>
   <div class="lucky-spin-status" id="luckySpinStatus" style="display:none">Your free spin opens when the countdown ends.</div>
   <div class="lucky-spin-meta" style="display:none"><span id="luckySpinEntries">0 joined</span><span id="luckySpinWinners">0 / 10 winners</span></div>
-  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()" style="display:none">JOIN LUCKY SPIN</button>
   <div class="lucky-spin-note" id="luckySpinNote" style="display:none">One free spin per player. Maximum 10 winners per round.</div>
 </div>
 
@@ -12075,20 +12087,7 @@ async function refreshLuckySpin(){
   try{
     let data = await apiFetch("/api/lucky-spin/status");
     renderLuckySpin(data);
-    // Automatically register the player during the countdown, so the timer
-    // can turn directly into the SPIN NOW button without a separate Join step.
-    if(data && data.canJoin && !data.joined && !luckySpinAutoJoinPending){
-      luckySpinAutoJoinPending = true;
-      try{
-        const joined = await apiFetch("/api/lucky-spin/join",{method:"POST",body:JSON.stringify({})});
-        if(joined && joined.success){
-          data = await apiFetch("/api/lucky-spin/status");
-          renderLuckySpin(data);
-        }
-      }finally{
-        luckySpinAutoJoinPending = false;
-      }
-    }
+    // Players now join explicitly with the JOIN button beside the wheel.
   }catch(error){ console.warn("Lucky Spin status:", error.message); }
 }
 async function joinLuckySpin(){
