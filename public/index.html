@@ -4748,6 +4748,19 @@ html,body{
         <div class="content-title">Top 10 Players by Wins</div>
         <div id="scoreList" class="empty-state">Loading scores...</div>
     </div>
+
+
+    <div class="content-panel weekly-reward-panel">
+    <div class="content-title">🏆 Player of the Week</div>
+    <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
+        Weekly competition: Monday–Sunday (Ethiopia time). Top 5 players ranked by completed games.
+    </div>
+    <div id="weeklyPeriod" style="font-size:11px;color:#c8b8e8;margin-bottom:8px;">Loading weekly standings...</div>
+    <div id="weeklyLeaderboard" style="font-size:12px;line-height:1.9;color:#fff;margin-bottom:10px;" aria-live="polite">Loading...</div>
+    <div id="weeklyRewardStatus" style="font-size:11px;color:#ffd36a;margin-bottom:10px;" aria-live="polite">Weekly reward status loading...</div>
+    <button id="weeklyRewardBtn" class="action-btn green" type="button" onclick="claimWeeklyReward()" disabled>🏆 CLAIM WEEKLY REWARD</button>
+</div>
+
 </section>  <!-- ==================================================  
      WALLET  
 ================================================== --> 
@@ -4810,16 +4823,7 @@ html,body{
     </button>
 </div>
 
-<div class="content-panel weekly-reward-panel">
-    <div class="content-title">🏆 Player of the Week</div>
-    <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
-        Weekly competition: Monday–Sunday (Ethiopia time). Top 5 players ranked by completed games.
-    </div>
-    <div id="weeklyPeriod" style="font-size:11px;color:#c8b8e8;margin-bottom:8px;">Loading weekly standings...</div>
-    <div id="weeklyLeaderboard" style="font-size:12px;line-height:1.9;color:#fff;margin-bottom:10px;" aria-live="polite">Loading...</div>
-    <div id="weeklyRewardStatus" style="font-size:11px;color:#ffd36a;margin-bottom:10px;" aria-live="polite">Weekly reward status loading...</div>
-    <button id="weeklyRewardBtn" class="action-btn green" type="button" onclick="claimWeeklyReward()" disabled>🏆 CLAIM WEEKLY REWARD</button>
-</div>
+
 
 </section>  <!-- ==================================================  
      PROFILE  
