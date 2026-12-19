@@ -177,7 +177,26 @@ db.exec(`
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(user_id, claim_date),
         FOREIGN KEY(user_id) REFERENCES users(id)
-    )
+    );
+    CREATE TABLE IF NOT EXISTS weekly_competition_results (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        week_start TEXT NOT NULL,
+        week_end TEXT NOT NULL,
+        user_id INTEGER NOT NULL,
+        player_name TEXT NOT NULL,
+        games_played INTEGER NOT NULL,
+        rank INTEGER NOT NULL,
+        reward REAL NOT NULL,
+        claimed INTEGER NOT NULL DEFAULT 0,
+        claimed_at DATETIME,
+        UNIQUE(week_start, user_id),
+        UNIQUE(week_start, rank),
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS weekly_competition_announcements (
+        week_start TEXT PRIMARY KEY,
+        announced_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
 `);
 
 db.exec(`
@@ -1413,6 +1432,99 @@ function getEthiopiaDateKey(date = new Date()) {
     return `${values.year}-${values.month}-${values.day}`;
 }
 
+function getEthiopiaMondayKey(date = new Date()) {
+    const key = getEthiopiaDateKey(date);
+    const [year, month, day] = key.split("-").map(Number);
+    const localDate = new Date(Date.UTC(year, month - 1, day));
+    const weekday = localDate.getUTCDay();
+    localDate.setUTCDate(localDate.getUTCDate() - ((weekday + 6) % 7));
+    return localDate.toISOString().slice(0, 10);
+}
+
+function ethiopiaMidnightUtc(dateKey) {
+    return new Date(dateKey + "T00:00:00+03:00").toISOString().replace("T", " ").slice(0, 19);
+}
+
+function getPreviousEthiopiaWeek() {
+    const currentMonday = getEthiopiaMondayKey();
+    const [year, month, day] = currentMonday.split("-").map(Number);
+    const start = new Date(Date.UTC(year, month - 1, day - 7));
+    const end = new Date(Date.UTC(year, month - 1, day - 1));
+    return {
+        weekStart: start.toISOString().slice(0, 10),
+        weekEnd: end.toISOString().slice(0, 10),
+        startUtc: ethiopiaMidnightUtc(start.toISOString().slice(0, 10)),
+        endUtc: ethiopiaMidnightUtc(currentMonday)
+    };
+}
+
+function buildWeeklyLeaderboard(startUtc, endUtc) {
+    return db.prepare(`
+        SELECT u.id AS user_id,
+               COALESCE(NULLIF(TRIM(u.first_name), ''), NULLIF(TRIM(u.username), ''), 'Player ' || u.id) AS player_name,
+               COUNT(DISTINCT g.match_id) AS games_played
+        FROM games g
+        JOIN matches m ON m.id = g.match_id
+        JOIN users u ON u.id = g.user_id
+        WHERE m.status = 'FINISHED'
+          AND m.paid = 1
+          AND g.cards > 0
+          AND m.started_at >= ?
+          AND m.started_at < ?
+        GROUP BY u.id
+        HAVING COUNT(DISTINCT g.match_id) > 0
+        ORDER BY games_played DESC, u.id ASC
+        LIMIT 5
+    `).all(startUtc, endUtc);
+}
+
+function finalizeWeeklyCompetition(week) {
+    const existing = db.prepare("SELECT COUNT(*) AS total FROM weekly_competition_results WHERE week_start = ?").get(week.weekStart);
+    if (existing.total > 0) return;
+    const standings = buildWeeklyLeaderboard(week.startUtc, week.endUtc);
+    const rewards = [200, 150, 100, 50, 30];
+    const insert = db.prepare(`
+        INSERT OR IGNORE INTO weekly_competition_results
+        (week_start, week_end, user_id, player_name, games_played, rank, reward)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    const save = db.transaction(() => {
+        standings.forEach((player, index) => insert.run(
+            week.weekStart, week.weekEnd, player.user_id, player.player_name,
+            player.games_played, index + 1, rewards[index]
+        ));
+    });
+    save();
+}
+
+async function announceWeeklyCompetition() {
+    const week = getPreviousEthiopiaWeek();
+    finalizeWeeklyCompetition(week);
+    const already = db.prepare("SELECT 1 FROM weekly_competition_announcements WHERE week_start = ?").get(week.weekStart);
+    if (already || !bot) return;
+    const rows = db.prepare("SELECT player_name, games_played, rank, reward FROM weekly_competition_results WHERE week_start = ? ORDER BY rank").all(week.weekStart);
+    const lines = rows.length
+        ? rows.map(row => `${row.rank}. ${row.player_name} — ${row.games_played} games — ${row.reward} ETB`).join("\n")
+        : "No eligible completed games this week.";
+    const message = `🏆 <b>FRICK BINGO — PLAYER OF THE WEEK</b>\n📅 ${week.weekStart} to ${week.weekEnd} (Ethiopia time)\n\n${lines}\n\n💰 Rewards are credited to Play Balance. Claim your weekly prize in the Wallet section.\n\nTotal weekly prizes: 530 ETB`;
+    let sent = false;
+    try {
+        await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML" });
+        sent = true;
+    } catch (error) {
+        console.error("WEEKLY CHANNEL ANNOUNCEMENT ERROR:", error.message);
+    }
+    if (ADMIN_CHAT_ID) {
+        try {
+            await bot.sendMessage(ADMIN_CHAT_ID, message, { parse_mode: "HTML" });
+            sent = true;
+        } catch (error) {
+            console.error("WEEKLY ADMIN ANNOUNCEMENT ERROR:", error.message);
+        }
+    }
+    if (sent) db.prepare("INSERT OR IGNORE INTO weekly_competition_announcements (week_start) VALUES (?)").run(week.weekStart);
+}
+
 // ======================================================
 // CURRENT USER
 // ======================================================
@@ -1548,6 +1660,88 @@ app.post("/api/daily-bonus/claim", auth, (req, res) => {
     } catch (error) {
         console.error("DAILY BONUS CLAIM ERROR:", error);
         return res.status(500).json({ success: false, error: "Could not claim daily bonus." });
+    }
+});
+
+// ======================================================
+// WEEKLY PLAYER OF THE WEEK REWARDS
+// ======================================================
+app.get("/api/weekly-rewards/status", auth, (req, res) => {
+    try {
+        const currentMonday = getEthiopiaMondayKey();
+        const [y, m, d] = currentMonday.split("-").map(Number);
+        const priorMonday = new Date(Date.UTC(y, m - 1, d - 7)).toISOString().slice(0, 10);
+        const priorSunday = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+        const activeWeek = {
+            weekStart: currentMonday,
+            weekEnd: new Date(Date.UTC(y, m - 1, d + 6)).toISOString().slice(0, 10),
+            startUtc: ethiopiaMidnightUtc(currentMonday),
+            endUtc: ethiopiaMidnightUtc(new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10))
+        };
+        const liveLeaderboard = buildWeeklyLeaderboard(activeWeek.startUtc, activeWeek.endUtc);
+        const previousWeek = { weekStart: priorMonday, weekEnd: priorSunday };
+        finalizeWeeklyCompetition({
+            ...previousWeek,
+            startUtc: ethiopiaMidnightUtc(priorMonday),
+            endUtc: ethiopiaMidnightUtc(currentMonday)
+        });
+        const reward = db.prepare(`
+            SELECT week_start, week_end, player_name, games_played, rank, reward, claimed
+            FROM weekly_competition_results
+            WHERE week_start = ? AND user_id = ?
+        `).get(priorMonday, req.user.id);
+        const winners = db.prepare(`
+            SELECT player_name, games_played, rank, reward
+            FROM weekly_competition_results
+            WHERE week_start = ?
+            ORDER BY rank
+        `).all(priorMonday);
+        return res.json({
+            success: true,
+            timezone: "Africa/Addis_Ababa",
+            activeWeek: { weekStart: currentMonday, weekEnd: activeWeek.weekEnd },
+            leaderboard: liveLeaderboard.map((p, i) => ({ rank: i + 1, playerName: p.player_name, gamesPlayed: p.games_played, reward: [200, 150, 100, 50, 30][i] })),
+            previousWeek: { ...previousWeek, winners },
+            reward: reward || null,
+            canClaim: Boolean(reward && !reward.claimed)
+        });
+    } catch (error) {
+        console.error("WEEKLY REWARD STATUS ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not load weekly rewards." });
+    }
+});
+
+app.post("/api/weekly-rewards/claim", auth, (req, res) => {
+    try {
+        const week = getPreviousEthiopiaWeek();
+        finalizeWeeklyCompetition(week);
+        const result = db.transaction(() => {
+            const reward = db.prepare(`
+                SELECT reward, claimed, rank
+                FROM weekly_competition_results
+                WHERE week_start = ? AND user_id = ?
+            `).get(week.weekStart, req.user.id);
+            if (!reward) return { claimed: false, reason: "not_winner" };
+            if (reward.claimed) return { claimed: false, reason: "already_claimed" };
+            const updated = db.prepare(`
+                UPDATE weekly_competition_results
+                SET claimed = 1, claimed_at = CURRENT_TIMESTAMP
+                WHERE week_start = ? AND user_id = ? AND claimed = 0
+            `).run(week.weekStart, req.user.id);
+            if (updated.changes !== 1) return { claimed: false, reason: "already_claimed" };
+            db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?").run(reward.reward, req.user.id);
+            return { claimed: true, amount: reward.reward, rank: reward.rank };
+        })();
+        const user = db.prepare("SELECT balance, play_balance FROM users WHERE id = ?").get(req.user.id);
+        return res.json({
+            success: true,
+            ...result,
+            mainBalance: num(user.balance),
+            playBalance: num(user.play_balance)
+        });
+    } catch (error) {
+        console.error("WEEKLY REWARD CLAIM ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not claim weekly reward." });
     }
 });
 
@@ -7498,6 +7692,10 @@ const BINGO_CHANNEL_TARGET = String(
     process.env.BINGO_CHANNEL_USERNAME ||
     "@frickbingo"
 ).trim();
+const WEEKLY_REWARD_CHECK_INTERVAL_MS = 60 * 1000;
+setTimeout(() => announceWeeklyCompetition().catch(error => console.error("WEEKLY COMPETITION ERROR:", error)), 10000);
+setInterval(() => announceWeeklyCompetition().catch(error => console.error("WEEKLY COMPETITION ERROR:", error)), WEEKLY_REWARD_CHECK_INTERVAL_MS);
+
 const CHANNEL_BROADCAST_INTERVAL_MS = 3 * 60 * 60 * 1000;
 const PLAYER_BROADCAST_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
