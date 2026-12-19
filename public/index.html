@@ -4289,6 +4289,36 @@ html,body{
 .lucky-spin-card.lucky-spin-expanded{display:block;text-align:center;padding:13px 14px;background:linear-gradient(145deg,#21103d,#10091f 65%,#2b1040);border:1px solid rgba(255,198,75,.65);box-shadow:0 0 18px rgba(255,138,0,.22)}
 .lucky-spin-expanded .lucky-spin-topline{display:flex;align-items:center;justify-content:space-between;text-align:left}
 .lucky-spin-expanded .lucky-spin-wheel-wrap{margin:12px auto 8px}
+
+/* Keep Lucky Spin pinned above the Home bottom navigation. */
+#page1.active #luckySpinCard{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(62px + env(safe-area-inset-bottom) + 8px);
+  width:calc(100% - 24px);max-width:402px;z-index:45;
+  margin:0;padding:9px 12px 8px;border-radius:16px;
+  display:block;text-align:center;
+  background:linear-gradient(145deg,rgba(35,17,61,.98),rgba(12,8,25,.99) 68%,rgba(43,16,64,.98));
+  border:1px solid rgba(255,198,75,.72);
+  box-shadow:0 0 18px rgba(255,138,0,.28),0 8px 28px rgba(0,0,0,.45);
+}
+#page1.active #luckySpinCard .lucky-spin-title{font-size:13px;text-align:center}
+#page1.active #luckySpinCard .lucky-spin-wheel-wrap{margin:5px auto 4px}
+#page1.active #luckySpinCard .lucky-spin-wheel{width:68px;height:68px;border-width:4px}
+#page1.active #luckySpinCard .lucky-spin-wheel:before{inset:7px}
+#page1.active #luckySpinCard .lucky-spin-wheel span{font-size:25px}
+#page1.active #luckySpinCard .lucky-spin-countdown-center{min-width:150px;margin:4px auto 5px;padding:6px 14px;font-size:21px;letter-spacing:2px}
+#page1.active #luckySpinCard .lucky-spin-sub{font-size:10px;margin:3px 0}
+#page1.active #luckySpinCard .lucky-spin-status{font-size:9px;line-height:1.2;margin:3px 0}
+#page1.active #luckySpinCard .lucky-spin-meta{font-size:8px;margin-top:3px}
+#page1.active #luckySpinCard .lucky-spin-join{height:34px;margin-top:5px;font-size:11px}
+#page1.active #luckySpinCard .lucky-spin-note{display:none}
+@media(max-height:700px){
+ #page1.active #luckySpinCard{padding:6px 10px}
+ #page1.active #luckySpinCard .lucky-spin-wheel{width:56px;height:56px}
+ #page1.active #luckySpinCard .lucky-spin-wheel span{font-size:21px}
+ #page1.active #luckySpinCard .lucky-spin-countdown-center{font-size:18px;padding:5px 12px}
+}
+
 .lucky-spin-expanded .lucky-spin-countdown-center{display:block;width:max-content;min-width:170px;margin:8px auto 10px;padding:10px 20px;text-align:center;font-size:25px;letter-spacing:2px;color:#ffe078;border-color:rgba(255,190,65,.75);box-shadow:0 0 18px rgba(255,170,45,.25);}
 .lucky-spin-expanded .lucky-spin-wheel{width:116px;height:116px;border-width:5px;box-shadow:0 0 24px rgba(255,190,40,.65)}
 .lucky-spin-expanded .lucky-spin-wheel:before{inset:11px}
