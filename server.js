@@ -265,6 +265,14 @@ addColumnIfMissing(
 "DATETIME"
 );
 
+// Recover any claim window left open by an earlier server version.
+db.prepare(`
+    UPDATE matches
+    SET winner_claim_started_at = strftime('%Y-%m-%d %H:%M:%f','now')
+    WHERE status = 'CLAIM_WINDOW'
+      AND winner_claim_started_at IS NULL
+`).run();
+
 addColumnIfMissing(
 "matches",
 "called_balls",
