@@ -73,6 +73,12 @@ play_balance REAL NOT NULL DEFAULT 0,
 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS bot_settings (
+setting_key TEXT PRIMARY KEY,
+setting_value TEXT NOT NULL,
+updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS referral_rewards (
 id INTEGER PRIMARY KEY AUTOINCREMENT,
 inviter_user_id INTEGER NOT NULL,
@@ -8301,16 +8307,63 @@ bot.onText(
             "&text=" +
             encodeURIComponent("Join me on Frick Bingo!");
 
-        await sendBotMessage(
-            msg.chat.id,
-            `👥 Invite friends to Frick Bingo!\n\nWhen a friend registers using your link, you earn 5 ETB in Play Wallet.\n\nYour link:\n${referralLink}`,
-            { reply_markup: { inline_keyboard: [[{ text: "Share invite", url: shareUrl }]] } }
-        );
+        const inviteCaption =
+            `🎁 ጓደኞችዎን Frick Bingo ላይ ይጋብዙ!\n\n` +
+            `👥 በእርስዎ ሊንክ የተመዘገበ እያንዳንዱ ጓደኛ 5 ETB የPlay Wallet ቦነስ ያስገኝልዎታል።\n\n` +
+            `💰 በየቀኑ 10 ETB ቦነስ ይጠይቁ።\n` +
+            `🏆 በሳምንታዊ Top 5 ውድድር 200፣ 150፣ 100፣ 50 ወይም 30 ETB ያሸንፉ!\n\n` +
+            `🎮 አሁኑኑ ይቀላቀሉ እና ከጓደኞችዎ ጋር ይጫወቱ!\n\n` +
+            `🔗 የእርስዎ የግብዣ ሊንክ:\n${referralLink}`;
+
+        const inviteMarkup = {
+            reply_markup: {
+                inline_keyboard: [[{ text: "📤 Share invite", url: shareUrl }]]
+            }
+        };
+        const poster = db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get("invite_poster_file_id");
+        if (poster?.setting_value) {
+            try {
+                await bot.sendPhoto(msg.chat.id, poster.setting_value, {
+                    caption: inviteCaption,
+                    ...inviteMarkup
+                });
+            } catch (photoError) {
+                console.error("INVITE POSTER SEND ERROR:", photoError.message);
+                await sendBotMessage(msg.chat.id, inviteCaption, inviteMarkup);
+            }
+        } else {
+            await sendBotMessage(msg.chat.id, inviteCaption + "\n\nℹ️ የማስታወቂያ ምስሉ ገና አልተጫነም።", inviteMarkup);
+        }
     }
 );
 
 // /HELP
 // ======================================================
+
+// Admin uploads the invitation poster once with caption /setinviteposter.
+// The bot saves Telegram's file_id and reuses it for every player's invite.
+bot.on("photo", async msg => {
+    const caption = String(msg.caption || "").trim();
+    if (caption !== "/setinviteposter") return;
+    if (!isAdmin(msg.from?.id)) {
+        await sendBotMessage(msg.chat.id, "❌ Only the bot admin can set the invitation poster.");
+        return;
+    }
+    const photos = Array.isArray(msg.photo) ? msg.photo : [];
+    const bestPhoto = photos[photos.length - 1];
+    if (!bestPhoto?.file_id) {
+        await sendBotMessage(msg.chat.id, "❌ Please send the poster as a photo with caption /setinviteposter.");
+        return;
+    }
+    db.prepare(`
+        INSERT INTO bot_settings (setting_key, setting_value, updated_at)
+        VALUES ('invite_poster_file_id', ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(setting_key) DO UPDATE SET
+            setting_value = excluded.setting_value,
+            updated_at = CURRENT_TIMESTAMP
+    `).run(bestPhoto.file_id);
+    await sendBotMessage(msg.chat.id, "✅ Invitation poster saved! Players will now receive it with their invitation link.");
+});
 
 bot.onText(  
     /^\/help$/,  
