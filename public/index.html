@@ -3342,6 +3342,53 @@ button{
     #page2 .selector-panel{height:315px;}
     #page2 .card-number-board{height:278px;}
 }
+
+/* Page 2: enlarge the 5x5 card preview to use the open space above bottom navigation. */
+#page2 #cardsPreview{
+    width:100%;
+    min-height:0;
+    align-items:flex-start;
+    justify-content:flex-start;
+    padding:4px 2px 10px;
+    box-sizing:border-box;
+}
+#page2 #cardsPreview .bingo-card{
+    flex:0 0 132px !important;
+    width:132px !important;
+    max-width:calc(100vw - 32px);
+    padding:6px !important;
+    border-radius:12px;
+}
+#page2 #cardsPreview .bingo-header div{
+    font-size:10px;
+    padding:3px 2px;
+}
+#page2 #cardsPreview .bingo-grid{
+    gap:3px;
+}
+#page2 #cardsPreview .bingo-cell{
+    font-size:10px;
+    border-radius:6px;
+}
+@media(min-width:500px){
+    #page2 #cardsPreview .bingo-card{
+        flex-basis:148px !important;
+        width:148px !important;
+    }
+    #page2 #cardsPreview .bingo-cell{
+        font-size:12px;
+    }
+}
+@media(max-width:360px){
+    #page2 #cardsPreview .bingo-card{
+        flex-basis:120px !important;
+        width:120px !important;
+    }
+    #page2 #cardsPreview .bingo-cell{
+        font-size:9px;
+    }
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
