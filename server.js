@@ -7703,6 +7703,7 @@ setTimeout(() => announceWeeklyCompetition().catch(error => console.error("WEEKL
 setInterval(() => announceWeeklyCompetition().catch(error => console.error("WEEKLY COMPETITION ERROR:", error)), WEEKLY_REWARD_CHECK_INTERVAL_MS);
 
 const CHANNEL_BROADCAST_INTERVAL_MS = 3 * 60 * 60 * 1000;
+const DAILY_BONUS_REMINDER_INTERVAL_MS = 2 * 60 * 60 * 1000;
 const PLAYER_BROADCAST_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
 let broadcastSchedulerRunning = false;
@@ -7794,6 +7795,54 @@ async function runScheduledTelegramBroadcasts() {
         const channelText = channelVariants[Number(channelSlot) % channelVariants.length];
         const playerText = playerVariants[Number(playerSlot) % playerVariants.length];
         const username = await getBotUsername();
+
+        // Daily bonus reminder: announce in the channel and DM registered players
+        // once per two-hour slot. The claim button opens the Mini App.
+        const bonusSlot = currentBroadcastSlot(DAILY_BONUS_REMINDER_INTERVAL_MS);
+        const dailyBonusMessage =
+            "🎁 <b>የዛሬውን ቦነስ አይርሱ!</b>\n\n" +
+            "እባክዎ ወደ Frick Bingo ገብተው የዛሬውን <b>10 ETB የቀን ቦነስ</b> ይውሰዱ! 💰\n\n" +
+            "✨ <b>Claim your daily bonus!</b>\n" +
+            "Open Frick Bingo and collect your <b>10 ETB daily bonus</b> today. 🎮\n\n" +
+            "🏆 Play, invite friends, and enjoy the weekly Top 5 rewards!";
+        const bonusChannelMarkup = {
+            inline_keyboard: [[{
+                text: "🎁 Claim Daily Bonus",
+                url: `https://t.me/${username}?start=play`
+            }]]
+        };
+        const bonusPlayerMarkup = {
+            inline_keyboard: [[{
+                text: "🎁 Claim Daily Bonus",
+                web_app: { url: WEB_APP_URL }
+            }]]
+        };
+
+        await deliverScheduledBroadcast(
+            "daily_bonus_channel",
+            bonusSlot,
+            BINGO_CHANNEL_TARGET,
+            dailyBonusMessage,
+            bonusChannelMarkup
+        );
+
+        const bonusPlayers = db.prepare(`
+            SELECT telegram_id
+            FROM users
+            WHERE telegram_id IS NOT NULL
+              AND TRIM(telegram_id) != ''
+            ORDER BY id ASC
+        `).all();
+        for (const player of bonusPlayers) {
+            await deliverScheduledBroadcast(
+                "daily_bonus_players",
+                bonusSlot,
+                player.telegram_id,
+                dailyBonusMessage,
+                bonusPlayerMarkup
+            );
+            await new Promise(resolve => setTimeout(resolve, 45));
+        }
 
         if (!wasBroadcastAttempted("channel", channelSlot, BINGO_CHANNEL_TARGET)) {
             await deliverScheduledBroadcast(
