@@ -5065,7 +5065,7 @@ async function loadWeeklyRewardStatus() {
         period.textContent = `This week: ${data.activeWeek.weekStart} to ${data.activeWeek.weekEnd}`;
         const rows = data.leaderboard || [];
         leaderboard.innerHTML = rows.length
-            ? rows.map(p => `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${p.rank}. ${escapeHtml(String(p.playerName))}</span><strong>${Number(p.gamesPlayed)} games</strong></div>`).join("")
+            ? rows.map(p => `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${p.rank}. ${String(p.playerName).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</span><strong>${Number(p.gamesPlayed)} games · ${Number(p.reward)} ETB</strong></div>`).join("")
             : "No completed games recorded this week yet.";
         const reward = data.reward;
         if (reward) {
