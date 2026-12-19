@@ -5834,6 +5834,15 @@ app.post("/api/game/finish", auth, (req, res) => {
 
         }
 
+        // A winner who missed the claim window cannot claim after
+        // the match has resumed and the next balls have started.
+        if (result === "WIN" && game.status === "MISSED") {
+            return res.status(409).json({
+                success: false,
+                error: "The Bingo claim window expired. The match has continued."
+            });
+        }
+
 
         // ========================================================
         // GET MATCH
