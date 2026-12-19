@@ -1663,7 +1663,8 @@ button{
         grid-template-columns:minmax(0,1.45fr) minmax(195px,.75fr);
         gap:5px;
 
-        height:calc(100vh - 145px);
+        /* Leave clear space above the fixed bottom navigation. */
+        height:calc(100vh - 165px);
         min-height:0;
     }
 
