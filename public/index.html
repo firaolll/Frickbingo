@@ -3926,99 +3926,105 @@ button{
     box-shadow:0 0 16px rgba(255,187,68,.28),0 7px 20px rgba(0,0,0,.28) !important;
 }
 
+
+/* HOME PAGE — OPTION 1 premium purple and gold layout */
+#page1.page.active{padding:9px 12px 88px!important;overflow-y:auto!important;max-height:calc(100dvh - 66px);scrollbar-width:none;background:radial-gradient(ellipse at 50% 0%,rgba(151,83,255,.28),transparent 44%),linear-gradient(180deg,#160d2b,#080611 88%)!important;border:1px solid rgba(255,190,75,.48);border-radius:22px;box-shadow:0 0 18px rgba(255,0,122,.24),inset 0 0 28px rgba(151,83,255,.08)}
+#page1.page.active::-webkit-scrollbar{display:none}
+#page1 .home-profile-header{height:48px;margin:0 0 8px;padding:0 2px 7px;border-bottom:1px solid rgba(255,199,91,.25)}
+#page1 .home-profile{display:flex;align-items:center;gap:9px;min-width:0}
+#page1 .home-avatar{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#d8c3ff,#6f42c4);border:2px solid #f2d18a;color:#25133d;font-size:22px;box-shadow:0 0 12px rgba(177,130,255,.5)}
+#page1 .home-profile-copy{display:flex;flex-direction:column;gap:2px;font-size:12px}
+#page1 .home-profile-copy strong{color:#fff;font-size:13px}
+#page1 .home-profile-copy span{color:#ffd36a;font-size:9px;font-weight:900}
+#page1 .home-header-actions{display:flex;gap:7px}
+#page1 .home-header-actions .header-btn{min-width:36px;width:36px;height:34px;padding:0;font-size:18px;border-color:rgba(255,195,82,.55);background:linear-gradient(145deg,#38215e,#1a1030);color:#ffe0a0}
+#page1 .home-brand-hero{position:relative;text-align:center;margin:4px 0 9px;padding:8px 10px 10px;border:1px solid rgba(255,199,91,.34);border-radius:19px;background:radial-gradient(circle at 50% 15%,rgba(255,190,75,.19),transparent 55%),linear-gradient(145deg,#321c55,#110b24 75%);box-shadow:0 0 19px rgba(139,76,220,.2),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+#page1 .home-crown{font-size:31px;line-height:1.1;filter:drop-shadow(0 0 8px rgba(255,190,75,.65))}
+#page1 .home-brand-hero .hero-title{font-size:clamp(34px,10vw,46px);line-height:1.03;letter-spacing:1px;color:#fff0c9;text-shadow:0 2px 0 #80531e,0 0 18px rgba(255,190,75,.42)}
+#page1 .home-brand-hero .hero-title span{color:#ffc94f}
+#page1 .home-brand-hero .hero-subtitle{margin-top:4px;color:#d5c8e8;font-size:10px;letter-spacing:1.5px;font-weight:800}
+#page1 .home-bingo-balls{position:absolute;left:8px;right:8px;top:43%;display:flex;justify-content:space-between;pointer-events:none}
+#page1 .home-bingo-balls span{width:35px;height:35px;border-radius:50%;display:grid;place-content:center;background:linear-gradient(145deg,#fff,#c9b5ff);border:2px solid #a56cff;color:#421b83;font-size:9px;line-height:1.05;font-weight:1000;box-shadow:0 0 12px rgba(177,130,255,.6)}
+#page1 .home-bingo-balls span:last-child{background:linear-gradient(145deg,#fff,#ffb3b3);border-color:#ff6b77;color:#9d182d}
+#page1 .home-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+#page1 .home-status-card{min-width:0;min-height:68px;padding:7px 3px;text-align:center;border:1px solid rgba(172,111,255,.55);border-radius:11px;background:linear-gradient(145deg,rgba(40,23,68,.98),rgba(13,9,27,.98));box-shadow:0 0 10px rgba(131,71,221,.15)}
+#page1 .home-status-icon{font-size:18px;line-height:1.1;margin-bottom:3px}
+#page1 .home-status-card strong{display:block;color:#fff0c9;font-size:9px;line-height:1.2}
+#page1 .home-status-card small{display:block;color:#c7b8df;font-size:8px;margin-top:3px;line-height:1.2}
+#page1 .home-wallet-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+#page1 .home-wallet-row .balance-box{padding:8px 5px;border:1px solid rgba(177,130,255,.55);background:linear-gradient(145deg,#261744,#100b20);border-radius:12px;text-align:center}
+#page1 .home-wallet-row .balance-label{font-size:9px;color:#e4d8fa;text-transform:none;letter-spacing:0}
+#page1 .home-wallet-row .balance-value{font-size:15px;color:#ffdc91;margin-top:3px}
+#page1 .home-stake-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;margin-bottom:7px;border:1px solid rgba(177,130,255,.4);border-radius:11px;background:rgba(25,15,43,.9)}
+#page1 .home-stake-strip>span{font-size:10px;color:#e9dcfa;font-weight:900}
+#page1 .home-stake-strip .stakes{display:flex;gap:6px}
+#page1 .home-stake-strip .stake-btn{height:29px;min-width:70px;padding:0 9px;font-size:11px;border-radius:9px}
+#page1 .home-play-button{height:55px!important;margin:0 0 9px!important;border:2px solid #ffe4a0!important;border-radius:28px!important;background:linear-gradient(110deg,#fff0a8 0%,#e6ad32 48%,#ffdc82 100%)!important;color:#281707!important;font-size:21px!important;font-weight:1000;letter-spacing:.4px;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:0 0 18px rgba(255,184,54,.45),0 6px 16px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.55)!important;animation:homeGoldPulse 2.4s ease-in-out infinite}
+@keyframes homeGoldPulse{0%,100%{filter:brightness(1);box-shadow:0 0 14px rgba(255,184,54,.35),0 6px 16px rgba(0,0,0,.28)}50%{filter:brightness(1.08);box-shadow:0 0 23px rgba(255,184,54,.62),0 6px 16px rgba(0,0,0,.28)}}
+#page1 .home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}
+#page1 .home-shortcut{min-width:0;min-height:76px;padding:7px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid rgba(151,91,230,.62);border-radius:13px;background:linear-gradient(145deg,#291747,#100a20);color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+#page1 .home-shortcut span{font-size:25px;line-height:1.1;filter:drop-shadow(0 0 5px rgba(255,190,75,.3))}
+#page1 .home-shortcut strong{font-size:10px;line-height:1.15;color:#f4e9ff}
+#page1 .home-invite-banner{width:100%;min-height:62px;display:flex;align-items:center;gap:10px;padding:7px 11px;border:1px solid #9b54ed;border-radius:15px;background:linear-gradient(100deg,#3b176b,#1a0d31 72%,#4b2373);color:#fff;text-align:left;box-shadow:0 0 14px rgba(157,75,255,.28),inset 0 1px 0 rgba(255,255,255,.1)}
+#page1 .home-gift{font-size:34px;line-height:1}
+#page1 .home-invite-banner>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}
+#page1 .home-invite-banner strong{font-size:12px;color:#fff0c9}
+#page1 .home-invite-banner small{font-size:9px;color:#d8c8f1}
+#page1 .home-invite-banner>b{font-size:27px;color:#ffd36a}
+@media(max-height:700px){#page1.page.active{padding-top:6px!important}#page1 .home-brand-hero{padding:5px 8px 7px;margin-bottom:6px}#page1 .home-crown{font-size:24px}#page1 .home-brand-hero .hero-title{font-size:34px}#page1 .home-status-card{min-height:58px;padding:5px 2px}#page1 .home-shortcut{min-height:65px}#page1 .home-shortcut span{font-size:21px}#page1 .home-play-button{height:48px!important}}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
-================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
+================================================== -->  <section id="page1" class="page active">
+<header class="app-header home-profile-header">
+  <div class="home-profile">
+    <div class="home-avatar">♟</div>
+    <div class="home-profile-copy"><strong id="homePlayerName">Player</strong><span>👑 VIP MEMBER</span></div>
+  </div>
+  <div class="home-header-actions">
+    <button class="header-btn" aria-label="Notifications" onclick="showToast('No new notifications.')">♧</button>
+    <button class="header-btn" aria-label="Rules and settings" onclick="openRules()">⚙</button>
+  </div>
+</header>
 
-    <div class="logo">  
-        Frick Bingo  
-    </div>  
+<div class="home-brand-hero">
+  <div class="home-crown">👑</div>
+  <div class="hero-title glow">Frick <span>Bingo</span></div>
+  <div class="hero-subtitle">Play • Compete • Win</div>
+  <div class="home-bingo-balls"><span>B<br>1</span><span>O<br>75</span></div>
+</div>
 
-    <button  
-        class="header-btn"  
-        onclick="openRules()">  
-        Rule  
-    </button>  
+<div class="home-status-grid">
+  <div class="home-status-card"><div class="home-status-icon">👥</div><strong>Multiplayer</strong><small>Play with friends</small></div>
+  <div class="home-status-card"><div class="home-status-icon">🏆</div><strong>Weekly Tournament</strong><small>Top 5 rewards</small></div>
+  <div class="home-status-card"><div class="home-status-icon">⏱</div><strong>Next Game</strong><small>Join when ready</small></div>
+</div>
 
-</header>  
+<div class="home-wallet-row">
+  <div class="balance-box"><div class="balance-label">💜 Main Balance</div><div class="balance-value" id="mainBalanceHome">0 ETB</div></div>
+  <div class="balance-box"><div class="balance-label">💚 Play Balance</div><div class="balance-value" id="playBalanceHome">0 ETB</div></div>
+</div>
 
-<div class="hero">  
+<div class="home-stake-strip">
+  <span>Stake</span>
+  <div class="stakes">
+    <button class="stake-btn active" data-stake="10" onclick="chooseStake(10)">10 ETB</button>
+    <button class="stake-btn" data-stake="20" onclick="chooseStake(20)">20 ETB</button>
+  </div>
+</div>
 
-    <div class="hero-title glow">  
-        BINGO  
-    </div>  
+<button class="ready-button home-play-button" onclick="openCardSelection()">▶ &nbsp; PLAY NOW</button>
 
-    <div class="hero-subtitle">  
-        የእድል እና የችሎታ ጨዋታ  
-    </div>  
+<div class="home-shortcuts">
+  <button class="home-shortcut" onclick="showPage('scorePage')"><span>🏆</span><strong>Top 10<br>Scores</strong></button>
+  <button class="home-shortcut" onclick="showPage('historyPage')"><span>🕘</span><strong>History</strong></button>
+  <button class="home-shortcut" onclick="showPage('walletPage')"><span>🎁</span><strong>Daily Rewards</strong></button>
+  <button class="home-shortcut" onclick="showPage('profilePage')"><span>👥</span><strong>Invite Friends</strong></button>
+  <button class="home-shortcut" onclick="showPage('walletPage')"><span>⭐</span><strong>Missions</strong></button>
+  <button class="home-shortcut" onclick="showPage('profilePage')"><span>👑</span><strong>VIP Club</strong></button>
+</div>
 
-</div>  
-
-<div class="stake-panel">  
-
-    <div class="section-title">  
-        የጨዋታ ዋጋ ይምረጡ  
-    </div>  
-
-    <div class="stakes">  
-
-        <button  
-            class="stake-btn active"  
-            data-stake="10"  
-            onclick="chooseStake(10)">  
-            10 ETB  
-        </button>  
-
-        <button  
-            class="stake-btn"  
-            data-stake="20"  
-            onclick="chooseStake(20)">  
-            20 ETB  
-        </button>  
-
-    </div>  
-
-    <div class="main-play-card">  
-
-        <div class="balance-box">  
-
-            <div class="balance-label">  
-                Main Wallet  
-            </div>  
-
-            <div  
-                class="balance-value"  
-                id="mainBalanceHome">  
-                0 ETB  
-            </div>  
-
-        </div>  
-
-        <div class="balance-box">  
-
-            <div class="balance-label">  
-                Play Wallet  
-            </div>  
-
-            <div  
-                class="balance-value"  
-                id="playBalanceHome">  
-                0 ETB  
-            </div>  
-
-        </div>  
-
-    </div>  
-
-</div>  
-
-<button  
-    class="ready-button"  
-    style="margin-top:9px"  
-    onclick="openCardSelection()">  
-    PLAY BINGO  
-</button>
-
+<button class="home-invite-banner" onclick="showPage('profilePage')"><span class="home-gift">🎁</span><span><strong>Invite Friends</strong><small>Bring friends and play together!</small></span><b>›</b></button>
 </section>  <!-- ==================================================  
      PAGE 2 CARD SELECTION  
 ================================================== --> 
@@ -11435,6 +11441,7 @@ function renderProfile() {
     const user = profileData || {};
     const values = {
         profileName: user.name || "Player",
+        homePlayerName: user.name || "Player",
         profileUsername: user.username ? `@${user.username}` : "—",
         profileTelegram: user.id || "—",
         profileId: user.id || "—"
