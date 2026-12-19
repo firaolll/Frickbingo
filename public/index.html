@@ -3926,6 +3926,160 @@ button{
     box-shadow:0 0 16px rgba(255,187,68,.28),0 7px 20px rgba(0,0,0,.28) !important;
 }
 
+
+
+/* Home page reference screenshot: premium purple + champagne-gold layout.
+   Scoped to Page 1 only; all game, wallet, and navigation logic is unchanged. */
+#page1.page{
+    padding:12px 14px 78px !important;
+    border:1px solid rgba(207,151,64,.38) !important;
+    border-radius:22px !important;
+    background:#0b0718 !important;
+}
+#page1 .app-header{
+    height:54px !important;
+    margin:0 0 10px !important;
+    padding:0 2px 10px !important;
+    border-bottom:1px solid rgba(255,220,155,.22) !important;
+}
+#page1 .logo{
+    font-size:clamp(24px,6vw,34px) !important;
+    font-weight:1000 !important;
+    color:#ffe7ad !important;
+    text-shadow:0 0 12px rgba(255,190,75,.24) !important;
+}
+#page1 .header-btn{
+    min-width:62px !important;
+    height:42px !important;
+    padding:0 16px !important;
+    border-radius:13px !important;
+    border:1px solid rgba(255,210,130,.62) !important;
+    background:linear-gradient(145deg,#35251a,#17111d) !important;
+    color:#ffe6ae !important;
+    font-size:14px !important;
+}
+#page1 .hero{
+    display:block !important;
+    box-sizing:border-box !important;
+    min-height:150px !important;
+    margin:14px 0 20px !important;
+    padding:20px 12px 22px !important;
+    text-align:center !important;
+    border:1px solid rgba(223,184,112,.38) !important;
+    border-radius:25px !important;
+    background:
+      radial-gradient(circle at 50% 0%,rgba(255,211,123,.15),transparent 65%),
+      linear-gradient(145deg,rgba(47,36,25,.94),rgba(17,14,22,.98) 72%) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 28px rgba(0,0,0,.28) !important;
+}
+#page1 .hero::before{
+    margin-bottom:10px !important;
+    padding:6px 13px !important;
+    border:1px solid rgba(218,180,100,.42) !important;
+    border-radius:30px !important;
+    color:#e6c77f !important;
+    background:rgba(10,8,12,.42) !important;
+    font-size:clamp(9px,2.5vw,12px) !important;
+    letter-spacing:1px !important;
+}
+#page1 .hero-title{
+    margin:0 !important;
+    color:#fff0c9 !important;
+    font-size:clamp(44px,12vw,66px) !important;
+    line-height:1.05 !important;
+    letter-spacing:4px !important;
+    text-shadow:0 2px 0 #8d642b,0 5px 22px rgba(224,174,82,.32) !important;
+}
+#page1 .hero-subtitle{
+    margin-top:8px !important;
+    color:#d9cbb2 !important;
+    font-size:clamp(12px,3.5vw,16px) !important;
+    line-height:1.5 !important;
+}
+#page1 .stake-panel{
+    box-sizing:border-box !important;
+    margin:0 0 14px !important;
+    padding:18px 16px !important;
+    border:1px solid rgba(223,184,112,.42) !important;
+    border-radius:24px !important;
+    background:
+      radial-gradient(circle at 50% 0%,rgba(255,211,123,.09),transparent 70%),
+      linear-gradient(145deg,rgba(42,31,24,.96),rgba(17,13,22,.99)) !important;
+    box-shadow:0 12px 26px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+#page1 .section-title{
+    margin:0 0 12px !important;
+    color:#f6dfaa !important;
+    font-size:clamp(15px,4.5vw,20px) !important;
+    font-weight:900 !important;
+}
+#page1 .stakes{gap:10px !important;}
+#page1 .stake-btn{
+    min-height:50px !important;
+    height:clamp(48px,12vw,66px) !important;
+    border-radius:17px !important;
+    border:1px solid rgba(218,180,100,.45) !important;
+    background:linear-gradient(145deg,#211a1c,#100d16) !important;
+    color:#f4e8d4 !important;
+    font-size:clamp(17px,5vw,24px) !important;
+    font-weight:1000 !important;
+    text-shadow:none !important;
+}
+#page1 .stake-btn.active{
+    border-color:#ffe2a0 !important;
+    background:linear-gradient(135deg,#ffe8ad,#d39a3b) !important;
+    color:#251708 !important;
+    box-shadow:0 0 0 1px rgba(255,231,172,.18),0 0 17px rgba(255,190,75,.28) !important;
+}
+#page1 .main-play-card{
+    margin-top:12px !important;
+    gap:10px !important;
+}
+#page1 .balance-box{
+    min-height:76px !important;
+    box-sizing:border-box !important;
+    padding:12px 8px !important;
+    border:1px solid rgba(218,180,100,.38) !important;
+    border-radius:17px !important;
+    background:linear-gradient(145deg,rgba(31,24,23,.98),rgba(15,12,18,.98)) !important;
+}
+#page1 .balance-label{
+    color:#d5c8d7 !important;
+    font-size:clamp(10px,3vw,14px) !important;
+    letter-spacing:.3px !important;
+}
+#page1 .balance-value{
+    margin-top:5px !important;
+    color:#ffe19a !important;
+    font-size:clamp(19px,5.5vw,27px) !important;
+    font-weight:1000 !important;
+    text-shadow:0 0 12px rgba(255,190,75,.24) !important;
+}
+#page1 .ready-button{
+    display:block !important;
+    width:100% !important;
+    min-height:56px !important;
+    height:clamp(54px,13vw,72px) !important;
+    margin-top:10px !important;
+    border:1px solid #ffe5a6 !important;
+    border-radius:18px !important;
+    background:linear-gradient(110deg,#ffe6a5 0%,#d8a342 48%,#ffdc87 100%) !important;
+    color:#241707 !important;
+    font-size:clamp(18px,5vw,24px) !important;
+    font-weight:1000 !important;
+    letter-spacing:.5px !important;
+    text-shadow:none !important;
+    box-shadow:0 0 16px rgba(255,187,68,.25),0 7px 20px rgba(0,0,0,.28) !important;
+}
+#page1 .ready-button:active{transform:scale(.985);filter:brightness(.96);}
+@media(max-width:360px){
+    #page1.page{padding-left:10px !important;padding-right:10px !important;}
+    #page1 .hero{min-height:132px !important;margin:10px 0 14px !important;}
+    #page1 .stake-panel{padding:14px 12px !important;}
+    #page1 .stake-btn{height:46px !important;}
+    #page1 .balance-box{min-height:68px !important;}
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
