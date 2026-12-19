@@ -11441,6 +11441,7 @@ function renderProfile() {
     const user = profileData || {};
     const values = {
         profileName: user.name || "Player",
+        homePlayerName: user.name || "Player",
         profileUsername: user.username ? `@${user.username}` : "—",
         profileTelegram: user.id || "—",
         profileId: user.id || "—"
