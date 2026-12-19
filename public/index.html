@@ -3389,6 +3389,68 @@ button{
     }
 }
 
+
+/* Page 2: glowing Amharic instruction centered at the top of the card picker. */
+#page2 .selector-panel{
+    height:272px !important;
+    position:relative;
+    padding-top:8px;
+    box-sizing:border-box;
+}
+#page2 .selector-instruction{
+    width:100%;
+    margin:0 auto 7px;
+    text-align:center;
+    color:#fff4fa;
+    font-size:clamp(16px,4.2vw,20px);
+    line-height:1.35;
+    font-weight:1000;
+    letter-spacing:.15px;
+    -webkit-text-stroke:.25px #ff8b9e;
+    text-shadow:
+        0 0 3px #ff5477,
+        0 0 8px rgba(255,65,112,.95),
+        0 0 16px rgba(255,65,112,.72),
+        0 0 26px rgba(185,55,255,.42);
+    animation:selectorInstructionGlow 2.2s ease-in-out infinite alternate;
+}
+@keyframes selectorInstructionGlow{
+    from{ text-shadow:0 0 3px #ff5477,0 0 8px rgba(255,65,112,.75),0 0 14px rgba(185,55,255,.35); }
+    to{ text-shadow:0 0 5px #fff,0 0 11px #ff5477,0 0 22px rgba(255,65,112,.95),0 0 30px rgba(185,55,255,.6); }
+}
+#page2 .card-number-board{
+    height:calc(100% - 54px) !important;
+    min-height:0;
+}
+#page2 #cardsPreview{
+    margin-bottom:0 !important;
+    padding-bottom:0 !important;
+    min-height:0;
+}
+#page2 #cardsPreview .bingo-card{
+    flex-basis:164px !important;
+    width:164px !important;
+    padding:7px !important;
+}
+#page2 #cardsPreview .bingo-header div{
+    font-size:11px;
+    padding:3px;
+}
+#page2 #cardsPreview .bingo-cell{
+    font-size:11px;
+}
+@media(max-width:360px){
+    #page2 .selector-panel{height:257px !important;}
+    #page2 #cardsPreview .bingo-card{
+        flex-basis:150px !important;
+        width:150px !important;
+    }
+    #page2 #cardsPreview .bingo-cell{font-size:10px;}
+}
+@media(prefers-reduced-motion:reduce){
+    #page2 .selector-instruction{animation:none;}
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -3562,6 +3624,8 @@ button{
 
 
 <div class="selector-panel">  
+
+    <div class="selector-instruction">የካርድ ቁጥርን ይምረጡ</div>
 
     <div class="selector-title">  
 
