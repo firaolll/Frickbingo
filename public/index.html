@@ -4526,16 +4526,88 @@ function chooseStake(stake){
    OPEN CARD SELECTION  
 ================================================== */  
   
-function openCardSelection(){  
-  
-    selectedCards = [];  
-  
-    updateSelectedCards();  
-  
-    renderCardSelection();  
-  
-    showPage("page2");  
-  
+async function openCardSelection(){
+
+    if (actualGameStarted) {
+        return;
+    }
+
+    if (!selectedStake) {
+        showToast("Please choose your stake first.");
+        haptic("error");
+        return;
+    }
+
+    try {
+        // Check the selected stake before opening Page 2.
+        const activeResponse = await apiFetch(
+            `/api/match/active?stake=${encodeURIComponent(selectedStake)}`
+        );
+
+        const activeMatch =
+            activeResponse?.match ||
+            activeResponse?.activeMatch ||
+            activeResponse;
+
+        const matchStatus = String(
+            activeMatch?.status ||
+            activeResponse?.status ||
+            ""
+        ).toUpperCase();
+
+        const runningMatchId =
+            activeMatch?.matchId ??
+            activeMatch?.sharedGameId ??
+            activeMatch?.id ??
+            activeResponse?.matchId ??
+            activeResponse?.sharedGameId;
+
+        if (
+            ["PLAYING", "CLAIM_WINDOW"].includes(matchStatus) &&
+            runningMatchId != null
+        ) {
+            console.log(
+                "👀 Stake already has a running match. Opening spectator Page 3:",
+                runningMatchId
+            );
+
+            window.isSpectator = true;
+            currentGameId = Number(runningMatchId);
+            selectedCards = [];
+            serverGeneratedCards = {};
+
+            if (typeof stopSelectionTimer === "function") {
+                stopSelectionTimer();
+            }
+
+            updateSelectedCards();
+
+            const timer = document.getElementById("selectionTimer");
+            if (timer) timer.textContent = "";
+
+            showPage("page3");
+            renderPlayingPage();
+            startSharedGameSync();
+            requestBingoWakeLock();
+            waitForSharedGameStart(currentGameId);
+
+            haptic("success");
+            return;
+        }
+
+        // No running match for this stake: normal card selection.
+        window.isSpectator = false;
+        selectedCards = [];
+        updateSelectedCards();
+        renderCardSelection();
+        showPage("page2");
+        haptic("success");
+
+    } catch (error) {
+        console.error("❌ ACTIVE MATCH CHECK FAILED:", error);
+        showToast("Could not check the active match. Please try again.");
+        haptic("error");
+    }
 }  
   
   
