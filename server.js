@@ -22,6 +22,7 @@ const MIN_DEPOSIT = 10;
 const MIN_WITHDRAW = 50;
 const REFERRAL_PLAY_BONUS = 5;
 const NEW_PLAYER_PLAY_BONUS = 10;
+const DAILY_LOGIN_BONUS = 10;
 
 const GAME_STAKES = [10, 20];
 const MAX_CARDS = 2;
@@ -165,6 +166,18 @@ REFERENCES users(id),
 FOREIGN KEY(match_id) REFERENCES matches(id)
 
 );
+`);
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_bonus_claims (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        claim_date TEXT NOT NULL,
+        amount REAL NOT NULL DEFAULT 10,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, claim_date),
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    )
 `);
 
 db.exec(`
@@ -1387,6 +1400,20 @@ res.json({
 );
 
 // ======================================================
+// DAILY LOGIN BONUS — one claim per Ethiopia calendar day
+// ======================================================
+function getEthiopiaDateKey(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Addis_Ababa",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+// ======================================================
 // CURRENT USER
 // ======================================================
 
@@ -1459,6 +1486,70 @@ const user =
 }
 
 );
+
+// ======================================================
+// DAILY LOGIN BONUS
+// ======================================================
+app.get("/api/daily-bonus/status", auth, (req, res) => {
+    try {
+        const claimDate = getEthiopiaDateKey();
+        const claim = db.prepare(`
+            SELECT amount, created_at
+            FROM daily_bonus_claims
+            WHERE user_id = ? AND claim_date = ?
+        `).get(req.user.id, claimDate);
+
+        return res.json({
+            success: true,
+            bonus: DAILY_LOGIN_BONUS,
+            claimDate,
+            timezone: "Africa/Addis_Ababa",
+            claimed: Boolean(claim),
+            claimedAt: claim?.created_at || null
+        });
+    } catch (error) {
+        console.error("DAILY BONUS STATUS ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not load daily bonus status." });
+    }
+});
+
+app.post("/api/daily-bonus/claim", auth, (req, res) => {
+    try {
+        const claimDate = getEthiopiaDateKey();
+        const result = db.transaction(() => {
+            const inserted = db.prepare(`
+                INSERT OR IGNORE INTO daily_bonus_claims (user_id, claim_date, amount)
+                VALUES (?, ?, ?)
+            `).run(req.user.id, claimDate, DAILY_LOGIN_BONUS);
+
+            if (inserted.changes !== 1) {
+                return { claimed: false };
+            }
+
+            db.prepare(`
+                UPDATE users
+                SET play_balance = COALESCE(play_balance, 0) + ?
+                WHERE id = ?
+            `).run(DAILY_LOGIN_BONUS, req.user.id);
+
+            return { claimed: true };
+        })();
+
+        const user = db.prepare(`SELECT balance, play_balance FROM users WHERE id = ?`).get(req.user.id);
+        return res.json({
+            success: true,
+            claimed: result.claimed,
+            bonus: result.claimed ? DAILY_LOGIN_BONUS : 0,
+            alreadyClaimed: !result.claimed,
+            claimDate,
+            mainBalance: num(user.balance),
+            playBalance: num(user.play_balance)
+        });
+    } catch (error) {
+        console.error("DAILY BONUS CLAIM ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not claim daily bonus." });
+    }
+});
 
 // ======================================================
 // HISTORY
