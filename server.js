@@ -349,9 +349,9 @@ function findActiveMatch(stake) {
           AND status IN ('WAITING', 'PLAYING', 'CLAIM_WINDOW')
         ORDER BY
             CASE
-                WHEN status = 'WAITING' THEN 0
-                WHEN status = 'PLAYING' THEN 1
-                WHEN status = 'CLAIM_WINDOW' THEN 2
+                WHEN status = 'PLAYING' THEN 0
+                WHEN status = 'CLAIM_WINDOW' THEN 1
+                WHEN status = 'WAITING' THEN 2
             END,
             id ASC
         LIMIT 1
