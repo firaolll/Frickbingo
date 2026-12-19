@@ -1359,6 +1359,41 @@ button{
     text-shadow:0 0 12px rgba(166,110,255,.8);
 }
 
+/* Small orange cinematic pop whenever a new ball is called. */
+.current-ball.ball-arrival{
+    animation: bingoBallArrival 560ms cubic-bezier(.2,.85,.25,1);
+    color:#ffb347;
+    text-shadow:
+        0 0 5px rgba(255,178,71,.95),
+        0 0 13px rgba(255,122,24,.8);
+}
+.current-ball-card.ball-arrival .ball-ring{
+    animation: bingoRingArrival 560ms ease-out;
+}
+.current-ball-card.ball-arrival{
+    animation: bingoCardFlash 560ms ease-out;
+}
+@keyframes bingoBallArrival{
+    0%{transform:scale(.78);opacity:.45;color:#ff7a18;}
+    45%{transform:scale(1.18);opacity:1;color:#ffd08a;}
+    100%{transform:scale(1);opacity:1;color:#ffb347;}
+}
+@keyframes bingoRingArrival{
+    0%{transform:translateX(-50%) scale(.72);opacity:.15;border-color:rgba(255,122,24,.25);}
+    55%{transform:translateX(-50%) scale(1.18);opacity:1;border-color:rgba(255,164,66,.95);box-shadow:0 0 14px rgba(255,122,24,.65);}
+    100%{transform:translateX(-50%) scale(1);opacity:.65;border-color:rgba(255,164,66,.55);box-shadow:0 0 7px rgba(255,122,24,.25);}
+}
+@keyframes bingoCardFlash{
+    0%{border-color:rgba(255,122,24,.25);box-shadow:0 0 0 rgba(255,122,24,0);}
+    45%{border-color:rgba(255,164,66,.95);box-shadow:0 0 16px rgba(255,122,24,.48);}
+    100%{border-color:rgba(255,122,24,.25);box-shadow:0 0 10px rgba(255,122,24,.12);}
+}
+@media (prefers-reduced-motion: reduce){
+    .current-ball.ball-arrival,
+    .current-ball-card.ball-arrival,
+    .current-ball-card.ball-arrival .ball-ring{animation:none;}
+}
+
 .ball-ring{
     position:absolute;
 
@@ -3983,6 +4018,7 @@ let calledNumbers = [];
   
 let lastCalledNumber = null;
 let lastAnnouncedBall = null;
+let lastAnimatedBallKey = null;
 let automaticMode = true;  
   
 let voiceMode = true;  
@@ -6902,6 +6938,7 @@ async function syncSharedGameState() {
             const display = document.getElementById("gameBall");
             if (display) {
                 display.textContent = ballText;
+                animateCurrentBall(serverBall);
             }
 
             const lastCalled = document.getElementById("lastCalled");
@@ -8425,7 +8462,10 @@ async function callNumber(){
         const ballText = `${letter}-${number}`;
 
         const display = document.getElementById("gameBall");
-        if(display) display.textContent = ballText;
+        if(display){
+            display.textContent = ballText;
+            animateCurrentBall(number);
+        }
 
         const lastCalled = document.getElementById("lastCalled");
         if(lastCalled) lastCalled.textContent = ballText;
@@ -8864,7 +8904,24 @@ function toggleVoice(){
     haptic();
 }  
   
-  function renderBigBoard(){
+  function animateCurrentBall(number){
+    const key = String(currentGameId || "match") + ":" + String(number);
+    if (lastAnimatedBallKey === key) return;
+    lastAnimatedBallKey = key;
+
+    const display = document.getElementById("gameBall");
+    const card = display?.closest(".current-ball-card");
+    if (!display || !card) return;
+
+    display.classList.remove("ball-arrival");
+    card.classList.remove("ball-arrival");
+    // Restart the short CSS animation for each genuinely new ball.
+    void display.offsetWidth;
+    display.classList.add("ball-arrival");
+    card.classList.add("ball-arrival");
+}
+
+function renderBigBoard(){
 
     const board =
         document.getElementById(
@@ -10019,6 +10076,7 @@ window.sharedWinnerHandledKey = null;
 
     lastCalledNumber = null;
     lastAnnouncedBall = null;
+    lastAnimatedBallKey = null;
     window.frickBingoLastSpokenBallKey = null;
     frickBingoSpokenBallKeys.clear();
     window.frickBingoFinishVoiceMatchKey = null;
