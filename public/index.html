@@ -4745,7 +4745,7 @@ html,body{
 ================================================== -->  <section id="scorePage" class="page">
     <header class="app-header"><div class="logo">Score</div></header>
     <div class="content-panel">
-        <div class="content-title">Top 10 Players by Wins</div>
+        <div class="content-title">Top 5 Players by Most Games Played</div>
         <div id="scoreList" class="empty-state">Loading scores...</div>
     </div>
 
@@ -4756,7 +4756,6 @@ html,body{
         Weekly competition: Monday–Sunday (Ethiopia time). Top 5 players ranked by completed games.
     </div>
     <div id="weeklyPeriod" style="font-size:11px;color:#c8b8e8;margin-bottom:8px;">Loading weekly standings...</div>
-    <div id="weeklyLeaderboard" style="font-size:12px;line-height:1.9;color:#fff;margin-bottom:10px;" aria-live="polite">Loading...</div>
     <div id="weeklyRewardStatus" style="font-size:11px;color:#ffd36a;margin-bottom:10px;" aria-live="polite">Weekly reward status loading...</div>
     <button id="weeklyRewardBtn" class="action-btn green" type="button" onclick="claimWeeklyReward()" disabled>🏆 CLAIM WEEKLY REWARD</button>
 </div>
@@ -5375,19 +5374,14 @@ async function claimDailyBonus() {
 
 async function loadWeeklyRewardStatus() {
     const period = document.getElementById("weeklyPeriod");
-    const leaderboard = document.getElementById("weeklyLeaderboard");
     const status = document.getElementById("weeklyRewardStatus");
     const button = document.getElementById("weeklyRewardBtn");
-    if (!period || !leaderboard || !status || !button) return;
+    if (!period || !status || !button) return;
     button.disabled = true;
     try {
         const data = await apiFetch("/api/weekly-rewards/status");
-        if (!data || data.success !== true) throw new Error(data?.error || "Could not load weekly standings.");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not load weekly reward status.");
         period.textContent = `This week: ${data.activeWeek.weekStart} to ${data.activeWeek.weekEnd}`;
-        const rows = data.leaderboard || [];
-        leaderboard.innerHTML = rows.length
-            ? rows.map(p => `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${p.rank}. ${String(p.playerName).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</span><strong>${Number(p.gamesPlayed)} games · ${Number(p.reward)} ETB</strong></div>`).join("")
-            : "No completed games recorded this week yet.";
         const reward = data.reward;
         if (reward) {
             status.textContent = reward.claimed
@@ -11711,18 +11705,19 @@ async function renderScore() {
     if (!list) return;
 
     list.className = "empty-state";
-    list.textContent = "Loading scores...";
+    list.textContent = "Loading weekly games...";
     try {
-        const data = await apiFetch("/api/score");
-        const players = Array.isArray(data.players) ? data.players : [];
+        const data = await apiFetch("/api/weekly-rewards/status");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not load weekly players.");
+        const players = Array.isArray(data.leaderboard) ? data.leaderboard : [];
         if (!players.length) {
-            list.textContent = "No completed wins yet.";
+            list.textContent = "No completed games recorded this week yet.";
             return;
         }
 
         list.className = "score-list";
         list.replaceChildren();
-        players.slice(0, 10).forEach((player, index) => {
+        players.slice(0, 5).forEach((player, index) => {
             const row = document.createElement("div");
             row.className = "score-item";
             const rank = document.createElement("strong");
@@ -11731,21 +11726,20 @@ async function renderScore() {
             const details = document.createElement("div");
             details.className = "score-details";
             const name = document.createElement("strong");
-            name.textContent = player.first_name ||
-                (player.username ? `@${player.username}` : `Player ${player.id}`);
-            const wins = document.createElement("span");
-            wins.textContent = `${Number(player.wins || 0)} wins`;
-            const prize = document.createElement("strong");
-            prize.className = "value-green";
-            prize.textContent = `${money(player.total_prize)} ETB`;
-            details.append(name, wins);
-            row.append(rank, details, prize);
+            name.textContent = player.playerName || `Player ${player.userId || player.id || ""}`;
+            const games = document.createElement("span");
+            games.textContent = `${Number(player.gamesPlayed || 0)} games played`;
+            const reward = document.createElement("strong");
+            reward.className = "value-green";
+            reward.textContent = `${Number(player.reward || 0)} ETB`;
+            details.append(name, games);
+            row.append(rank, details, reward);
             list.appendChild(row);
         });
     } catch (error) {
-        console.error("Score error:", error);
+        console.error("Weekly score error:", error);
         list.className = "empty-state";
-        list.textContent = error.message || "Could not load scores.";
+        list.textContent = error.message || "Could not load weekly players.";
     }
 }
 /* =====================================================  
