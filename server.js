@@ -1238,7 +1238,6 @@ function auth(req, res, next) {
         });
     }
 }
-}
 
 // ======================================================
 // HEALTH
@@ -7598,9 +7597,9 @@ ${user.telegram_id}
 ${num(user.balance)} ETB
 
 🎮 Play Wallet:
-${num(user.play_balance)} ETB`
-
-);  
+${num(user.play_balance)} ETB`,
+                { reply_markup: buildPlayerReplyKeyboard() }
+            );  
 
         } catch (error) {  
 
