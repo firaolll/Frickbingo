@@ -3153,6 +3153,173 @@ button{
     border-color:rgba(230,130,200,.34);
 }
 
+
+
+/* =========================================================
+   FRICK BINGO — CINEMATIC VISUAL THEME
+   Visual-only overrides: preserve layout and game behavior.
+========================================================= */
+:root{
+    --cinema-violet:#9b68ff;
+    --cinema-cyan:#35e7e0;
+    --cinema-gold:#ffd36a;
+    --cinema-glass:rgba(22,18,43,.84);
+}
+
+/* Each screen gets its own accent palette. */
+#page1.page.active{
+    --screen-accent:#b58aff;
+    --screen-accent-rgb:181,138,255;
+    --screen-secondary:#ffd36a;
+    background-image:
+        radial-gradient(ellipse at 50% -12%,rgba(160,93,255,.34),transparent 48%),
+        radial-gradient(ellipse at 100% 42%,rgba(255,190,91,.10),transparent 36%),
+        linear-gradient(160deg,#17102f 0%,#0c091b 55%,#080611 100%);
+}
+#page2.page.active{
+    --screen-accent:#48e2d5;
+    --screen-accent-rgb:72,226,213;
+    --screen-secondary:#a987ff;
+    background-image:
+        radial-gradient(ellipse at 92% 0%,rgba(72,226,213,.22),transparent 42%),
+        radial-gradient(ellipse at 0% 70%,rgba(126,78,255,.19),transparent 38%),
+        linear-gradient(160deg,#0c2029 0%,#0b1022 54%,#080611 100%);
+}
+#page3.page.active{
+    --screen-accent:#55dfff;
+    --screen-accent-rgb:85,223,255;
+    --screen-secondary:#ffc967;
+    background-image:
+        radial-gradient(ellipse at 82% -5%,rgba(44,169,255,.24),transparent 42%),
+        radial-gradient(ellipse at 0% 58%,rgba(126,75,255,.20),transparent 40%),
+        linear-gradient(160deg,#0c172d 0%,#0a0b1d 58%,#070610 100%);
+}
+.page.active{
+    position:relative;
+    isolation:isolate;
+    background-repeat:no-repeat;
+    background-size:cover;
+}
+
+/* Premium glass surfaces with restrained colored edges. */
+#page1 .stake-panel,
+#page1 .balance-box,
+#page2 .selector-panel,
+#page2 .selected-panel,
+#page2 .shared-players-section,
+#page3 .game-stat,
+#page3 .game-board-panel,
+#page3 .current-ball-card,
+#page3 .called-count-card,
+#page3 .controls-card,
+#page3 .playing-cards .bingo-card{
+    border:1px solid rgba(var(--screen-accent-rgb),.22);
+    background-image:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
+    box-shadow:
+        0 12px 30px rgba(0,0,0,.34),
+        0 0 22px rgba(var(--screen-accent-rgb),.055),
+        inset 0 1px 0 rgba(255,255,255,.075);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+}
+
+/* Page 1: premium welcome and stake selection. */
+#page1 .ready-button,
+#page1 .stake-option,
+#page1 .primary-button{
+    transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+#page1 .ready-button{
+    box-shadow:
+        0 7px 24px rgba(124,60,255,.30),
+        0 0 22px rgba(181,138,255,.22),
+        inset 0 1px 0 rgba(255,255,255,.28);
+}
+#page1 .ready-button:active,
+#page1 .stake-option:active,
+#page1 .primary-button:active{
+    transform:scale(.975);
+    filter:brightness(1.15);
+}
+#page1 .stake-option.selected,
+#page1 .stake-option.active{
+    border-color:rgba(255,211,106,.9);
+    box-shadow:0 0 0 1px rgba(255,211,106,.22),0 0 22px rgba(255,190,91,.20);
+}
+
+/* Page 2: make selected numbers and cards feel energized. */
+#page2 .card-number.selected,
+#page2 .card-number.active,
+#page2 .card-number.chosen{
+    border-color:var(--screen-accent) !important;
+    box-shadow:0 0 0 1px rgba(var(--screen-accent-rgb),.35),0 0 16px rgba(var(--screen-accent-rgb),.25);
+}
+#page2 .ready-button,
+#page2 .confirm-button{
+    box-shadow:0 7px 24px rgba(var(--screen-accent-rgb),.18),inset 0 1px 0 rgba(255,255,255,.24);
+}
+#page2 .bingo-card{
+    border:1px solid rgba(var(--screen-accent-rgb),.25);
+    box-shadow:0 10px 25px rgba(0,0,0,.34),0 0 18px rgba(var(--screen-accent-rgb),.07);
+}
+
+/* Page 3: live match gets a clear broadcast-style focus. */
+#page3 .game-live-header{
+    text-shadow:0 0 16px rgba(var(--screen-accent-rgb),.35);
+}
+#page3 .live-dot{
+    box-shadow:0 0 8px #ff3b5f,0 0 18px rgba(255,59,95,.55);
+}
+#page3 .current-ball-card{
+    border-color:rgba(85,223,255,.42);
+    box-shadow:
+        0 12px 30px rgba(0,0,0,.38),
+        0 0 28px rgba(85,223,255,.13),
+        inset 0 1px 0 rgba(255,255,255,.10);
+}
+#page3 .current-ball{
+    text-shadow:0 0 12px rgba(85,223,255,.48),0 0 28px rgba(85,223,255,.22);
+}
+#page3 .ball-ring{
+    filter:drop-shadow(0 0 10px rgba(85,223,255,.38));
+}
+#page3 .board-number.called{
+    box-shadow:inset 0 0 0 1px rgba(85,223,255,.16),0 0 10px rgba(85,223,255,.08);
+}
+#page3 .board-number.current,
+#page3 .board-number.latest{
+    box-shadow:0 0 0 1px rgba(255,211,106,.72),0 0 18px rgba(255,211,106,.30);
+}
+#page3 .call-button{
+    box-shadow:0 7px 22px rgba(85,223,255,.17),0 0 18px rgba(85,223,255,.12);
+}
+#page3 .playing-cards .bingo-card{
+    border-color:rgba(85,223,255,.23);
+}
+
+/* Smooth, subtle ambient shimmer; no continuous flashing. */
+#page1 .stake-panel,
+#page2 .selector-panel,
+#page3 .current-ball-card{
+    animation:cinemaPanelIn .55s ease both;
+}
+@keyframes cinemaPanelIn{
+    from{opacity:.82;transform:translateY(5px);}
+    to{opacity:1;transform:translateY(0);}
+}
+@media (prefers-reduced-motion:reduce){
+    #page1 .stake-panel,
+    #page2 .selector-panel,
+    #page3 .current-ball-card{
+        animation:none !important;
+    }
+    #page1 .ready-button,
+    #page1 .stake-option,
+    #page1 .primary-button{
+        transition:none !important;
+    }
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
