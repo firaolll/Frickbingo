@@ -4262,6 +4262,28 @@ html,body{
 .lucky-spin-join:disabled{opacity:.45;box-shadow:none}
 .lucky-spin-note{font-size:8px;color:#9c91b5;margin-top:6px}
 
+
+/* Compact Lucky Spin card refresh */
+.lucky-spin-card{display:flex;align-items:center;gap:11px;margin-top:9px;padding:11px 12px;border-radius:15px;text-align:left;background:linear-gradient(110deg,#211044 0%,#17102d 58%,#25103a 100%);border:1px solid rgba(178,117,255,.5);box-shadow:0 5px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.07);overflow:hidden}
+.lucky-spin-miniwheel{flex:0 0 58px;width:58px;height:58px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,rgba(255,190,55,.16),rgba(255,75,160,.1));border:1px solid rgba(255,205,91,.28)}
+.lucky-spin-wheel{width:48px;height:48px;border:3px solid #ffe18a;box-shadow:0 0 12px rgba(255,190,40,.38)}
+.lucky-spin-wheel:before{inset:5px}
+.lucky-spin-wheel span{font-size:19px}
+.lucky-spin-content{flex:1;min-width:0}
+.lucky-spin-topline{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.lucky-spin-title{font-size:14px;line-height:1.1;font-weight:1000;letter-spacing:.45px;color:#ffe078;text-shadow:0 1px 8px rgba(255,180,40,.25)}
+.lucky-spin-tag{display:inline-block;margin-left:3px;padding:2px 5px;border-radius:5px;background:rgba(55,220,145,.16);color:#65efb0;font-size:8px;letter-spacing:.5px;vertical-align:2px}
+.lucky-spin-sub{font-size:10px;color:#c9bddf;margin-top:4px}
+.lucky-spin-sub b{color:#fff0a6}
+.lucky-spin-clock{flex:0 0 auto;padding:5px 7px;border:1px solid rgba(255,184,65,.38);border-radius:7px;background:rgba(8,6,22,.65);color:#ffd978;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.lucky-spin-status{margin:5px 0 6px;color:#eee5ff;font-size:10px;font-weight:700;line-height:1.25}
+.lucky-spin-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lucky-spin-entries{font-size:9px;color:#bcaed5;white-space:nowrap}
+.lucky-spin-join{width:auto;min-width:94px;height:29px;margin:0;padding:0 12px;border:0;border-radius:8px;background:linear-gradient(100deg,#ffbd3f,#ff7b38);color:#26113b;font-size:10px;font-weight:1000;letter-spacing:.35px;box-shadow:0 3px 10px rgba(255,126,45,.25)}
+.lucky-spin-join:disabled{opacity:.48;box-shadow:none}
+.lucky-spin-note{display:none}
+@media(max-width:360px){.lucky-spin-card{gap:8px;padding:9px}.lucky-spin-miniwheel{flex-basis:50px;width:50px;height:50px}.lucky-spin-wheel{width:42px;height:42px}.lucky-spin-clock{font-size:11px;padding:5px}.lucky-spin-title{font-size:13px}.lucky-spin-join{min-width:82px;padding:0 9px}}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -4357,15 +4379,19 @@ html,body{
 
 
 <div id="luckySpinCard" class="lucky-spin-card">
-  <div class="lucky-spin-head">
-    <div><div class="lucky-spin-title">🎡 LUCKY SPIN</div><div class="lucky-spin-sub">10 lucky players · Win 5–20 ETB each</div></div>
-    <div class="lucky-spin-clock" id="luckySpinCountdown">08:00:00</div>
+  <div class="lucky-spin-miniwheel" aria-hidden="true"><div class="lucky-spin-wheel" id="luckySpinWheel"><span>🍀</span></div></div>
+  <div class="lucky-spin-content">
+    <div class="lucky-spin-topline">
+      <div class="lucky-spin-title">LUCKY SPIN <span class="lucky-spin-tag">FREE</span></div>
+      <div class="lucky-spin-clock" id="luckySpinCountdown">08:00:00</div>
+    </div>
+    <div class="lucky-spin-sub">10 winners · <b>5–20 ETB</b> each</div>
+    <div class="lucky-spin-status" id="luckySpinStatus">Join the next Lucky Spin!</div>
+    <div class="lucky-spin-bottom">
+      <span class="lucky-spin-entries" id="luckySpinEntries">0 joined</span>
+      <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()">JOIN NOW</button>
+    </div>
   </div>
-  <div class="lucky-spin-wheel-wrap"><div class="lucky-spin-wheel" id="luckySpinWheel"><span>🍀</span></div></div>
-  <div class="lucky-spin-status" id="luckySpinStatus">Join the next Lucky Spin!</div>
-  <div class="lucky-spin-meta"><span id="luckySpinEntries">0 joined</span><span>Maximum 10 winners</span></div>
-  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()">JOIN LUCKY SPIN</button>
-  <div class="lucky-spin-note">Free promotional draw · Rewards are credited to Play Balance.</div>
 </div>
 
 </section>  <!-- ==================================================  
