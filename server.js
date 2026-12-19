@@ -7475,6 +7475,9 @@ return db.prepare(`
 
 }
 
+// Keep referral attribution until a first-time player completes registration.
+const pendingRegistrationReferrals = new Map();
+
 // ======================================================
 // /START
 // ======================================================
@@ -7494,6 +7497,13 @@ bot.onText(
         try {  
 
             const startPayload = String(match?.[1] || "");
+            const referralMatch = /^ref_(\d+)$/.exec(startPayload);
+            if (referralMatch) {
+                pendingRegistrationReferrals.set(
+                    String(telegramUser.id),
+                    referralMatch[1]
+                );
+            }
             const user = getUserByTelegramId(telegramUser.id);
 
             if (!user) {
@@ -7574,9 +7584,12 @@ bot.onText(
 
             const user =  
 
-                getOrCreateUser(  
-                    msg.from  
-                );  
+                getOrCreateUser(
+                    msg.from,
+                    pendingRegistrationReferrals.get(String(msg.from.id)) || null
+                );
+
+            pendingRegistrationReferrals.delete(String(msg.from.id));  
 
             await sendBotMessage(  
 
