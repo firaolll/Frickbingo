@@ -4284,6 +4284,22 @@ html,body{
 .lucky-spin-note{display:none}
 @media(max-width:360px){.lucky-spin-card{gap:8px;padding:9px}.lucky-spin-miniwheel{flex-basis:50px;width:50px;height:50px}.lucky-spin-wheel{width:42px;height:42px}.lucky-spin-clock{font-size:11px;padding:5px}.lucky-spin-title{font-size:13px}.lucky-spin-join{min-width:82px;padding:0 9px}}
 
+
+/* Full Lucky Spin wheel layout */
+.lucky-spin-card.lucky-spin-expanded{display:block;text-align:center;padding:13px 14px;background:linear-gradient(145deg,#21103d,#10091f 65%,#2b1040);border:1px solid rgba(255,198,75,.65);box-shadow:0 0 18px rgba(255,138,0,.22)}
+.lucky-spin-expanded .lucky-spin-topline{display:flex;align-items:center;justify-content:space-between;text-align:left}
+.lucky-spin-expanded .lucky-spin-wheel-wrap{margin:12px auto 8px}
+.lucky-spin-expanded .lucky-spin-wheel{width:116px;height:116px;border-width:5px;box-shadow:0 0 24px rgba(255,190,40,.65)}
+.lucky-spin-expanded .lucky-spin-wheel:before{inset:11px}
+.lucky-spin-expanded .lucky-spin-wheel span{font-size:38px}
+.lucky-spin-expanded .lucky-spin-sub{font-size:12px;margin:5px 0;color:#d7c9ed}
+.lucky-spin-expanded .lucky-spin-status{font-size:11px;line-height:1.4;min-height:16px;margin:7px 0;color:#fff}
+.lucky-spin-expanded .lucky-spin-meta{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#c7b7df}
+.lucky-spin-expanded .lucky-spin-join{display:block;width:100%;height:38px;margin-top:10px;border-radius:10px;background:linear-gradient(100deg,#ffbd3f,#ff7b38);color:#26113b;font-size:12px;font-weight:1000}
+.lucky-spin-expanded .lucky-spin-note{display:block;font-size:9px;margin-top:7px;color:#a99bbd}
+.lucky-spin-expanded .lucky-spin-wheel.spinning{animation:luckyWheelSpin 1.1s linear infinite}
+@media(max-width:360px){.lucky-spin-expanded .lucky-spin-wheel{width:100px;height:100px}}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -4378,20 +4394,18 @@ html,body{
 </button>
 
 
-<div id="luckySpinCard" class="lucky-spin-card">
-  <div class="lucky-spin-miniwheel" aria-hidden="true"><div class="lucky-spin-wheel" id="luckySpinWheel"><span>🍀</span></div></div>
-  <div class="lucky-spin-content">
-    <div class="lucky-spin-topline">
-      <div class="lucky-spin-title">LUCKY SPIN <span class="lucky-spin-tag">FREE</span></div>
-      <div class="lucky-spin-clock" id="luckySpinCountdown">08:00:00</div>
-    </div>
-    <div class="lucky-spin-sub">10 winners · <b>5–20 ETB</b> each</div>
-    <div class="lucky-spin-status" id="luckySpinStatus">Join the next Lucky Spin!</div>
-    <div class="lucky-spin-bottom">
-      <span class="lucky-spin-entries" id="luckySpinEntries">0 joined</span>
-      <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()">JOIN NOW</button>
-    </div>
+<div id="luckySpinCard" class="lucky-spin-card lucky-spin-expanded">
+  <div class="lucky-spin-topline">
+    <div class="lucky-spin-title">🎡 LUCKY SPIN <span class="lucky-spin-tag">FREE</span></div>
+    <div class="lucky-spin-clock" id="luckySpinCountdown">08:00:00</div>
   </div>
+  <div class="lucky-spin-wheel-wrap"><div class="lucky-spin-wheel" id="luckySpinWheel"><span>🍀</span></div></div>
+  <div class="lucky-spin-sub">Spin for a chance to win <b>5–20 ETB</b>!</div>
+  <div class="lucky-spin-status" id="luckySpinStatus">Join now — spin opens when the countdown ends.</div>
+  <div class="lucky-spin-meta"><span id="luckySpinEntries">0 joined</span><span id="luckySpinWinners">0 / 10 winners</span></div>
+  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()">JOIN LUCKY SPIN</button>
+  <button class="lucky-spin-join" id="luckySpinGo" onclick="spinLuckySpin()" style="display:none">🎡 SPIN NOW</button>
+  <div class="lucky-spin-note" id="luckySpinNote">One spin per player. Maximum 10 winners per round.</div>
 </div>
 
 </section>  <!-- ==================================================  
@@ -11941,22 +11955,27 @@ function formatLuckyTime(ms){
 }
 function renderLuckySpin(data){
   if(!data) return;
-  luckySpinEndsAt = Number(data.endsAt || 0);
-  const countdown = document.getElementById("luckySpinCountdown");
-  const status = document.getElementById("luckySpinStatus");
-  const entries = document.getElementById("luckySpinEntries");
-  const join = document.getElementById("luckySpinJoin");
-  if(countdown) countdown.textContent = formatLuckyTime(luckySpinEndsAt - Date.now());
-  if(entries) entries.textContent = (data.participantCount || 0) + " joined";
+  luckySpinEndsAt=Number(data.endsAt||0);
+  const countdown=document.getElementById("luckySpinCountdown");
+  const status=document.getElementById("luckySpinStatus");
+  const entries=document.getElementById("luckySpinEntries");
+  const join=document.getElementById("luckySpinJoin");
+  const spin=document.getElementById("luckySpinGo");
+  const winners=document.getElementById("luckySpinWinners");
+  const wheel=document.getElementById("luckySpinWheel");
+  if(countdown) countdown.textContent=formatLuckyTime(luckySpinEndsAt-Date.now());
+  if(entries) entries.textContent=(data.participantCount||0)+" joined · "+(data.spunCount||0)+" spun";
+  if(winners) winners.textContent=(data.winnerCount||0)+" / 10 winners";
+  if(join){join.style.display=data.canJoin?"block":"none";join.disabled=!!data.joined||!data.canJoin;join.textContent=data.joined?"✓ YOU HAVE JOINED":"JOIN LUCKY SPIN";}
+  if(spin){spin.style.display=data.spinOpen&&data.joined&&!data.spun?"block":"none";spin.disabled=!data.spinOpen||!data.joined||!!data.spun;if(data.spun)spin.textContent="✓ SPIN COMPLETED";}
   if(status){
-    status.textContent = data.announced
-      ? "🔥 Final 3 minutes! Join before the draw."
-      : "Join now — the draw happens every 8 hours.";
+    if(data.spun) status.textContent=data.myResult==="WIN"?"🎉 YOU WON "+data.myReward+" ETB! Added to Play Balance.":"😔 NO WIN this time. Better luck next round!";
+    else if(data.spinOpen&&data.joined) status.textContent="🔥 It's your turn! Tap SPIN NOW.";
+    else if(data.spinOpen&&!data.joined) status.textContent="Joining is closed. Join the next round.";
+    else if(data.announced) status.textContent="🔥 Final 3 minutes! Join before the spin opens.";
+    else status.textContent="Join now — spin opens when the 8-hour countdown ends.";
   }
-  if(join){
-    join.disabled = !!data.joined || !!data.closed || !data.canJoin;
-    join.textContent = data.joined ? "✓ YOU HAVE JOINED" : (data.canJoin ? "JOIN LUCKY SPIN" : "DRAW IN PROGRESS");
-  }
+  if(wheel&&data.spun) wheel.querySelector("span").textContent=data.myResult==="WIN"?"🏆":"😔";
 }
 async function refreshLuckySpin(){
   try{
@@ -11977,6 +11996,25 @@ async function joinLuckySpin(){
     await refreshLuckySpin();
   }
 }
+async function spinLuckySpin(){
+  const button=document.getElementById("luckySpinGo");
+  const wheel=document.getElementById("luckySpinWheel");
+  if(button) button.disabled=true;
+  if(wheel) wheel.classList.add("spinning");
+  try{
+    const data=await apiFetch("/api/lucky-spin/spin",{method:"POST",body:JSON.stringify({})});
+    if(!data||!data.success) throw new Error(data?.error||"Could not spin.");
+    if(wheel) wheel.classList.remove("spinning");
+    showToast(data.result==="WIN"?"🎉 You won "+data.reward+" ETB!":"😔 No win this time.");
+    await refreshLuckySpin();
+    if(typeof loadProfile==="function") await loadProfile(false);
+  }catch(error){
+    if(wheel) wheel.classList.remove("spinning");
+    showToast(error.message||"Could not spin.");
+    await refreshLuckySpin();
+  }
+}
+
 function startLuckySpinClock(){
   if(luckySpinTimer) clearInterval(luckySpinTimer);
   luckySpinTimer = setInterval(()=>{
