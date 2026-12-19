@@ -11942,7 +11942,8 @@ async function joinLuckySpin(){
   const button = document.getElementById("luckySpinJoin");
   if(button) button.disabled = true;
   try{
-    const data = await apiFetch("/api/lucky-spin/join", {method:"POST",body:{}});
+    const data = await apiFetch("/api/lucky-spin/join", {method:"POST",body:JSON.stringify({})});
+    if(!data || !data.success) throw new Error(data?.error || "Could not join Lucky Spin.");
     showToast(data.message || "You joined Lucky Spin!");
     await refreshLuckySpin();
   }catch(error){
