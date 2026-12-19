@@ -3390,15 +3390,18 @@ button{
 }
 
 
-/* Keep the Page 2 countdown violet in every timer state. */
-#page2 .page2-header-timer,
+/* Page 2 countdown: orange by default; retain the red warning state. */
+#page2 .page2-header-timer{
+    background:linear-gradient(100deg,#2b1708 0%,#71340b 50%,#2b1708 100%) !important;
+    border:1px solid rgba(255,158,66,.82) !important;
+    color:#ffe3c2 !important;
+    text-shadow:0 0 5px rgba(255,177,99,.95),0 0 12px rgba(255,126,25,.9) !important;
+    box-shadow:0 0 9px rgba(255,126,25,.5),0 0 18px rgba(255,126,25,.28),inset 0 0 8px rgba(255,177,99,.12) !important;
+}
 #page2 .page2-header-timer.warning,
 #page2 .page2-header-timer.danger{
-    background:linear-gradient(100deg,#17102d 0%,#39206d 50%,#17102d 100%) !important;
-    border:1px solid rgba(177,130,255,.78) !important;
-    color:#f0e5ff !important;
-    text-shadow:0 0 5px rgba(196,158,255,.95),0 0 12px rgba(124,60,255,.9) !important;
-    box-shadow:0 0 9px rgba(124,60,255,.5),0 0 18px rgba(124,60,255,.28),inset 0 0 8px rgba(177,130,255,.12) !important;
+    color:#ff4545 !important;
+    text-shadow:0 0 5px rgba(255,70,70,.95),0 0 12px rgba(255,0,0,.85) !important;
 }
 
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
