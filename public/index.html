@@ -12121,7 +12121,15 @@ function startLuckySpinClock(){
   if(luckySpinTimer) clearInterval(luckySpinTimer);
   luckySpinTimer = setInterval(()=>{
     const node = document.getElementById("luckySpinCountdown");
-    if(node && luckySpinEndsAt) node.textContent = formatLuckyTime(luckySpinEndsAt - Date.now());
+    if(node && luckySpinEndsAt){
+      const remaining = luckySpinEndsAt - Date.now();
+      if(remaining > 0){
+        node.textContent = formatLuckyTime(remaining);
+      }else if(node.style.display !== "none"){
+        node.style.display = "none";
+        refreshLuckySpin();
+      }
+    }
   },1000);
   if(luckySpinRefreshTimer) clearInterval(luckySpinRefreshTimer);
   luckySpinRefreshTimer = setInterval(refreshLuckySpin,15000);
