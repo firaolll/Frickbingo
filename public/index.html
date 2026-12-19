@@ -3958,6 +3958,19 @@ button{
 
 
 
+<div class="content-panel daily-bonus-panel">
+    <div class="content-title">🎁 Daily Login Bonus</div>
+    <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
+        Claim your free <strong style="color:#ffd36a;">10 ETB</strong> Play Balance once every day.
+    </div>
+    <div id="dailyBonusStatus" style="font-size:11px;color:#c8b8e8;margin-bottom:10px;" aria-live="polite">
+        Check today's reward availability.
+    </div>
+    <button id="dailyBonusBtn" class="action-btn green" type="button" onclick="claimDailyBonus()">
+        🎁 CLAIM 10 ETB
+    </button>
+</div>
+
 </section>  <!-- ==================================================  
      PROFILE  
 ================================================== -->  <section id="profilePage" class="page">  <header class="app-header">  
@@ -4441,6 +4454,70 @@ async function refreshBalance() {
         console.error("❌ Balance refresh:", error);
     }
 }  
+
+async function loadDailyBonusStatus() {
+    const button = document.getElementById("dailyBonusBtn");
+    const status = document.getElementById("dailyBonusStatus");
+    if (!button || !status) return;
+
+    button.disabled = true;
+    button.textContent = "CHECKING...";
+    try {
+        const data = await apiFetch("/api/daily-bonus/status");
+        if (!data || data.success !== true) {
+            throw new Error(data?.error || "Could not check today's bonus.");
+        }
+
+        if (data.claimed) {
+            status.textContent = "✅ Today's 10 ETB bonus has already been claimed. Come back tomorrow!";
+            button.textContent = "CLAIMED TODAY";
+            button.disabled = true;
+        } else {
+            status.textContent = "🎉 Your 10 ETB daily bonus is ready to claim!";
+            button.textContent = "🎁 CLAIM 10 ETB";
+            button.disabled = false;
+        }
+    } catch (error) {
+        console.error("DAILY BONUS STATUS ERROR:", error);
+        status.textContent = "Unable to check the daily bonus. Please try again.";
+        button.textContent = "TRY AGAIN";
+        button.disabled = false;
+    }
+}
+
+async function claimDailyBonus() {
+    const button = document.getElementById("dailyBonusBtn");
+    const status = document.getElementById("dailyBonusStatus");
+    if (!button || button.disabled) return;
+
+    button.disabled = true;
+    button.textContent = "CLAIMING...";
+    try {
+        const data = await apiFetch("/api/daily-bonus/claim", { method: "POST" });
+        if (!data || data.success !== true) {
+            throw new Error(data?.error || "Could not claim daily bonus.");
+        }
+
+        await refreshBalance();
+        if (data.claimed) {
+            status.textContent = "🎉 10 ETB added to your Play Balance. Come back tomorrow for another bonus!";
+            button.textContent = "CLAIMED TODAY";
+            showToast("10 ETB daily bonus added to Play Balance!");
+            haptic("success");
+        } else {
+            status.textContent = "✅ You have already claimed today's bonus. Come back tomorrow!";
+            button.textContent = "CLAIMED TODAY";
+            showToast("Today's daily bonus has already been claimed.");
+        }
+        button.disabled = true;
+    } catch (error) {
+        console.error("DAILY BONUS CLAIM ERROR:", error);
+        status.textContent = error.message || "Could not claim daily bonus. Please try again.";
+        button.textContent = "TRY AGAIN";
+        button.disabled = false;
+        haptic("error");
+    }
+}
 
 async function loadUser() {
     try {
@@ -6426,6 +6503,9 @@ async function navPage(id, button) {
         await renderScore();
     } else if (id === "walletPage" || id === "page1") {
         await refreshBalance();
+        if (id === "walletPage") {
+            await loadDailyBonusStatus();
+        }
     } else if (id === "profilePage") {
         await loadProfile(false);
         renderProfile();
