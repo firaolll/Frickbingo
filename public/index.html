@@ -4493,6 +4493,17 @@ button{
     </button>
 </div>
 
+<div class="content-panel weekly-reward-panel">
+    <div class="content-title">🏆 Player of the Week</div>
+    <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
+        Weekly competition: Monday–Sunday (Ethiopia time). Top 5 players ranked by completed games.
+    </div>
+    <div id="weeklyPeriod" style="font-size:11px;color:#c8b8e8;margin-bottom:8px;">Loading weekly standings...</div>
+    <div id="weeklyLeaderboard" style="font-size:12px;line-height:1.9;color:#fff;margin-bottom:10px;" aria-live="polite">Loading...</div>
+    <div id="weeklyRewardStatus" style="font-size:11px;color:#ffd36a;margin-bottom:10px;" aria-live="polite">Weekly reward status loading...</div>
+    <button id="weeklyRewardBtn" class="action-btn green" type="button" onclick="claimWeeklyReward()" disabled>🏆 CLAIM WEEKLY REWARD</button>
+</div>
+
 </section>  <!-- ==================================================  
      PROFILE  
 ================================================== -->  <section id="profilePage" class="page">  <header class="app-header">  
@@ -5040,6 +5051,78 @@ async function claimDailyBonus() {
         haptic("error");
     }
 }
+
+async function loadWeeklyRewardStatus() {
+    const period = document.getElementById("weeklyPeriod");
+    const leaderboard = document.getElementById("weeklyLeaderboard");
+    const status = document.getElementById("weeklyRewardStatus");
+    const button = document.getElementById("weeklyRewardBtn");
+    if (!period || !leaderboard || !status || !button) return;
+    button.disabled = true;
+    try {
+        const data = await apiFetch("/api/weekly-rewards/status");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not load weekly standings.");
+        period.textContent = `This week: ${data.activeWeek.weekStart} to ${data.activeWeek.weekEnd}`;
+        const rows = data.leaderboard || [];
+        leaderboard.innerHTML = rows.length
+            ? rows.map(p => `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${p.rank}. ${escapeHtml(String(p.playerName))}</span><strong>${Number(p.gamesPlayed)} games</strong></div>`).join("")
+            : "No completed games recorded this week yet.";
+        const reward = data.reward;
+        if (reward) {
+            status.textContent = reward.claimed
+                ? `✅ You already claimed rank ${reward.rank} weekly reward of ${reward.reward} ETB.`
+                : `🎉 You ranked #${reward.rank} last week! Your reward is ${reward.reward} ETB.`;
+            button.textContent = reward.claimed ? "WEEKLY REWARD CLAIMED" : `🏆 CLAIM ${reward.reward} ETB`;
+            button.disabled = Boolean(reward.claimed);
+        } else {
+            status.textContent = "Last week's Top 5 rewards are available every Monday. Keep playing to qualify!";
+            button.textContent = "NO WEEKLY REWARD AVAILABLE";
+            button.disabled = true;
+        }
+    } catch (error) {
+        console.error("WEEKLY REWARD STATUS ERROR:", error);
+        status.textContent = error.message || "Unable to load weekly rewards.";
+        button.textContent = "TRY AGAIN";
+        button.disabled = false;
+    }
+}
+
+async function claimWeeklyReward() {
+    const button = document.getElementById("weeklyRewardBtn");
+    const status = document.getElementById("weeklyRewardStatus");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    button.textContent = "CLAIMING...";
+    try {
+        const data = await apiFetch("/api/weekly-rewards/claim", { method: "POST" });
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not claim weekly reward.");
+        await refreshBalance();
+        if (data.claimed) {
+            status.textContent = `🎉 ${data.amount} ETB added to your Play Balance for rank #${data.rank}!`;
+            button.textContent = "WEEKLY REWARD CLAIMED";
+            showToast(`${data.amount} ETB weekly reward added to Play Balance!`);
+            haptic("success");
+        } else {
+            status.textContent = data.reason === "already_claimed" ? "You have already claimed this week's reward." : "You did not finish in this week's Top 5.";
+            button.textContent = "WEEKLY REWARD UNAVAILABLE";
+            showToast(status.textContent);
+        }
+        button.disabled = true;
+    } catch (error) {
+        console.error("WEEKLY REWARD CLAIM ERROR:", error);
+        status.textContent = error.message || "Could not claim weekly reward. Please try again.";
+        button.textContent = "TRY AGAIN";
+        button.disabled = false;
+        haptic("error");
+    }
+}
+
+// Load the weekly competition whenever the wallet's daily bonus is checked.
+const originalLoadDailyBonusStatus = loadDailyBonusStatus;
+loadDailyBonusStatus = async function() {
+    await originalLoadDailyBonusStatus();
+    await loadWeeklyRewardStatus();
+};
 
 async function loadUser() {
     try {
