@@ -1700,7 +1700,7 @@ app.get("/api/weekly-rewards/status", auth, (req, res) => {
             success: true,
             timezone: "Africa/Addis_Ababa",
             activeWeek: { weekStart: currentMonday, weekEnd: activeWeek.weekEnd },
-            leaderboard: liveLeaderboard.map((p, i) => ({ rank: i + 1, playerName: p.player_name, gamesPlayed: p.games_played })),
+            leaderboard: liveLeaderboard.map((p, i) => ({ rank: i + 1, playerName: p.player_name, gamesPlayed: p.games_played, reward: [200, 150, 100, 50, 30][i] })),
             previousWeek: { ...previousWeek, winners },
             reward: reward || null,
             canClaim: Boolean(reward && !reward.claimed)
