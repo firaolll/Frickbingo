@@ -8121,14 +8121,15 @@ bot.on(
             if (!/^(09|07)\d{8}$|^\+251[97]\d{8}$/.test(phone)) {
                 await sendBotMessage(
                     chatId,
-                    "❌ እባክዎ ትክክለኛ የTelebirr ስልክ ቁጥር ያስገቡ።"
+                    `❌ እባክዎ ትክክለኛ የ${state.paymentMethod || "Telebirr"} ስልክ ቁጥር ያስገቡ።`
                 );
                 return;
             }
 
             userState[chatId] = {
                 step: "withdraw_amount",
-                phone: phone
+                phone: phone,
+                paymentMethod: state.paymentMethod || "Telebirr"
             };
 
             await sendBotMessage(
@@ -8312,7 +8313,7 @@ bot.on(
 
             await sendBotMessage(
                 chatId,
-                "3. 🧾 በቴሌ ብር የላኩበትን SMS እዚህ ፓስት ያድርጉ።"
+                `3. 🧾 በ${state.paymentMethod || "Telebirr"} የላኩበትን SMS / የክፍያ ማረጋገጫ እዚህ ፓስት ያድርጉ።`
             );
 
             return;
