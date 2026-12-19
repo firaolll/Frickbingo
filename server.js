@@ -4066,7 +4066,8 @@ if (serverWinnerFound) {
         SET
             called_balls = ?,
             current_ball = ?,
-            status = 'CLAIM_WINDOW'
+            status = 'CLAIM_WINDOW',
+            winner_claim_started_at = strftime('%Y-%m-%d %H:%M:%f','now')
         WHERE id = ?
           AND status = 'PLAYING'
     `).run(
@@ -6246,7 +6247,11 @@ app.post("/api/game/finish", auth, (req, res) => {
                 db.prepare(`
                     UPDATE matches
 
-                    SET status = 'CLAIM_WINDOW'
+                    SET status = 'CLAIM_WINDOW',
+                        winner_claim_started_at = COALESCE(
+                            winner_claim_started_at,
+                            strftime('%Y-%m-%d %H:%M:%f','now')
+                        )
 
                     WHERE id = ?
 
