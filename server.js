@@ -261,6 +261,12 @@ addColumnIfMissing(
 
 addColumnIfMissing(
 "matches",
+"winner_claim_started_at",
+"DATETIME"
+);
+
+addColumnIfMissing(
+"matches",
 "called_balls",
 "TEXT DEFAULT '[]'"
 );
@@ -922,7 +928,8 @@ function processPlayingMatches(){
                         SET
                             called_balls = ?,
                             current_ball = ?,
-                            status = 'CLAIM_WINDOW'
+                            status = 'CLAIM_WINDOW',
+                            winner_claim_started_at = strftime('%Y-%m-%d %H:%M:%f','now')
                         WHERE id = ?
                         AND status = 'PLAYING'
                     `).run(
@@ -1012,12 +1019,124 @@ function processPlayingMatches(){
 
 
 // ========================================================
+// EXPIRE UNCLAIMED WINNERS AND RESUME THE MATCH
+// ========================================================
+
+function processExpiredWinnerClaimWindows() {
+    try {
+        const expiredMatches = db.prepare(`
+            SELECT id, called_balls
+            FROM matches
+            WHERE status = 'CLAIM_WINDOW'
+              AND winner_claim_started_at IS NOT NULL
+              AND (julianday('now') - julianday(winner_claim_started_at)) * 86400000 >= ?
+        `).all(WINNER_CLAIM_WINDOW_MS);
+
+        for (const match of expiredMatches) {
+            const matchId = Number(match.id);
+
+            const claimedWinner = db.prepare(`
+                SELECT COUNT(*) AS count
+                FROM games
+                WHERE match_id = ?
+                  AND result = 'WIN'
+                  AND status IN ('WIN', 'PAID')
+            `).get(matchId).count;
+
+            // A player returned and claimed during the window.
+            // Complete the payout even if the in-memory timer was lost.
+            if (claimedWinner > 0) {
+                const currentMatch = db.prepare(`
+                    SELECT paid FROM matches WHERE id = ?
+                `).get(matchId);
+
+                if (currentMatch && Number(currentMatch.paid) !== 1) {
+                    const payout = finalizeMatchPayout(matchId);
+                    console.log("💰 CLAIM-WINDOW PAYOUT:", { matchId, payout });
+                }
+                continue;
+            }
+
+            let calledBalls = [];
+            try {
+                calledBalls = JSON.parse(match.called_balls || "[]");
+            } catch (error) {
+                calledBalls = [];
+            }
+            if (!Array.isArray(calledBalls)) calledBalls = [];
+
+            const unclaimedGames = db.prepare(`
+                SELECT id, card_numbers
+                FROM games
+                WHERE match_id = ?
+                  AND status = 'PLAYING'
+            `).all(matchId);
+
+            // Mark only the disconnected/unclaimed winning game(s) as missed.
+            for (const game of unclaimedGames) {
+                let cardNumbers = [];
+                try {
+                    cardNumbers = JSON.parse(game.card_numbers || "[]");
+                } catch (error) {
+                    cardNumbers = [];
+                }
+                if (!Array.isArray(cardNumbers)) cardNumbers = [];
+
+                const hasWinningCard = cardNumbers.some(cardNumber => {
+                    const number = Number(cardNumber);
+                    if (!Number.isInteger(number) || number < 1 || number > 200) return false;
+                    return isServerWinningCard(
+                        generateServerBingoNumbers(number),
+                        calledBalls
+                    );
+                });
+
+                if (hasWinningCard) {
+                    db.prepare(`
+                        UPDATE games
+                        SET status = 'MISSED',
+                            result = 'NO_CLAIM',
+                            finished_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                          AND status = 'PLAYING'
+                    `).run(game.id);
+
+                    console.log("⏭️ UNCLAIMED WINNER SKIPPED:", {
+                        matchId,
+                        gameId: game.id
+                    });
+                }
+            }
+
+            // Continue calling balls for the remaining active players.
+            db.prepare(`
+                UPDATE matches
+                SET status = 'PLAYING',
+                    winner_claim_started_at = NULL
+                WHERE id = ?
+                  AND status = 'CLAIM_WINDOW'
+                  AND paid = 0
+            `).run(matchId);
+
+            console.log("▶️ RESUMED MATCH AFTER MISSED CLAIM:", matchId);
+        }
+    } catch (error) {
+        console.error("❌ EXPIRED WINNER CLAIM PROCESSOR ERROR:", error);
+    }
+}
+
+// ========================================================
 // GENERATE NEXT BALL EVERY 3 SECONDS
 // ========================================================
 
 setInterval(
     processPlayingMatches,
     3000
+);
+
+setInterval(
+    processExpiredWinnerClaimWindows,
+    500
 );
 // ======================================================
 // TELEGRAM INIT DATA
