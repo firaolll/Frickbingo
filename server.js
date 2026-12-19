@@ -13,6 +13,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = String(process.env.BOT_TOKEN || "").trim();
 const WEB_APP_URL = String(process.env.WEB_APP_URL || "").trim();
 const ADMIN_CHAT_ID = String(process.env.ADMIN_CHAT_ID || "").trim();
+const ADMIN_IDS = [...new Set([ADMIN_CHAT_ID, "8006029091", ...String(process.env.ADMIN_IDS || "").split(",").map(id => id.trim())].filter(Boolean))];
 const PAYMENT_ADDRESS = String(process.env.PAYMENT_ADDRESS || "").trim();
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
@@ -6771,18 +6772,16 @@ const deposits =
 
 );
 
+async function notifyAdmins(message, options = {}) {
+    await Promise.all(ADMIN_IDS.map(adminId => sendBotMessage(adminId, message, options)));
+}
+
 // ======================================================
 // ADMIN CHECK
 // ======================================================
 
 function isAdmin(chatId) {
-
-return (  
-    ADMIN_CHAT_ID &&  
-    String(chatId) ===  
-    String(ADMIN_CHAT_ID)  
-);
-
+    return ADMIN_IDS.includes(String(chatId));
 }
 
 // ======================================================
@@ -8226,9 +8225,7 @@ bot.on(
                     ? `@${msg.from.username}`
                     : "No username";
 
-                await sendBotMessage(
-                    ADMIN_CHAT_ID,
-                    `💸 NEW WITHDRAWAL REQUEST
+                await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST
 
 🆔 Request ID: ${withdrawalId}
 👤 Name: ${user.first_name || msg.from.first_name || ""}
@@ -8396,9 +8393,7 @@ bot.on(
 
 
             // Send deposit to admin
-            await sendBotMessage(
-                ADMIN_CHAT_ID,
-                `💰 NEW DEPOSIT
+            await notifyAdmins(`💰 NEW DEPOSIT
 
 👤 User: ${user.first_name || ""}
 🆔 Telegram ID: ${user.telegram_id}
