@@ -4080,6 +4080,169 @@ button{
     #page1 .balance-box{min-height:68px !important;}
 }
 
+
+
+/* =========================================================
+   APP-WIDE PREMIUM PURPLE + CHAMPAGNE GOLD COLOR THEME
+   Color-only overrides: preserve all existing layouts,
+   dimensions, text, IDs, handlers, and game behavior.
+========================================================= */
+:root{
+    --bg:#0b0718 !important;
+    --panel:#21172f !important;
+    --panel2:#191126 !important;
+    --panel3:#171020 !important;
+    --purple:#c59a52 !important;
+    --purple2:#e0b968 !important;
+    --purple3:#ffe2a0 !important;
+    --muted:#c9bfd2 !important;
+    --shadow:0 0 18px rgba(214,169,91,.16) !important;
+}
+html,body,.app{
+    background-color:#0b0718 !important;
+}
+html,body{
+    background-image:
+      radial-gradient(ellipse at 50% 0%,rgba(103,57,164,.24),transparent 46%),
+      linear-gradient(180deg,#120a22 0%,#0b0718 58%,#070510 100%) !important;
+}
+.page.active{
+    color:#f7edda !important;
+    border-color:rgba(220,181,111,.42) !important;
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(105,61,165,.25),transparent 48%),
+      linear-gradient(155deg,#1a1030 0%,#100a20 58%,#0b0718 100%) !important;
+}
+.page.active .content-panel,
+.page.active .stake-panel,
+.page.active .selector-panel,
+.page.active .info-box,
+.page.active .selected-section,
+.page.active .shared-players-section,
+.page.active .game-stat,
+.page.active .game-board-panel,
+.page.active .current-ball-card,
+.page.active .called-count-card,
+.page.active .controls-card,
+.page.active .your-card-section,
+.page.active .bingo-card,
+.page.active .balance-box,
+.page.active .history-item,
+.page.active .score-item,
+.page.active .wallet-row,
+.page.active .profile-row{
+    color:#f4ead7 !important;
+    border-color:rgba(215,177,109,.42) !important;
+    background:linear-gradient(145deg,rgba(43,31,55,.97),rgba(17,12,27,.99)) !important;
+    box-shadow:0 9px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.055) !important;
+}
+.page.active .section-title,
+.page.active .selector-title,
+.page.active .selected-title,
+.page.active .preview-title,
+.page.active .content-title,
+.page.active .live-title,
+.page.active .control-title,
+.page.active .your-card-title,
+.page.active .shared-players-title{
+    color:#f5dfb0 !important;
+}
+.page.active .small-muted,
+.page.active .info-label,
+.page.active .balance-label,
+.page.active .game-stat-label,
+.page.active .control-text small,
+.page.active .selector-title span:last-child,
+.page.active .selected-title span:last-child{
+    color:#c9bfd2 !important;
+}
+.page.active .info-value,
+.page.active .balance-value,
+.page.active .game-stat-value,
+.page.active .called-count-value{
+    color:#ffe1a0 !important;
+    text-shadow:0 0 9px rgba(224,185,104,.2) !important;
+}
+.page.active .header-btn,
+.page.active .stake-btn,
+.page.active .card-number,
+.page.active .board-number{
+    color:#f5ead7 !important;
+    border-color:rgba(199,158,91,.48) !important;
+    background:linear-gradient(145deg,#2b2040,#130d22) !important;
+}
+.page.active .stake-btn.active,
+.page.active .card-number.selected,
+.page.active .card-number.active,
+.page.active .card-number.chosen,
+.page.active .board-number.current,
+.page.active .board-number.latest{
+    color:#28190a !important;
+    border-color:#ffe5a6 !important;
+    background:linear-gradient(135deg,#ffe8ad,#d39a3b) !important;
+    box-shadow:0 0 12px rgba(225,180,91,.34),inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+.page.active .ready-button,
+.page.active .confirm-button,
+.page.active .call-button,
+.page.active #callBtn,
+.page.active .auto-mark,
+#historyPage button,
+#scorePage button,
+#walletPage button,
+#profilePage button{
+    color:#28190a !important;
+    border:1px solid #ffe5a6 !important;
+    background:linear-gradient(110deg,#ffe6a5 0%,#d8a342 50%,#f4d68d 100%) !important;
+    box-shadow:0 6px 18px rgba(190,143,58,.2),inset 0 1px 0 rgba(255,255,255,.32) !important;
+}
+.page.active .bingo-cell{
+    color:#f5ead7 !important;
+    border-color:rgba(202,164,105,.5) !important;
+    background:linear-gradient(145deg,#30213f,#160f25) !important;
+}
+.page.active .bingo-cell.free{
+    color:#28190a !important;
+    border-color:#ffe5a6 !important;
+    background:linear-gradient(135deg,#ffe8ad,#d39a3b) !important;
+    box-shadow:0 0 10px rgba(224,180,91,.32) !important;
+}
+#page3 .board-number.called,
+#page3 .board-number.last-called,
+#page3 .bingo-cell.marked{
+    color:#28190a !important;
+    border-color:#ffe5a6 !important;
+    background:linear-gradient(135deg,#ffe8ad,#d39a3b) !important;
+    box-shadow:0 0 10px rgba(224,180,91,.35) !important;
+}
+/* Keep important game-state warnings and win indicators recognizable. */
+.page.active .timer.danger,
+.page.active .page2-header-timer.danger,
+.page.active .page2-header-timer.warning{
+    color:#ff555f !important;
+    border-color:#ff555f !important;
+}
+.page.active .winning-cell{
+    border-color:#35e59a !important;
+    box-shadow:0 0 10px #35e59a,0 0 20px rgba(53,229,154,.45) !important;
+}
+.bottom-nav{
+    background:linear-gradient(180deg,rgba(29,19,43,.99),rgba(9,6,18,.99)) !important;
+    border-top:1px solid rgba(220,181,111,.48) !important;
+    box-shadow:0 -8px 24px rgba(0,0,0,.32) !important;
+}
+.nav-btn{color:#c9bfd2 !important;}
+.nav-btn.active{
+    color:#fff0c8 !important;
+    background:rgba(190,145,68,.13) !important;
+    text-shadow:none !important;
+}
+.nav-btn.active .nav-icon{
+    color:#28190a !important;
+    background:linear-gradient(145deg,#ffe8ad,#c8943d) !important;
+    box-shadow:0 3px 12px rgba(211,162,66,.3),inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
