@@ -3404,6 +3404,151 @@ button{
     text-shadow:0 0 5px rgba(255,70,70,.95),0 0 12px rgba(255,0,0,.85) !important;
 }
 
+
+
+/* ==================================================
+   PREMIUM HOME — OPTION 1
+   Scoped to Page 1 only; gameplay pages are untouched.
+================================================== */
+#page1{
+    min-height:100%;
+    padding:12px 13px 18px;
+    background:
+        radial-gradient(ellipse at 50% 8%,rgba(196,151,65,.16),transparent 43%),
+        linear-gradient(180deg,#100d1a 0%,#080710 58%,#05040a 100%);
+}
+#page1 .app-header{
+    height:48px;
+    margin-bottom:4px;
+    padding:0 2px 9px;
+    border-bottom:1px solid rgba(218,180,100,.22);
+}
+#page1 .logo{
+    color:#f8e6b7;
+    font-size:21px;
+    letter-spacing:.7px;
+    text-shadow:0 2px 12px rgba(218,170,82,.28);
+}
+#page1 .header-btn{
+    min-width:58px;
+    height:32px;
+    border:1px solid rgba(218,180,100,.58);
+    border-radius:10px;
+    background:linear-gradient(145deg,#292116,#17131a);
+    color:#f5d995;
+    box-shadow:0 4px 14px rgba(0,0,0,.28);
+}
+#page1 .hero{
+    position:relative;
+    margin:8px 0 14px;
+    padding:15px 10px 16px;
+    overflow:hidden;
+    border:1px solid rgba(218,180,100,.25);
+    border-radius:20px;
+    background:
+        radial-gradient(circle at 50% 0%,rgba(255,211,123,.15),transparent 65%),
+        linear-gradient(145deg,rgba(47,36,25,.88),rgba(17,14,22,.96) 72%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 28px rgba(0,0,0,.28);
+}
+#page1 .hero::before{
+    content:"✦  PREMIUM MULTIPLAYER BINGO  ✦";
+    display:inline-block;
+    margin-bottom:10px;
+    padding:5px 10px;
+    border:1px solid rgba(218,180,100,.35);
+    border-radius:30px;
+    color:#d9b96e;
+    background:rgba(10,8,12,.42);
+    font-size:9px;
+    font-weight:900;
+    letter-spacing:1.15px;
+}
+#page1 .hero-title{
+    margin:0;
+    color:#fff0c9;
+    font-size:clamp(39px,12vw,52px);
+    line-height:1.05;
+    letter-spacing:4px;
+    text-shadow:0 2px 0 #8d642b,0 5px 22px rgba(224,174,82,.32);
+}
+#page1 .hero-title.glow{
+    text-shadow:0 2px 0 #8d642b,0 0 18px rgba(224,174,82,.36);
+}
+#page1 .hero-subtitle{
+    margin-top:8px;
+    color:#c5b99f;
+    font-size:12px;
+    letter-spacing:.2px;
+}
+#page1 .stake-panel{
+    padding:15px;
+    border:1px solid rgba(218,180,100,.38);
+    border-radius:18px;
+    background:linear-gradient(145deg,rgba(39,31,26,.98),rgba(17,14,20,.99));
+    box-shadow:0 12px 26px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.045);
+}
+#page1 .section-title{
+    margin-bottom:11px;
+    color:#f1dfb7;
+    font-size:14px;
+}
+#page1 .stakes{gap:10px;}
+#page1 .stake-btn{
+    height:48px;
+    border:1px solid rgba(218,180,100,.38);
+    border-radius:13px;
+    background:linear-gradient(145deg,#211c1a,#121015);
+    color:#eee1c5;
+    font-size:16px;
+}
+#page1 .stake-btn.active{
+    border-color:#f2cf78;
+    background:linear-gradient(135deg,#f2d58e,#bd8735);
+    color:#21170a;
+    box-shadow:0 0 0 1px rgba(255,231,172,.16),0 5px 18px rgba(190,139,56,.25);
+}
+#page1 .main-play-card{gap:10px;margin-top:13px;}
+#page1 .balance-box{
+    padding:12px 8px;
+    border:1px solid rgba(218,180,100,.27);
+    border-radius:13px;
+    background:linear-gradient(145deg,rgba(13,11,15,.96),rgba(30,24,21,.96));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+#page1 .balance-label{
+    color:#b9aa8e;
+    font-size:10px;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+}
+#page1 .balance-value{
+    margin-top:5px;
+    color:#f5d995;
+    font-size:18px;
+    text-shadow:0 0 12px rgba(218,180,100,.15);
+}
+#page1 .ready-button{
+    height:52px;
+    margin-top:14px !important;
+    border:1px solid #ffe3a0;
+    border-radius:15px;
+    background:linear-gradient(110deg,#f5dc9a 0%,#d4a64e 48%,#f1d48c 100%);
+    color:#21170a;
+    font-size:15px;
+    font-weight:1000;
+    letter-spacing:1.1px;
+    box-shadow:0 7px 22px rgba(193,143,57,.25),inset 0 1px 0 rgba(255,255,255,.45);
+    text-shadow:0 1px 0 rgba(255,255,255,.25);
+}
+#page1 .ready-button:active{transform:scale(.985);filter:brightness(.96);}
+@media(max-height:650px){
+    #page1{padding-top:7px;}
+    #page1 .hero{margin:5px 0 9px;padding:9px 8px 11px;}
+    #page1 .hero::before{margin-bottom:6px;}
+    #page1 .stake-panel{padding:11px;}
+    #page1 .ready-button{height:46px;margin-top:9px !important;}
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
