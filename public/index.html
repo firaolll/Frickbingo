@@ -4289,6 +4289,7 @@ html,body{
 .lucky-spin-card.lucky-spin-expanded{display:block;text-align:center;padding:13px 14px;background:linear-gradient(145deg,#21103d,#10091f 65%,#2b1040);border:1px solid rgba(255,198,75,.65);box-shadow:0 0 18px rgba(255,138,0,.22)}
 .lucky-spin-expanded .lucky-spin-topline{display:flex;align-items:center;justify-content:space-between;text-align:left}
 .lucky-spin-expanded .lucky-spin-wheel-wrap{margin:12px auto 8px}
+.lucky-spin-expanded .lucky-spin-countdown-center{display:block;width:max-content;min-width:170px;margin:8px auto 10px;padding:10px 20px;text-align:center;font-size:25px;letter-spacing:2px;color:#ffe078;border-color:rgba(255,190,65,.75);box-shadow:0 0 18px rgba(255,170,45,.25);}
 .lucky-spin-expanded .lucky-spin-wheel{width:116px;height:116px;border-width:5px;box-shadow:0 0 24px rgba(255,190,40,.65)}
 .lucky-spin-expanded .lucky-spin-wheel:before{inset:11px}
 .lucky-spin-expanded .lucky-spin-wheel span{font-size:38px}
@@ -4395,17 +4396,15 @@ html,body{
 
 
 <div id="luckySpinCard" class="lucky-spin-card lucky-spin-expanded">
-  <div class="lucky-spin-topline">
-    <div class="lucky-spin-title">🎡 LUCKY SPIN <span class="lucky-spin-tag">FREE</span></div>
-    <div class="lucky-spin-clock" id="luckySpinCountdown">08:00:00</div>
-  </div>
+  <div class="lucky-spin-title">🎡 LUCKY SPIN <span class="lucky-spin-tag">FREE</span></div>
   <div class="lucky-spin-wheel-wrap"><div class="lucky-spin-wheel" id="luckySpinWheel"><span>🍀</span></div></div>
+  <div class="lucky-spin-clock lucky-spin-countdown-center" id="luckySpinCountdown">08:00:00</div>
   <div class="lucky-spin-sub">Spin for a chance to win <b>5–20 ETB</b>!</div>
-  <div class="lucky-spin-status" id="luckySpinStatus">Join now — spin opens when the countdown ends.</div>
+  <div class="lucky-spin-status" id="luckySpinStatus">Your free spin opens when the countdown ends.</div>
   <div class="lucky-spin-meta"><span id="luckySpinEntries">0 joined</span><span id="luckySpinWinners">0 / 10 winners</span></div>
-  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()">JOIN LUCKY SPIN</button>
+  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()" style="display:none">JOIN LUCKY SPIN</button>
   <button class="lucky-spin-join" id="luckySpinGo" onclick="spinLuckySpin()" style="display:none">🎡 SPIN NOW</button>
-  <div class="lucky-spin-note" id="luckySpinNote">One spin per player. Maximum 10 winners per round.</div>
+  <div class="lucky-spin-note" id="luckySpinNote">One free spin per player. Maximum 10 winners per round.</div>
 </div>
 
 </section>  <!-- ==================================================  
@@ -11963,24 +11962,45 @@ function renderLuckySpin(data){
   const spin=document.getElementById("luckySpinGo");
   const winners=document.getElementById("luckySpinWinners");
   const wheel=document.getElementById("luckySpinWheel");
-  if(countdown) countdown.textContent=formatLuckyTime(luckySpinEndsAt-Date.now());
+  const remaining = Math.max(0,luckySpinEndsAt-Date.now());
+  if(countdown){countdown.textContent=formatLuckyTime(remaining);countdown.style.display=remaining>0?"block":"none";}
   if(entries) entries.textContent=(data.participantCount||0)+" joined · "+(data.spunCount||0)+" spun";
   if(winners) winners.textContent=(data.winnerCount||0)+" / 10 winners";
-  if(join){join.style.display=data.canJoin?"block":"none";join.disabled=!!data.joined||!data.canJoin;join.textContent=data.joined?"✓ YOU HAVE JOINED":"JOIN LUCKY SPIN";}
-  if(spin){spin.style.display=data.spinOpen&&data.joined&&!data.spun?"block":"none";spin.disabled=!data.spinOpen||!data.joined||!!data.spun;if(data.spun)spin.textContent="✓ SPIN COMPLETED";}
+  if(join) join.style.display="none";
+  if(spin){
+    const showSpin=!!data.spinOpen&&!!data.joined&&!data.spun;
+    spin.style.display=showSpin?"block":"none";
+    spin.disabled=!showSpin;
+    spin.textContent=showSpin?"🎡 SPIN NOW":"✓ SPIN COMPLETED";
+  }
   if(status){
     if(data.spun) status.textContent=data.myResult==="WIN"?"🎉 YOU WON "+data.myReward+" ETB! Added to Play Balance.":"😔 NO WIN this time. Better luck next round!";
     else if(data.spinOpen&&data.joined) status.textContent="🔥 It's your turn! Tap SPIN NOW.";
-    else if(data.spinOpen&&!data.joined) status.textContent="Joining is closed. Join the next round.";
-    else if(data.announced) status.textContent="🔥 Final 3 minutes! Join before the spin opens.";
-    else status.textContent="Join now — spin opens when the 8-hour countdown ends.";
+    else if(data.spinOpen&&!data.joined) status.textContent="This round is already closed for registration. Please join the next round.";
+    else if(data.announced) status.textContent="🔥 Your free spin is almost ready!";
+    else status.textContent="Your free spin is ready when the 8-hour countdown ends.";
   }
   if(wheel&&data.spun) wheel.querySelector("span").textContent=data.myResult==="WIN"?"🏆":"😔";
 }
+let luckySpinAutoJoinPending = false;
 async function refreshLuckySpin(){
   try{
-    const data = await apiFetch("/api/lucky-spin/status");
+    let data = await apiFetch("/api/lucky-spin/status");
     renderLuckySpin(data);
+    // Automatically register the player during the countdown, so the timer
+    // can turn directly into the SPIN NOW button without a separate Join step.
+    if(data && data.canJoin && !data.joined && !luckySpinAutoJoinPending){
+      luckySpinAutoJoinPending = true;
+      try{
+        const joined = await apiFetch("/api/lucky-spin/join",{method:"POST",body:JSON.stringify({})});
+        if(joined && joined.success){
+          data = await apiFetch("/api/lucky-spin/status");
+          renderLuckySpin(data);
+        }
+      }finally{
+        luckySpinAutoJoinPending = false;
+      }
+    }
   }catch(error){ console.warn("Lucky Spin status:", error.message); }
 }
 async function joinLuckySpin(){
@@ -12004,6 +12024,7 @@ async function spinLuckySpin(){
   try{
     const data=await apiFetch("/api/lucky-spin/spin",{method:"POST",body:JSON.stringify({})});
     if(!data||!data.success) throw new Error(data?.error||"Could not spin.");
+    await new Promise(resolve=>setTimeout(resolve,2200));
     if(wheel) wheel.classList.remove("spinning");
     showToast(data.result==="WIN"?"🎉 You won "+data.reward+" ETB!":"😔 No win this time.");
     await refreshLuckySpin();
