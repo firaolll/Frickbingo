@@ -12487,6 +12487,24 @@ document.addEventListener(
 
 
 <style>
+/* Wallet page: scroll its content only; keep the app frame and bottom navigation fixed. */
+#walletPage.page.active{
+    display:block;
+    height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    min-height:0;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    scrollbar-width:none;
+    padding-bottom:18px;
+}
+#walletPage.page.active::-webkit-scrollbar{
+    display:none;
+}
+
 /* Wallet transaction history */
 .wallet-transactions-panel{margin-top:12px}
 .wallet-transaction-list{display:flex;flex-direction:column;gap:9px}
