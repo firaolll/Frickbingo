@@ -5196,7 +5196,20 @@ html,body{
     </button>
 </div>
 
+<!-- DEPOSIT & WITHDRAWAL HISTORY -->
+<div class="content-panel wallet-transactions-panel">
+    <div class="content-title">💳 Deposit History</div>
+    <div id="depositHistoryList" class="wallet-transaction-list">
+        <div class="empty-state">Loading deposit history...</div>
+    </div>
+</div>
 
+<div class="content-panel wallet-transactions-panel">
+    <div class="content-title">💸 Withdrawal History</div>
+    <div id="withdrawalHistoryList" class="wallet-transaction-list">
+        <div class="empty-state">Loading withdrawal history...</div>
+    </div>
+</div>
 
 </section>  <!-- ==================================================  
      PROFILE  
@@ -5746,6 +5759,94 @@ async function claimDailyBonus() {
         button.textContent = "TRY AGAIN";
         button.disabled = false;
         haptic("error");
+    }
+}
+
+function formatWalletTransactionDate(value) {
+    if (!value) return "Date unavailable";
+    const parsed = new Date(String(value).replace(" ", "T") + (String(value).includes("Z") ? "" : "Z"));
+    if (Number.isNaN(parsed.getTime())) return String(value);
+    return parsed.toLocaleString();
+}
+
+function renderWalletTransactionList(containerId, items, type) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = "";
+
+    if (!Array.isArray(items) || items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = type === "deposit"
+            ? "No deposits yet."
+            : "No withdrawals yet.";
+        container.appendChild(empty);
+        return;
+    }
+
+    items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "wallet-transaction-row";
+
+        const details = document.createElement("div");
+        details.className = "wallet-transaction-details";
+
+        const title = document.createElement("strong");
+        title.textContent = (type === "deposit" ? "Deposit" : "Withdrawal") + " #" + item.id;
+
+        const date = document.createElement("small");
+        date.textContent = formatWalletTransactionDate(item.created_at);
+
+        details.append(title, date);
+
+        const amountStatus = document.createElement("div");
+        amountStatus.className = "wallet-transaction-amount-status";
+
+        const amount = document.createElement("strong");
+        amount.textContent = money(item.amount) + " ETB";
+
+        const status = document.createElement("span");
+        const rawStatus = String(item.status || "pending").toLowerCase();
+        const knownStatuses = ["pending", "approved", "rejected", "completed", "paid"];
+        const safeStatus = knownStatuses.includes(rawStatus) ? rawStatus : "pending";
+        status.className = "wallet-transaction-status " + safeStatus;
+        status.textContent = safeStatus.charAt(0).toUpperCase() + safeStatus.slice(1);
+
+        amountStatus.append(amount, status);
+        row.append(details, amountStatus);
+
+        if (type === "deposit" && item.reference) {
+            const reference = document.createElement("small");
+            reference.className = "wallet-transaction-reference";
+            reference.textContent = "Reference: " + item.reference;
+            row.appendChild(reference);
+        }
+
+        container.appendChild(row);
+    });
+}
+
+async function loadWalletTransactionHistory() {
+    const depositList = document.getElementById("depositHistoryList");
+    const withdrawalList = document.getElementById("withdrawalHistoryList");
+    if (depositList) depositList.textContent = "Loading deposit history...";
+    if (withdrawalList) withdrawalList.textContent = "Loading withdrawal history...";
+
+    const [depositResult, withdrawalResult] = await Promise.allSettled([
+        apiFetch("/api/deposits"),
+        apiFetch("/api/withdrawals")
+    ]);
+
+    if (depositResult.status === "fulfilled" && depositResult.value?.success) {
+        renderWalletTransactionList("depositHistoryList", depositResult.value.deposits, "deposit");
+    } else if (depositList) {
+        depositList.textContent = "Could not load deposit history. Tap Wallet to try again.";
+    }
+
+    if (withdrawalResult.status === "fulfilled" && withdrawalResult.value?.success) {
+        renderWalletTransactionList("withdrawalHistoryList", withdrawalResult.value.withdrawals, "withdrawal");
+    } else if (withdrawalList) {
+        withdrawalList.textContent = "Could not load withdrawal history. Tap Wallet to try again.";
     }
 }
 
@@ -7802,6 +7903,7 @@ async function navPage(id, button) {
         await refreshBalance();
         if (id === "walletPage") {
             await loadDailyBonusStatus();
+            await loadWalletTransactionHistory();
         }
     } else if (id === "profilePage") {
         await loadProfile(false);
@@ -12382,3 +12484,25 @@ document.addEventListener(
 #walletPage.page.active::-webkit-scrollbar{
     display:none;
 }
+
+
+<style>
+/* Wallet transaction history */
+.wallet-transactions-panel{margin-top:12px}
+.wallet-transaction-list{display:flex;flex-direction:column;gap:9px}
+.wallet-transaction-row{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:8px;padding:12px;border:1px solid rgba(190,150,255,.18);
+    border-radius:12px;background:rgba(255,255,255,.035)
+}
+.wallet-transaction-details{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wallet-transaction-details strong{font-size:13px;color:#fff}
+.wallet-transaction-details small,.wallet-transaction-reference{font-size:10px;color:#b9accd}
+.wallet-transaction-amount-status{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.wallet-transaction-amount-status>strong{font-size:13px;color:#f5eaff}
+.wallet-transaction-status{font-size:10px;font-weight:700;padding:4px 8px;border-radius:20px;text-transform:capitalize}
+.wallet-transaction-status.pending{color:#ffd36a;background:rgba(255,211,106,.12)}
+.wallet-transaction-status.approved,.wallet-transaction-status.completed,.wallet-transaction-status.paid{color:#43e6a2;background:rgba(67,230,162,.12)}
+.wallet-transaction-status.rejected{color:#ff8585;background:rgba(255,100,100,.12)}
+.wallet-transaction-reference{width:100%;overflow-wrap:anywhere}
+</style>
