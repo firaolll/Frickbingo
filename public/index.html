@@ -4566,34 +4566,32 @@ html,body{
 #profilePage .profile-row strong{font-size:13px;color:#fff;font-weight:900;text-align:right;overflow-wrap:anywhere;min-width:0;}
 
 
-/* Keep the Lucky Spin clear of the Play Bingo button on short and small phones.
-   The wheel shifts closer to the bottom navigation as viewport height decreases. */
-#page1.active #luckySpinCard{
-  bottom:calc(61px + env(safe-area-inset-bottom) + clamp(48px,14vh,105px)) !important;
-  max-width:calc(100vw - 16px) !important;
+/* Short-phone Home layout: compact the content to leave a safe area for Lucky Spin. */
+@media(max-height:760px){
+  #page1.page.active{padding-top:6px !important;}
+  #page1 .app-header{height:42px !important;margin-bottom:3px !important;padding-bottom:5px !important;}
+  #page1 .hero{min-height:96px !important;margin:6px 0 8px !important;padding:8px !important;}
+  #page1 .hero::before{margin-bottom:5px !important;padding:4px 8px !important;font-size:8px !important;}
+  #page1 .hero-title{font-size:clamp(34px,10vw,42px) !important;line-height:1 !important;}
+  #page1 .hero-subtitle{margin-top:3px !important;font-size:11px !important;}
+  #page1 .stake-panel{margin-bottom:8px !important;padding:9px 10px !important;}
+  #page1 .section-title{margin-bottom:6px !important;font-size:13px !important;}
+  #page1 .stake-btn{min-height:38px !important;height:38px !important;font-size:16px !important;}
+  #page1 .main-play-card{margin-top:6px !important;gap:6px !important;}
+  #page1 .balance-box{min-height:54px !important;padding:7px 6px !important;}
+  #page1 .balance-label{font-size:9px !important;}
+  #page1 .balance-value{margin-top:3px !important;font-size:17px !important;}
+  #page1 .ready-button{min-height:44px !important;height:44px !important;margin-top:6px !important;font-size:16px !important;}
 }
-@media(max-height:700px){
-  #page1.active #luckySpinCard{
-    bottom:calc(61px + env(safe-area-inset-bottom) + clamp(42px,10vh,70px)) !important;
-  }
-  #page1.active #luckySpinCard .lucky-spin-info{
-    top:138px !important;
-    width:calc(100% - 12px) !important;
-    padding:7px 8px !important;
-    font-size:11px !important;
-  }
-}
-@media(max-width:360px){
-  #page1.active #luckySpinCard .lucky-spin-wheel-wrap{
-    width:124px !important;height:124px !important;
-  }
-  #page1.active #luckySpinCard .lucky-spin-wheel{
-    width:116px !important;height:116px !important;
-  }
-  #page1.active #luckySpinCard .lucky-spin-info{
-    font-size:10px !important;
-    letter-spacing:0 !important;
-  }
+@media(max-height:640px){
+  #page1 .hero{min-height:80px !important;margin:4px 0 6px !important;padding:6px !important;}
+  #page1 .hero::before{margin-bottom:3px !important;padding:3px 7px !important;}
+  #page1 .hero-title{font-size:clamp(30px,9vw,37px) !important;}
+  #page1 .stake-panel{padding:7px 9px !important;margin-bottom:6px !important;}
+  #page1 .stake-btn{min-height:34px !important;height:34px !important;}
+  #page1 .balance-box{min-height:48px !important;padding:5px !important;}
+  #page1 .balance-value{font-size:15px !important;}
+  #page1 .ready-button{min-height:40px !important;height:40px !important;margin-top:5px !important;}
 }
 
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
@@ -5611,6 +5609,9 @@ function showPage(pageId) {
 
     if (page) {
         page.classList.add("active");
+    }
+    if (pageId === "page1") {
+        requestAnimationFrame(updateLuckySpinPosition);
     }
 
     document
@@ -12234,6 +12235,99 @@ function startLuckySpinClock(){
   luckySpinRefreshTimer = setInterval(refreshLuckySpin,15000);
 }
 
+/* Position the spin wheel in the real free space between PLAY BINGO and bottom navigation.
+   Measuring both elements prevents fixed-offset overlap across different phone sizes. */
+function updateLuckySpinPosition(){
+  const page = document.getElementById("page1");
+  const card = document.getElementById("luckySpinCard");
+  const playButton = page?.querySelector(".ready-button");
+  const bottomNav = document.getElementById("bottomNav");
+  if(!page || !card || !playButton || !bottomNav || !page.classList.contains("active")) return;
+
+  const playRect = playButton.getBoundingClientRect();
+  const navRect = bottomNav.getBoundingClientRect();
+  const cardTop = Math.ceil(playRect.bottom + 8);
+  const available = Math.floor(navRect.top - 8 - cardTop);
+
+  if(available < 44){
+    card.style.display = "none";
+    return;
+  }
+
+  card.style.display = "block";
+  card.style.position = "fixed";
+  card.style.left = "50%";
+  card.style.top = cardTop + "px";
+  card.style.bottom = "auto";
+  card.style.transform = "translateX(-50%)";
+  card.style.width = "min(360px, calc(100vw - 16px))";
+  card.style.maxWidth = "360px";
+  card.style.height = available + "px";
+  card.style.margin = "0";
+  card.style.padding = "0";
+  card.style.border = "0";
+  card.style.borderRadius = "0";
+  card.style.background = "transparent";
+  card.style.boxShadow = "none";
+  card.style.overflow = "visible";
+  card.style.zIndex = "45";
+
+  const showInfo = available >= 180;
+  const infoSpace = showInfo ? 58 : 0;
+  const wheelSize = Math.max(40, Math.min(124, available - infoSpace - (showInfo ? 8 : 4)));
+  const wrap = card.querySelector(".lucky-spin-wheel-wrap");
+  const wheel = document.getElementById("luckySpinWheel");
+  const countdown = document.getElementById("luckySpinCountdown");
+  const spinButton = document.getElementById("luckySpinGo");
+  const info = card.querySelector(".lucky-spin-info");
+
+  if(wrap){
+    wrap.style.position = "absolute";
+    wrap.style.left = "50%";
+    wrap.style.top = "0";
+    wrap.style.transform = "translateX(-50%)";
+    wrap.style.width = wheelSize + "px";
+    wrap.style.height = wheelSize + "px";
+    wrap.style.margin = "0";
+  }
+  if(wheel){
+    wheel.style.width = "100%";
+    wheel.style.height = "100%";
+    wheel.style.borderWidth = wheelSize < 70 ? "3px" : "5px";
+  }
+  const icon = wheel?.querySelector("span");
+  if(icon) icon.style.fontSize = Math.max(16, Math.round(wheelSize * .27)) + "px";
+  if(countdown){
+    countdown.style.left = "50%";
+    countdown.style.top = "50%";
+    countdown.style.transform = "translate(-50%,-50%)";
+    countdown.style.width = "88%";
+    countdown.style.minWidth = "0";
+    countdown.style.padding = "5px 2px";
+    countdown.style.fontSize = Math.max(10, Math.min(21, Math.round(wheelSize * .17))) + "px";
+  }
+  if(spinButton){
+    spinButton.style.left = "50%";
+    spinButton.style.top = "50%";
+    spinButton.style.transform = "translate(-50%,-50%)";
+    spinButton.style.width = "78%";
+    spinButton.style.height = Math.max(28, Math.min(44, Math.round(wheelSize * .36))) + "px";
+    spinButton.style.fontSize = Math.max(10, Math.min(16, Math.round(wheelSize * .13))) + "px";
+  }
+  if(info){
+    info.style.display = showInfo ? "block" : "none";
+    info.style.position = "absolute";
+    info.style.left = "50%";
+    info.style.top = (wheelSize + 8) + "px";
+    info.style.transform = "translateX(-50%)";
+    info.style.width = "100%";
+    info.style.maxWidth = "340px";
+    info.style.padding = "6px 8px";
+    info.style.fontSize = available < 210 ? "10px" : "11px";
+    info.style.lineHeight = "1.3";
+  }
+}
+
 document.addEventListener(  
  "DOMContentLoaded",  
  async()=>{  
@@ -12249,6 +12343,12 @@ document.addEventListener(
   await loadProfile(false);
   await refreshLuckySpin();
   startLuckySpinClock();
+  requestAnimationFrame(updateLuckySpinPosition);
+  window.addEventListener("resize", updateLuckySpinPosition);
+  window.addEventListener("orientationchange", updateLuckySpinPosition);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize", updateLuckySpinPosition);
+  }
   
  }  
 );  
