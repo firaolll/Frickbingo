@@ -12185,10 +12185,10 @@ async function submitProfileDeposit() {
 
 async function submitProfileWithdrawal() {
     const method = String(document.getElementById("profileWithdrawMethod")?.value || "Telebirr");
-    const phone = String(document.getElementById("profileWithdrawPhone")?.value || "").trim().replace(/[\\s-]/g, "");
+    const phone = String(document.getElementById("profileWithdrawPhone")?.value || "").trim().replace(/[\s-]/g, "");
     const amount = Number(document.getElementById("profileWithdrawAmount")?.value);
 
-    if (!/^(09|07)\\d{8}$|^\\+251[97]\\d{8}$/.test(phone)) {
+    if (!/^(09|07)\d{8}$|^\+251[97]\d{8}$/.test(phone)) {
         showToast("Enter a valid Telebirr/CBEbirr phone number.");
         return;
     }
@@ -12648,6 +12648,22 @@ document.addEventListener(
 
 
 <style>
+/* Profile page: allow the longer payment forms to scroll above the fixed navigation. */
+#profilePage.page.active{
+    display:block;
+    height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    min-height:0;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    scrollbar-width:none;
+    padding-bottom:18px;
+}
+#profilePage.page.active::-webkit-scrollbar{display:none}
+
 /* Profile deposit and withdrawal forms */
 #profilePage .profile-action-panel::before{display:none !important;content:none !important}
 #profilePage .profile-action-panel{margin-top:14px}
