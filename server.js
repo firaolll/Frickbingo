@@ -9324,7 +9324,17 @@ ${deposit.reference}
 
 The amount was NOT added to your Play Wallet.
 
-If you believe this was rejected by mistake, please contact the administrator.`
+If you believe this was rejected by mistake, please contact our support team:
+
+📩 Support Contacts:
+@Frickb
+@Kid_Evan
+@Mike12mulat
+
+Telegram:
+https://t.me/Frickb
+https://t.me/Kid_Evan
+https://t.me/Mike12mulat`
 
 );  
                 }  
@@ -9519,7 +9529,19 @@ The withdrawal was rejected.
 💰 The amount has been returned to your Main Wallet.
 
 Main Wallet:
-${num(user.balance)} ETB`
+${num(user.balance)} ETB
+
+If you believe this was rejected by mistake, please contact our support team:
+
+📩 Support Contacts:
+@Frickb
+@Kid_Evan
+@Mike12mulat
+
+Telegram:
+https://t.me/Frickb
+https://t.me/Kid_Evan
+https://t.me/Mike12mulat`
 
 );  
                 }  
