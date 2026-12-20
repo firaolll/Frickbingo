@@ -5614,15 +5614,35 @@ async function apiFetch(endpoint, options = {}) {
         );
     }
 
-    const response = await fetch(
-        SERVER_URL + endpoint,
-        {
-            ...options,
-            headers
-        }
-    );
+    let response;
+    try {
+        response = await fetch(
+            SERVER_URL + endpoint,
+            {
+                ...options,
+                headers
+            }
+        );
+    } catch (networkError) {
+        console.error("API NETWORK ERROR:", endpoint, networkError);
+        throw new Error("Cannot connect to the server. Check your connection and try again.");
+    }
 
-    return await response.json();
+    let data;
+    try {
+        data = await response.json();
+    } catch (parseError) {
+        console.error("API RESPONSE ERROR:", endpoint, response.status, parseError);
+        throw new Error("The server returned an invalid response. Please try again.");
+    }
+
+    if (!response.ok || data?.success === false) {
+        const message = data?.error || data?.message || ("Request failed (" + response.status + ").");
+        console.error("API REQUEST FAILED:", endpoint, response.status, data);
+        throw new Error(message);
+    }
+
+    return data;
 }
 
 /* ==================================================  
