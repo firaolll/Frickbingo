@@ -5265,6 +5265,31 @@ html,body{
 
 </div>
 
+<div class="content-panel profile-action-panel">
+    <div class="content-title">💳 Deposit Request</div>
+    <p class="profile-form-hint">Enter the amount you transferred and paste the full payment SMS below. Your deposit will be credited to Play Wallet after admin approval.</p>
+    <label class="profile-form-label" for="profileDepositAmount">Deposit amount (ETB)</label>
+    <input id="profileDepositAmount" type="number" min="10" step="0.01" inputmode="decimal" placeholder="Enter deposit amount">
+    <label class="profile-form-label" for="profileDepositSms">Payment SMS / confirmation</label>
+    <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste the full Telebirr or CBEbirr payment SMS here"></textarea>
+    <button id="profileDepositSubmit" type="button" class="profile-submit-btn" onclick="submitProfileDeposit()">📤 Submit Deposit</button>
+</div>
+
+<div class="content-panel profile-action-panel">
+    <div class="content-title">💸 Withdrawal Request</div>
+    <p class="profile-form-hint">Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.</p>
+    <label class="profile-form-label" for="profileWithdrawMethod">Payment method</label>
+    <select id="profileWithdrawMethod">
+        <option value="Telebirr">Telebirr</option>
+        <option value="CBEbirr">CBEbirr</option>
+    </select>
+    <label class="profile-form-label" for="profileWithdrawPhone">Phone number</label>
+    <input id="profileWithdrawPhone" type="tel" inputmode="tel" maxlength="16" placeholder="09XXXXXXXX or +2519XXXXXXXX">
+    <label class="profile-form-label" for="profileWithdrawAmount">Withdrawal amount (ETB)</label>
+    <input id="profileWithdrawAmount" type="number" min="50" step="0.01" inputmode="decimal" placeholder="Minimum 50 ETB">
+    <button id="profileWithdrawSubmit" type="button" class="profile-submit-btn" onclick="submitProfileWithdrawal()">💸 Submit Withdrawal</button>
+</div>
+
 </section>  <!-- ==================================================  
      BOTTOM NAV  
 ================================================== -->  <nav id="bottomNav" class="bottom-nav">  <button  
@@ -12121,6 +12146,82 @@ async function renderScore() {
    PROFILE  
 ===================================================== */  
   
+async function submitProfileDeposit() {
+    const amount = Number(document.getElementById("profileDepositAmount")?.value);
+    const sms = String(document.getElementById("profileDepositSms")?.value || "").trim();
+
+    if (!Number.isFinite(amount) || amount < 10 || Math.round(amount * 100) !== amount * 100) {
+        showToast("Enter a valid deposit amount (minimum 10 ETB).");
+        return;
+    }
+    if (sms.length < 5) {
+        showToast("Paste the full payment SMS / confirmation.");
+        return;
+    }
+
+    const button = document.getElementById("profileDepositSubmit");
+    if (button) button.disabled = true;
+    showLoading();
+    try {
+        await apiFetch("/api/deposit", {
+            method: "POST",
+            body: JSON.stringify({
+                amount,
+                reference: "[Mini App] " + sms
+            })
+        });
+        document.getElementById("profileDepositAmount").value = "";
+        document.getElementById("profileDepositSms").value = "";
+        showToast("Deposit request sent to the admin. It will be added to Play Wallet after approval.");
+        haptic("success");
+    } catch (error) {
+        showToast(error.message || "Could not submit deposit.");
+        haptic("error");
+    } finally {
+        if (button) button.disabled = false;
+        hideLoading();
+    }
+}
+
+async function submitProfileWithdrawal() {
+    const method = String(document.getElementById("profileWithdrawMethod")?.value || "Telebirr");
+    const phone = String(document.getElementById("profileWithdrawPhone")?.value || "").trim().replace(/[\\s-]/g, "");
+    const amount = Number(document.getElementById("profileWithdrawAmount")?.value);
+
+    if (!/^(09|07)\\d{8}$|^\\+251[97]\\d{8}$/.test(phone)) {
+        showToast("Enter a valid Telebirr/CBEbirr phone number.");
+        return;
+    }
+    if (!Number.isFinite(amount) || amount < 50 || Math.round(amount * 100) !== amount * 100) {
+        showToast("Minimum withdrawal is 50 ETB. Enter a valid amount.");
+        return;
+    }
+
+    const button = document.getElementById("profileWithdrawSubmit");
+    if (button) button.disabled = true;
+    showLoading();
+    try {
+        await apiFetch("/api/withdraw", {
+            method: "POST",
+            body: JSON.stringify({
+                amount,
+                accountDetails: method + " | " + phone
+            })
+        });
+        document.getElementById("profileWithdrawPhone").value = "";
+        document.getElementById("profileWithdrawAmount").value = "";
+        await refreshBalance();
+        showToast("Withdrawal request sent to the admin. Your Main Wallet has been reserved.");
+        haptic("success");
+    } catch (error) {
+        showToast(error.message || "Could not submit withdrawal.");
+        haptic("error");
+    } finally {
+        if (button) button.disabled = false;
+        hideLoading();
+    }
+}
+
 function renderProfile() {
     const user = profileData || {};
     const playerName = user.name || user.firstName || user.first_name || "Player";
@@ -12543,4 +12644,29 @@ document.addEventListener(
 .wallet-transaction-status.approved,.wallet-transaction-status.completed,.wallet-transaction-status.paid{color:#43e6a2;background:rgba(67,230,162,.12)}
 .wallet-transaction-status.rejected{color:#ff8585;background:rgba(255,100,100,.12)}
 .wallet-transaction-reference{width:100%;overflow-wrap:anywhere}
+</style>
+
+
+<style>
+/* Profile deposit and withdrawal forms */
+#profilePage .profile-action-panel::before{display:none !important;content:none !important}
+#profilePage .profile-action-panel{margin-top:14px}
+#profilePage .profile-form-hint{font-size:12px;line-height:1.55;color:#c8badb;margin:0 0 14px}
+#profilePage .profile-form-label{display:block;margin:12px 0 6px;color:#e6d9f7;font-size:12px;font-weight:800}
+#profilePage .profile-action-panel input,
+#profilePage .profile-action-panel textarea,
+#profilePage .profile-action-panel select{
+    display:block;width:100%;box-sizing:border-box;min-height:44px;padding:11px 12px;
+    border-radius:11px;border:1px solid rgba(195,154,255,.55);
+    background:rgba(8,5,20,.72);color:#fff;font:inherit;font-size:14px;
+    outline:none;
+}
+#profilePage .profile-action-panel textarea{min-height:105px;resize:vertical;line-height:1.45}
+#profilePage .profile-action-panel input::placeholder,
+#profilePage .profile-action-panel textarea::placeholder{color:#9f91b4}
+#profilePage .profile-action-panel input:focus,
+#profilePage .profile-action-panel textarea:focus,
+#profilePage .profile-action-panel select:focus{border-color:#c39aff;box-shadow:0 0 0 2px rgba(195,154,255,.15)}
+#profilePage .profile-submit-btn{width:100%;min-height:48px;margin-top:16px;border-radius:12px;font-weight:900}
+#profilePage .profile-submit-btn:disabled{opacity:.55;cursor:wait}
 </style>
