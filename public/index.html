@@ -4335,7 +4335,7 @@ html,body{
 /* Minimal circular Lucky Spin: countdown and independent PLAY action share the wheel centre. */
 #page1.active #luckySpinCard{
   position:fixed!important;left:50%;transform:translateX(-50%);
-  bottom:calc(61px + env(safe-area-inset-bottom) + 12px);
+  bottom:calc(61px + env(safe-area-inset-bottom) + 105px);
   width:min(360px,calc(100vw - 12px));height:136px;max-width:none;
   margin:0;padding:0 4px;border:0;border-radius:18px;
   display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:5px;
@@ -4486,7 +4486,7 @@ html,body{
 
 
 <div id="luckySpinCard" class="lucky-spin-card lucky-spin-expanded" aria-label="Lucky Spin"
-      style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(61px + env(safe-area-inset-bottom) + 12px);width:min(360px,calc(100vw - 12px));height:136px;margin:0;padding:0 4px;border:0;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45">
+      style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(61px + env(safe-area-inset-bottom) + 105px);width:min(360px,calc(100vw - 12px));height:136px;margin:0;padding:0 4px;border:0;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45">
   <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()" style="display:none">JOIN</button>
   <div class="lucky-spin-wheel-wrap" style="position:relative;flex:0 0 132px;width:132px;height:132px;margin:0;display:grid;place-items:center">
     <div class="lucky-spin-wheel" id="luckySpinWheel"
