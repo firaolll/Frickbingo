@@ -4392,6 +4392,144 @@ html,body{
  #page1.active #luckySpinCard #luckySpinGo{width:100px;height:42px;font-size:15px}
 }
 
+
+/* =========================================================
+   PAGE-SPECIFIC BORDER + NEON GLOW FINISH
+   Visual-only overrides: preserve layout, sizing and behavior.
+========================================================= */
+#page1{--page-accent:#ff4fa8;--page-glow:rgba(255,45,145,.42);}
+#page2{--page-accent:#43baff;--page-glow:rgba(40,160,255,.42);}
+#page3{--page-accent:#19e5d1;--page-glow:rgba(0,225,210,.40);}
+#historyPage{--page-accent:#b77aff;--page-glow:rgba(160,90,255,.42);}
+#scorePage{--page-accent:#ffd15c;--page-glow:rgba(255,190,45,.42);}
+#walletPage{--page-accent:#45e69a;--page-glow:rgba(45,220,135,.40);}
+#profilePage{--page-accent:#c39aff;--page-glow:rgba(165,115,255,.42);}
+
+/* Home */
+#page1 .stake-panel,
+#page1 .balance-box{
+    border:1.5px solid rgba(255,79,168,.78);
+    box-shadow:0 0 0 1px rgba(255,79,168,.14) inset,
+               0 0 13px rgba(255,45,145,.28),
+               0 0 24px rgba(255,45,145,.12);
+}
+#page1 .stake-btn{
+    border:1.5px solid rgba(255,79,168,.72);
+    box-shadow:0 0 9px rgba(255,45,145,.18);
+}
+#page1 .stake-btn.active,
+#page1 .ready-button{
+    border:1.5px solid #ffb0d7;
+    box-shadow:0 0 10px rgba(255,45,145,.62),
+               0 0 22px rgba(255,45,145,.30),
+               inset 0 0 8px rgba(255,255,255,.10);
+}
+#page1 .logo,
+#page1 .hero-title{ text-shadow:0 0 7px #ff4fa8,0 0 16px rgba(255,45,145,.72),0 0 28px rgba(255,45,145,.36); }
+
+/* Card selection */
+#page2 .info-box,
+#page2 .selector-panel,
+#page2 #cardsPreview .bingo-card,
+#page2 .shared-player-card{
+    border:1.5px solid rgba(67,186,255,.78);
+    box-shadow:0 0 0 1px rgba(67,186,255,.13) inset,
+               0 0 12px rgba(40,160,255,.28),
+               0 0 22px rgba(40,160,255,.12);
+}
+#page2 .page2-header-timer,
+#page2 .watch-message{
+    border:1.5px solid rgba(67,186,255,.80);
+    box-shadow:0 0 11px rgba(40,160,255,.26);
+}
+#page2 .card-number:not(.selected):not(.other-player-selected){
+    border:1px solid rgba(96,190,255,.72);
+    box-shadow:0 0 5px rgba(40,160,255,.18);
+}
+#page2 .card-number.selected,
+#page2 .card-number.other-player-selected{
+    border:1.5px solid #a8e6ff;
+    box-shadow:0 0 8px rgba(40,160,255,.55),0 0 15px rgba(40,160,255,.22);
+}
+
+/* Live Bingo */
+#page3 .game-stat,
+#page3 .game-board-panel,
+#page3 .current-ball-card,
+#page3 .called-count-card,
+#page3 .controls-card,
+#page3 .your-card-section,
+#page3 .playing-cards .bingo-card{
+    border:1.5px solid rgba(25,229,209,.76);
+    box-shadow:0 0 0 1px rgba(25,229,209,.12) inset,
+               0 0 13px rgba(0,225,210,.25),
+               0 0 24px rgba(0,225,210,.10);
+}
+#page3 .big-board .board-number:not(.called):not(.latest){
+    border:1px solid rgba(55,220,220,.58);
+    box-shadow:0 0 5px rgba(0,225,210,.15);
+}
+#page3 .bingo-cell:not(.marked):not(.free){
+    border:1.5px solid rgba(35,220,205,.72);
+    box-shadow:0 0 6px rgba(0,225,210,.18);
+}
+#page3 .live-title{ text-shadow:0 0 8px rgba(0,225,210,.70),0 0 16px rgba(0,225,210,.30); }
+#page3 .live-dot{ box-shadow:0 0 8px #19e5d1,0 0 16px rgba(0,225,210,.70); }
+
+/* History */
+#historyPage .content-panel,
+#historyPage .history-item,
+#historyPage .empty-state{
+    border:1.5px solid rgba(183,122,255,.78);
+    box-shadow:0 0 0 1px rgba(183,122,255,.12) inset,
+               0 0 13px rgba(160,90,255,.28),
+               0 0 22px rgba(160,90,255,.12);
+}
+#historyPage .logo,
+#historyPage .content-title{ text-shadow:0 0 8px rgba(183,122,255,.85),0 0 17px rgba(160,90,255,.35); }
+
+/* Score + weekly rewards */
+#scorePage .content-panel,
+#scorePage .score-item,
+#scorePage .weekly-reward-panel{
+    border:1.5px solid rgba(255,209,92,.82);
+    box-shadow:0 0 0 1px rgba(255,209,92,.13) inset,
+               0 0 13px rgba(255,190,45,.27),
+               0 0 22px rgba(255,190,45,.11);
+}
+#scorePage .logo,
+#scorePage .content-title{ text-shadow:0 0 8px rgba(255,209,92,.85),0 0 17px rgba(255,190,45,.35); }
+
+/* Wallet */
+#walletPage .content-panel,
+#walletPage .wallet-row,
+#walletPage .daily-bonus-panel{
+    border:1.5px solid rgba(69,230,154,.80);
+    box-shadow:0 0 0 1px rgba(69,230,154,.12) inset,
+               0 0 13px rgba(45,220,135,.26),
+               0 0 22px rgba(45,220,135,.11);
+}
+#walletPage .logo,
+#walletPage .content-title{ text-shadow:0 0 8px rgba(69,230,154,.85),0 0 17px rgba(45,220,135,.34); }
+
+/* Profile */
+#profilePage .content-panel,
+#profilePage .profile-row{
+    border:1.5px solid rgba(195,154,255,.80);
+    box-shadow:0 0 0 1px rgba(195,154,255,.12) inset,
+               0 0 13px rgba(165,115,255,.27),
+               0 0 22px rgba(165,115,255,.11);
+}
+#profilePage .logo,
+#profilePage .content-title{ text-shadow:0 0 8px rgba(195,154,255,.85),0 0 17px rgba(165,115,255,.34); }
+
+/* Match the selected bottom-navigation item to its destination page. */
+#bottomNav .nav-btn[data-page="page1"].active{color:#ff78b9;box-shadow:0 -2px 0 #ff4fa8,0 0 14px rgba(255,45,145,.22);}
+#bottomNav .nav-btn[data-page="historyPage"].active{color:#c99aff;box-shadow:0 -2px 0 #b77aff,0 0 14px rgba(160,90,255,.22);}
+#bottomNav .nav-btn[data-page="scorePage"].active{color:#ffe08a;box-shadow:0 -2px 0 #ffd15c,0 0 14px rgba(255,190,45,.22);}
+#bottomNav .nav-btn[data-page="walletPage"].active{color:#70f0b0;box-shadow:0 -2px 0 #45e69a,0 0 14px rgba(45,220,135,.22);}
+#bottomNav .nav-btn[data-page="profilePage"].active{color:#d3b5ff;box-shadow:0 -2px 0 #c39aff,0 0 14px rgba(165,115,255,.22);}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
