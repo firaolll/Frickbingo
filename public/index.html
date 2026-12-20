@@ -4342,7 +4342,8 @@ html,body{
   text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45;
 }
 #page1.active #luckySpinCard .lucky-spin-wheel-wrap{
-  position:relative;flex:0 0 132px;width:132px;height:132px;margin:0;display:grid;place-items:center;
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  flex:0 0 132px;width:132px;height:132px;margin:0;display:grid;place-items:center;
 }
 #page1.active #luckySpinCard .lucky-spin-wheel{
   width:124px;height:124px;border:5px solid #ffe18a;
@@ -4499,7 +4500,6 @@ html,body{
     <button class="lucky-spin-join" id="luckySpinGo" onclick="spinLuckySpin()"
             style="display:none;position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:68%;min-width:0;height:46px;margin:0;padding:0 8px;border:2px solid #ffe18a;border-radius:24px;background:linear-gradient(110deg,#ffcf33,#ff7b38);color:#241033;font-size:17px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 20px rgba(255,175,40,.65)">PLAY</button>
   </div>
-  <div class="lucky-spin-promo">የዛሬዉ ቦነስ<br>እንዳያመልጦ!</div>
   <div class="lucky-spin-title" style="display:none">LUCKY SPIN</div>
   <div class="lucky-spin-sub" style="display:none">Spin for a chance to win <b>5–20 ETB</b>!</div>
   <div class="lucky-spin-status" id="luckySpinStatus" style="display:none">Your free spin opens when the countdown ends.</div>
