@@ -4565,6 +4565,37 @@ html,body{
 #profilePage .profile-row span{font-size:11px;color:#c5b5dc;font-weight:700;flex:0 0 auto;}
 #profilePage .profile-row strong{font-size:13px;color:#fff;font-weight:900;text-align:right;overflow-wrap:anywhere;min-width:0;}
 
+
+/* Keep the Lucky Spin clear of the Play Bingo button on short and small phones.
+   The wheel shifts closer to the bottom navigation as viewport height decreases. */
+#page1.active #luckySpinCard{
+  bottom:calc(61px + env(safe-area-inset-bottom) + clamp(48px,14vh,105px)) !important;
+  max-width:calc(100vw - 16px) !important;
+}
+@media(max-height:700px){
+  #page1.active #luckySpinCard{
+    bottom:calc(61px + env(safe-area-inset-bottom) + clamp(42px,10vh,70px)) !important;
+  }
+  #page1.active #luckySpinCard .lucky-spin-info{
+    top:138px !important;
+    width:calc(100% - 12px) !important;
+    padding:7px 8px !important;
+    font-size:11px !important;
+  }
+}
+@media(max-width:360px){
+  #page1.active #luckySpinCard .lucky-spin-wheel-wrap{
+    width:124px !important;height:124px !important;
+  }
+  #page1.active #luckySpinCard .lucky-spin-wheel{
+    width:116px !important;height:116px !important;
+  }
+  #page1.active #luckySpinCard .lucky-spin-info{
+    font-size:10px !important;
+    letter-spacing:0 !important;
+  }
+}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
