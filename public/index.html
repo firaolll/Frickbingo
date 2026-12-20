@@ -11322,6 +11322,16 @@ function showLoserScreen(winnerCards){
 
         winnerCardWrap.innerHTML = "";
 
+        // A previous winner screen may have hidden this container.
+        // Restore it before adding the shared winners and winning card.
+        winnerCardWrap.style.display = "flex";
+        winnerCardWrap.style.visibility = "visible";
+
+    }
+
+    if (winnerNumber) {
+        winnerNumber.style.display = "inline";
+        winnerNumber.style.visibility = "visible";
     }
 
     // ------------------------------------------
@@ -11350,8 +11360,8 @@ if (winnerNumber) {
 }
 
 setWinnerPrize(
-    isSpectator ? "Winning results" : "You Lose",
-    false
+    "🏆 Winning results are shown below",
+    true
 );
 
 
