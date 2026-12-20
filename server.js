@@ -7058,8 +7058,9 @@ try {
         const telegramUser = req.telegramUser || {};
         const adminName = req.user.first_name || telegramUser.first_name || "Player";
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
+        let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
-            await notifyAdmins(`💰 NEW DEPOSIT REQUEST (MINI APP)
+            adminDelivery = await notifyAdmins(`💰 NEW DEPOSIT REQUEST (MINI APP)
 
 🆔 Request ID: ${depositId}
 👤 Name: ${adminName}
@@ -7097,8 +7098,10 @@ ${reference}
             status:  
                 "PENDING",  
 
-            message:  
-                "Deposit submitted. Waiting for admin approval."  
+            adminNotified: adminDelivery.success,
+            message: adminDelivery.success
+                ? "Deposit submitted and admin notified."
+                : "Deposit saved, but Telegram admin notification failed. Please contact support."  
 
         });  
 
@@ -7478,8 +7481,9 @@ try {
         const telegramUser = req.telegramUser || {};
         const adminName = req.user.first_name || telegramUser.first_name || "Player";
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
+        let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
-            await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST (MINI APP)
+            adminDelivery = await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST (MINI APP)
 
 🆔 Request ID: ${withdrawalId}
 👤 Name: ${adminName}
@@ -7527,8 +7531,10 @@ try {
                     updatedUser.play_balance  
                 ),  
 
-            message:  
-                "Withdrawal submitted. Waiting for admin approval."  
+            adminNotified: adminDelivery.success,
+            message: adminDelivery.success
+                ? "Withdrawal submitted and admin notified."
+                : "Withdrawal saved, but Telegram admin notification failed. Please contact support."  
 
         });  
 
