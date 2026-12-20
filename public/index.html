@@ -4530,6 +4530,41 @@ html,body{
 #bottomNav .nav-btn[data-page="walletPage"].active{color:#70f0b0;box-shadow:0 -2px 0 #45e69a,0 0 14px rgba(45,220,135,.22);}
 #bottomNav .nav-btn[data-page="profilePage"].active{color:#d3b5ff;box-shadow:0 -2px 0 #c39aff,0 0 14px rgba(165,115,255,.22);}
 
+
+/* PROFILE + HISTORY DATA PRESENTATION */
+#historyPage .content-panel,
+#profilePage .content-panel{padding:14px;border-radius:20px;}
+#historyPage .content-title,
+#profilePage .content-title{font-size:16px;font-weight:900;letter-spacing:.35px;margin-bottom:14px;}
+#historyPage .history-list{display:flex;flex-direction:column;gap:11px;}
+#historyPage .history-item{
+ display:flex;flex-direction:column;gap:11px;padding:13px;border-radius:16px;
+ background:linear-gradient(145deg,rgba(43,22,72,.98),rgba(20,12,39,.98));
+ border:1.5px solid rgba(183,122,255,.82);
+ box-shadow:0 0 12px rgba(160,90,255,.20),inset 0 0 12px rgba(183,122,255,.05);
+}
+#historyPage .history-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#historyPage .history-game-title{font-size:14px;font-weight:900;color:#fff;}
+#historyPage .history-result{font-size:10px;font-weight:1000;letter-spacing:.45px;padding:6px 9px;border-radius:20px;white-space:nowrap;}
+#historyPage .history-result.is-win{color:#7fffc0;background:rgba(40,220,135,.14);border:1px solid rgba(69,230,154,.75);}
+#historyPage .history-result.is-other{color:#e0caff;background:rgba(183,122,255,.13);border:1px solid rgba(183,122,255,.55);}
+#historyPage .history-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+#historyPage .history-metric{display:flex;flex-direction:column;gap:5px;padding:9px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);}
+#historyPage .history-metric small{font-size:10px;color:#bdb1d4;}
+#historyPage .history-metric strong{font-size:13px;color:#fff;font-weight:900;}
+#historyPage .history-prize{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;border-radius:11px;font-size:11px;font-weight:800;}
+#historyPage .prize-win{background:rgba(40,220,135,.11);border:1px solid rgba(69,230,154,.38);color:#8dffc6;}
+#historyPage .prize-other{background:rgba(183,122,255,.09);border:1px solid rgba(183,122,255,.25);color:#d9c4f5;}
+#historyPage .history-prize strong{font-size:14px;color:#fff;}
+#historyPage .history-state{min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:18px;color:#fff;}
+#historyPage .history-state-icon{font-size:30px;filter:drop-shadow(0 0 9px rgba(183,122,255,.65));}
+#historyPage .history-state small{font-size:11px;color:#bdb1d4;line-height:1.5;}
+#profilePage .content-panel{background:linear-gradient(145deg,rgba(42,24,70,.98),rgba(18,11,36,.98));}
+#profilePage .content-panel::before{content:"👤";display:grid;place-items:center;width:68px;height:68px;margin:2px auto 12px;border-radius:50%;font-size:31px;background:radial-gradient(circle,rgba(195,154,255,.28),rgba(110,65,180,.12));border:2px solid rgba(195,154,255,.88);box-shadow:0 0 15px rgba(165,115,255,.42),inset 0 0 12px rgba(195,154,255,.15);}
+#profilePage .profile-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px;padding:13px 12px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(195,154,255,.48);box-shadow:0 0 9px rgba(165,115,255,.12);}
+#profilePage .profile-row span{font-size:11px;color:#c5b5dc;font-weight:700;flex:0 0 auto;}
+#profilePage .profile-row strong{font-size:13px;color:#fff;font-weight:900;text-align:right;overflow-wrap:anywhere;min-width:0;}
+
 </style>  </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -11840,172 +11875,58 @@ function calculateDerash(){
    HISTORY  
 ===================================================== */  
   
-async function renderHistory(){  
-  
- const list =  
-  document.getElementById(  
-   "historyList"  
-  );  
-  
-  
- if(!list){  
-  
-  return;  
-  
- }  
-  
-  
- list.innerHTML =  
-  '<div class="empty">Loading...</div>';  
-  
-  
- try{  
-  
-  const data =  
-   await  apiFetch( 
-    "/api/history"  
-   );  
-  
-  
- const games =
-   Array.isArray(data.history)
-    ? data.history
-    : []; 
-  
-  
-  if(!games.length){  
-  
-   list.innerHTML =  
-    '<div class="empty">No games yet.</div>';  
-  
-   return;  
-  
-  }  
-  
-  
-  list.innerHTML = "";  
-  
-  
-  games.forEach(  
-   game=>{  
-  
-    const item =  
-     document.createElement(  
-      "div"  
-     );  
-  
-  
-    item.className =  
-     "history-item";  
-  
-  
-    const result =  
-     String(  
-      game.result ||  
-      "UNKNOWN"  
-     );  
-  
-  
-    const cards =  
-     Number(  
-      game.cards || 0  
-     );  
-  
-  
-    const stake =  
-     Number(  
-      game.stake || 0  
-     );  
-  
-  
-    const prize =  
-     Number(  
-      game.prize || 0  
-     );  
-  
-  
-    const strong =  
-     document.createElement(  
-      "strong"  
-     );  
-  
-  
-    strong.textContent =  
-     result;  
-  
-  
-    item.appendChild(  
-     strong  
-    );  
-  
-  
-    item.appendChild(  
-     document.createElement("br")  
-    );  
-  
-  
-    item.appendChild(  
-     document.createTextNode(  
-      `Cards: ${cards}`  
-     )  
-    );  
-  
-  
-    item.appendChild(  
-     document.createElement("br")  
-    );  
-  
-  
-    item.appendChild(  
-     document.createTextNode(  
-      `Stake: ${stake.toFixed(2)} ETB`  
-     )  
-    );  
-  
-  
-    item.appendChild(  
-     document.createElement("br")  
-    );  
-  
-  
-    item.appendChild(  
-     document.createTextNode(  
-      `Prize: ${prize.toFixed(2)} ETB`  
-     )  
-    );  
-  
-  
-    list.appendChild(  
-     item  
-    );  
-  
-   }  
-  );  
-  
-  
- }catch(error){  
-  
-  console.error(  
-   "History error:",  
-   error  
-  );  
-  
-  
-  list.innerHTML =  
-   `<div class="empty"></div>`;  
-  
-  
-  list  
-   .querySelector(".empty")  
-   .textContent =  
-    error.message ||  
-    "Could not load history.";  
-  
- }  
-  
-}  
-  
-  
+async function renderHistory(){
+ const list=document.getElementById("historyList");
+ if(!list) return;
+ list.className="history-list";
+ list.innerHTML='<div class="history-state"><span class="history-state-icon">🎮</span><strong>Loading your games</strong><small>Please wait...</small></div>';
+ try{
+  const data=await apiFetch("/api/history");
+  const games=Array.isArray(data.history)?data.history:[];
+  if(!games.length){
+   list.innerHTML='<div class="history-state"><span class="history-state-icon">🎯</span><strong>No games recorded yet</strong><small>Your completed Bingo games will appear here.</small></div>';
+   return;
+  }
+  list.replaceChildren();
+  games.forEach((game,index)=>{
+   const result=String(game.result||"UNKNOWN").toUpperCase();
+   const won=/WIN|WON/.test(result);
+   const cards=Number(game.cards||0);
+   const stake=Number(game.stake||0);
+   const prize=Number(game.prize||0);
+   const item=document.createElement("article");
+   item.className="history-item "+(won?"history-win":"history-other");
+   const top=document.createElement("div"); top.className="history-item-top";
+   const title=document.createElement("div"); title.className="history-game-title";
+   title.textContent="Bingo Game";
+   const tag=document.createElement("span"); tag.className="history-result "+(won?"is-win":"is-other");
+   tag.textContent=won?"🏆 "+result:"● "+result;
+   top.append(title,tag);
+   const metrics=document.createElement("div"); metrics.className="history-metrics";
+   [[ "🎟️","Cards",String(cards) ],[ "🎯","Stake",stake.toFixed(2)+" ETB" ]].forEach(([icon,label,value])=>{
+    const cell=document.createElement("div"); cell.className="history-metric";
+    const cap=document.createElement("small"); cap.textContent=icon+" "+label;
+    const val=document.createElement("strong"); val.textContent=value;
+    cell.append(cap,val); metrics.appendChild(cell);
+   });
+   const prizeBox=document.createElement("div"); prizeBox.className="history-prize "+(won?"prize-win":"prize-other");
+   const prizeLabel=document.createElement("span"); prizeLabel.textContent=won?"🏅 Prize received":"💰 Prize";
+   const prizeValue=document.createElement("strong"); prizeValue.textContent=prize.toFixed(2)+" ETB";
+   prizeBox.append(prizeLabel,prizeValue);
+   item.append(top,metrics,prizeBox);
+   list.appendChild(item);
+  });
+ }catch(error){
+  console.error("History error:",error);
+  list.innerHTML="";
+  const state=document.createElement("div"); state.className="history-state";
+  const icon=document.createElement("span"); icon.className="history-state-icon"; icon.textContent="⚠️";
+  const title=document.createElement("strong"); title.textContent="Could not load game history";
+  const detail=document.createElement("small"); detail.textContent=error.message||"Please try again.";
+  state.append(icon,title,detail); list.appendChild(state);
+ }
+}
+
 /* =====================================================  
    SCORE  
 ===================================================== */  
