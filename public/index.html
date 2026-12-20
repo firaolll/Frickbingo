@@ -5267,11 +5267,16 @@ html,body{
 
 <div class="content-panel profile-action-panel">
     <div class="content-title">💳 Deposit Request</div>
-    <p class="profile-form-hint">Enter the amount you transferred and paste the full payment SMS below. Your deposit will be credited to Play Wallet after admin approval.</p>
+    <p class="profile-form-hint">Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.</p>
+    <label class="profile-form-label" for="profileDepositMethod">Payment method</label>
+    <select id="profileDepositMethod">
+        <option value="Telebirr">Telebirr</option>
+        <option value="CBEbirr">CBEbirr</option>
+    </select>
     <label class="profile-form-label" for="profileDepositAmount">Deposit amount (ETB)</label>
     <input id="profileDepositAmount" type="number" min="10" step="0.01" inputmode="decimal" placeholder="Enter deposit amount">
     <label class="profile-form-label" for="profileDepositSms">Payment SMS / confirmation</label>
-    <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste the full Telebirr or CBEbirr payment SMS here"></textarea>
+    <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste the full payment SMS / confirmation here"></textarea>
     <button id="profileDepositSubmit" type="button" class="profile-submit-btn" onclick="submitProfileDeposit()">📤 Submit Deposit</button>
 </div>
 
@@ -12167,6 +12172,7 @@ async function renderScore() {
 ===================================================== */  
   
 async function submitProfileDeposit() {
+    const method = String(document.getElementById("profileDepositMethod")?.value || "Telebirr");
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
     const sms = String(document.getElementById("profileDepositSms")?.value || "").trim();
 
@@ -12187,7 +12193,7 @@ async function submitProfileDeposit() {
             method: "POST",
             body: JSON.stringify({
                 amount,
-                reference: "[Mini App] " + sms
+                reference: "[Mini App] [" + method + "] " + sms
             })
         });
         document.getElementById("profileDepositAmount").value = "";
