@@ -9367,9 +9367,8 @@ If you believe this was rejected by mistake, please contact the administrator.`
             // --------------------------------------------  
 
             if (  
-                data.startsWith(  
-                    "approve_withdraw:"  
-                )  
+                data.startsWith("approve_withdraw:") ||  
+                data.startsWith("approve_withdrawal:")  
             ) {  
 
                 const id =  
@@ -9466,9 +9465,8 @@ ${num(user.play_balance)} ETB`
             // --------------------------------------------  
 
             if (  
-                data.startsWith(  
-                    "reject_withdraw:"  
-                )  
+                data.startsWith("reject_withdraw:") ||  
+                data.startsWith("reject_withdrawal:")  
             ) {  
 
                 const id =  
