@@ -7161,7 +7161,10 @@ const deposits =
 );
 
 async function notifyAdmins(message, options = {}) {
-    await Promise.all(ADMIN_IDS.map(adminId => sendBotMessage(adminId, message, options)));
+    const results = await Promise.all(ADMIN_IDS.map(adminId => sendBotMessage(adminId, message, options)));
+    const delivered = results.filter(Boolean).length;
+    console.log("ADMIN NOTIFICATION DELIVERY:", delivered + "/" + ADMIN_IDS.length);
+    return { delivered, total: ADMIN_IDS.length, success: delivered > 0 };
 }
 
 // ======================================================
@@ -7796,27 +7799,18 @@ chatId,
 text,
 options = {}
 ) {
+    if (!bot) {
+        console.error("BOT MESSAGE ERROR: Telegram bot is not initialized.");
+        return false;
+    }
 
-if (!bot) {  
-    return;  
-}  
-
-try {  
-
-    await bot.sendMessage(  
-        chatId,  
-        text,  
-        options  
-    );  
-
-} catch (error) {  
-
-    console.error(  
-        "BOT MESSAGE ERROR:",  
-        error.message  
-    );  
-}
-
+    try {
+        await bot.sendMessage(chatId, text, options);
+        return true;
+    } catch (error) {
+        console.error("BOT MESSAGE ERROR for", chatId, ":", error.message);
+        return false;
+    }
 }
 
 let cachedTelegramBotUsername = "";
