@@ -1144,56 +1144,11 @@ function processExpiredWinnerClaimWindows() {
                 continue;
             }
 
-            let calledBalls = [];
-            try {
-                calledBalls = JSON.parse(match.called_balls || "[]");
-            } catch (error) {
-                calledBalls = [];
-            }
-            if (!Array.isArray(calledBalls)) calledBalls = [];
-
-            const unclaimedGames = db.prepare(`
-                SELECT id, card_numbers
-                FROM games
-                WHERE match_id = ?
-                  AND status = 'PLAYING'
-            `).all(matchId);
-
-            // Mark only the disconnected/unclaimed winning game(s) as missed.
-            for (const game of unclaimedGames) {
-                let cardNumbers = [];
-                try {
-                    cardNumbers = JSON.parse(game.card_numbers || "[]");
-                } catch (error) {
-                    cardNumbers = [];
-                }
-                if (!Array.isArray(cardNumbers)) cardNumbers = [];
-
-                const hasWinningCard = cardNumbers.some(cardNumber => {
-                    const number = Number(cardNumber);
-                    if (!Number.isInteger(number) || number < 1 || number > 200) return false;
-                    return isServerWinningCard(
-                        generateServerBingoNumbers(number),
-                        calledBalls
-                    );
-                });
-
-                if (hasWinningCard) {
-                    db.prepare(`
-                        UPDATE games
-                        SET status = 'MISSED',
-                            result = 'NO_CLAIM',
-                            finished_at = CURRENT_TIMESTAMP
-                        WHERE id = ?
-                          AND status = 'PLAYING'
-                    `).run(game.id);
-
-                    console.log("⏭️ UNCLAIMED WINNER SKIPPED:", {
-                        matchId,
-                        gameId: game.id
-                    });
-                }
-            }
+            // Do not disqualify players who are offline when this short
+            // claim window expires. Keep every unclaimed game PLAYING so
+            // the owner can reconnect and submit a claim against the full
+            // called-ball history. The server validates the card again
+            // in /api/game/finish, and payout remains locked after paid=1.
 
             // Continue calling balls for the remaining active players.
             db.prepare(`
@@ -6251,14 +6206,8 @@ app.post("/api/game/finish", auth, (req, res) => {
 
         }
 
-        // A winner who missed the claim window cannot claim after
-        // the match has resumed and the next balls have started.
-        if (result === "WIN" && game.status === "MISSED") {
-            return res.status(409).json({
-                success: false,
-                error: "The Bingo claim window expired. The match has continued."
-            });
-        }
+        // A returning player may still claim while the match is unpaid.
+        // The server revalidates the card against all called balls below.
 
 
         // ========================================================
