@@ -6986,7 +6986,7 @@ winningPattern:
 app.post(
 "/api/deposit",
 auth,
-(req, res) => {
+async (req, res) => {
 
 try {  
 
@@ -7052,6 +7052,37 @@ try {
             Number(  
                 result.lastInsertRowid  
             );  
+
+        
+
+        const telegramUser = req.telegramUser || {};
+        const adminName = req.user.first_name || telegramUser.first_name || "Player";
+        const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
+        try {
+            await notifyAdmins(`💰 NEW DEPOSIT REQUEST (MINI APP)
+
+🆔 Request ID: ${depositId}
+👤 Name: ${adminName}
+📛 Username: ${adminUsername}
+🆔 Telegram ID: ${telegramUser.id || req.user.telegram_id}
+
+💵 Amount: ${amount} ETB
+🧾 Payment SMS / reference:
+${reference}
+
+📌 Status: PENDING`,
+                {
+                    reply_markup: {
+                        inline_keyboard: [[
+                            { text: "✅ Approve", callback_data: `approve_deposit:${depositId}` },
+                            { text: "❌ Reject", callback_data: `reject_deposit:${depositId}` }
+                        ]]
+                    }
+                }
+            );
+        } catch (notifyError) {
+            console.error("MINI APP DEPOSIT ADMIN NOTIFICATION ERROR:", notifyError);
+        }
 
         res.json({  
 
@@ -7287,7 +7318,7 @@ return deposit;
 app.post(
 "/api/withdraw",
 auth,
-(req, res) => {
+async (req, res) => {
 
 try {  
 
@@ -7438,6 +7469,37 @@ try {
             `).get(  
                 req.user.id  
             );  
+
+        
+
+        const telegramUser = req.telegramUser || {};
+        const adminName = req.user.first_name || telegramUser.first_name || "Player";
+        const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
+        try {
+            await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST (MINI APP)
+
+🆔 Request ID: ${withdrawalId}
+👤 Name: ${adminName}
+📛 Username: ${adminUsername}
+🆔 Telegram ID: ${telegramUser.id || req.user.telegram_id}
+
+🏦 Payment account: ${accountDetails}
+💵 Amount: ${amount} ETB
+📌 Status: PENDING
+
+⚠️ Amount already deducted from Main Wallet.`,
+                {
+                    reply_markup: {
+                        inline_keyboard: [[
+                            { text: "✅ Approve", callback_data: `approve_withdrawal:${withdrawalId}` },
+                            { text: "❌ Reject", callback_data: `reject_withdrawal:${withdrawalId}` }
+                        ]]
+                    }
+                }
+            );
+        } catch (notifyError) {
+            console.error("MINI APP WITHDRAWAL ADMIN NOTIFICATION ERROR:", notifyError);
+        }
 
         res.json({  
 
