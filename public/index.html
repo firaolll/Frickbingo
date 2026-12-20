@@ -12487,6 +12487,26 @@ document.addEventListener(
 
 
 <style>
+/* History and Score pages: scroll page content independently while bottom navigation stays fixed. */
+#historyPage.page.active,
+#scorePage.page.active{
+    display:block;
+    height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 62px - env(safe-area-inset-bottom));
+    min-height:0;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    scrollbar-width:none;
+    padding-bottom:18px;
+}
+#historyPage.page.active::-webkit-scrollbar,
+#scorePage.page.active::-webkit-scrollbar{
+    display:none;
+}
+
 /* Wallet page: scroll its content only; keep the app frame and bottom navigation fixed. */
 #walletPage.page.active{
     display:block;
