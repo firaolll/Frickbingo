@@ -4986,6 +4986,135 @@ html,body{
 }
 
 </style>
+<style>
+
+/* FRICK BINGO PAGE 1 — PREMIUM CINEMATIC NEON HOME */
+/* Visual-only refresh: preserve all existing Page 1 sizing and layout. */
+#page1.page.active{
+    background-image:
+      radial-gradient(ellipse at 50% 0%,rgba(151,61,255,.22),transparent 42%),
+      radial-gradient(ellipse at 92% 34%,rgba(255,0,122,.13),transparent 34%),
+      radial-gradient(ellipse at 4% 68%,rgba(0,205,255,.11),transparent 35%),
+      linear-gradient(180deg,#100b24 0%,#090713 62%,#080611 100%);
+}
+#page1 .app-header{
+    border-color:rgba(255,190,90,.46);
+    background:linear-gradient(110deg,rgba(39,17,65,.94),rgba(17,12,37,.9));
+    box-shadow:0 0 18px rgba(161,76,255,.12),inset 0 1px 0 rgba(255,255,255,.08);
+}
+#page1 .logo{
+    color:#fff;
+    text-shadow:0 0 9px rgba(255,255,255,.5),0 0 22px rgba(181,91,255,.65);
+}
+#page1 .header-btn{
+    border-color:rgba(255,190,90,.72);
+    background:linear-gradient(145deg,rgba(43,25,68,.98),rgba(17,12,34,.98));
+    box-shadow:0 0 12px rgba(255,169,62,.12),inset 0 1px 0 rgba(255,255,255,.1);
+}
+#page1 .hero-title{
+    color:#fff;
+    text-shadow:0 0 8px rgba(255,255,255,.72),0 0 20px rgba(202,85,255,.72),0 0 38px rgba(255,0,145,.34);
+    animation:page1HeroGlow 3.2s ease-in-out infinite;
+}
+#page1 .hero-subtitle{
+    color:#eadcfb;
+    text-shadow:0 0 10px rgba(183,124,255,.35);
+}
+#page1 .stake-panel{
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+    border:1px solid rgba(183,142,255,.48);
+    background:
+      radial-gradient(ellipse at 10% 0%,rgba(174,80,255,.14),transparent 52%),
+      linear-gradient(145deg,rgba(32,20,54,.97),rgba(14,11,30,.98));
+    box-shadow:0 10px 28px rgba(0,0,0,.32),0 0 20px rgba(160,80,255,.13),inset 0 1px 0 rgba(255,255,255,.09);
+}
+#page1 .stake-panel::after{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    background:linear-gradient(112deg,transparent 20%,rgba(255,255,255,.075) 48%,transparent 76%);
+    transform:translateX(-120%);
+    animation:page1PanelShimmer 7s ease-in-out infinite;
+    pointer-events:none;
+}
+#page1 .section-title{
+    color:#f8edff;
+    text-shadow:0 0 9px rgba(188,120,255,.38);
+}
+#page1 .stake-btn{
+    color:#f8f5ff;
+    border-color:rgba(183,130,222,.48);
+    background:linear-gradient(145deg,#211632,#100d20);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.2);
+    transition:filter .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+#page1 .stake-btn.active,
+#page1 .stake-btn.selected{
+    color:#fff;
+    border-color:#ffd36a;
+    background:linear-gradient(105deg,#f00078 0%,#b000c8 58%,#7025d9 100%);
+    box-shadow:0 0 0 1px rgba(255,211,106,.24),0 0 16px rgba(255,0,122,.42),0 0 28px rgba(148,60,255,.22),inset 0 1px 0 rgba(255,255,255,.3);
+    text-shadow:0 1px 3px rgba(0,0,0,.3);
+}
+#page1 .stake-btn:active{filter:brightness(1.18)}
+#page1 .main-play-card{gap:8px}
+#page1 .balance-box{
+    border-color:rgba(173,129,224,.36);
+    background:linear-gradient(145deg,rgba(43,31,67,.88),rgba(19,15,36,.96));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 12px rgba(135,82,205,.1);
+}
+#page1 .balance-label{color:#d7c9ec}
+#page1 .balance-value{
+    color:#fff;
+    text-shadow:0 0 9px rgba(195,153,255,.45);
+}
+#page1 .ready-button{
+    border:1px solid rgba(255,218,126,.9);
+    background:linear-gradient(105deg,#f00078 0%,#bd00b7 52%,#6428d9 100%);
+    box-shadow:0 7px 24px rgba(255,0,122,.28),0 0 24px rgba(145,58,255,.28),inset 0 1px 0 rgba(255,255,255,.32);
+    text-shadow:0 1px 3px rgba(0,0,0,.28);
+    animation:page1PlayAura 3.4s ease-in-out infinite;
+}
+#page1 .ready-button:active{
+    filter:brightness(1.16);
+}
+#page1 #luckySpinCard .lucky-spin-wheel{
+    box-shadow:0 0 18px rgba(255,210,75,.62),0 0 34px rgba(255,0,122,.3),0 0 48px rgba(115,48,255,.2);
+    animation:page1WheelAura 3s ease-in-out infinite;
+}
+#page1 #luckySpinCard .lucky-spin-info{
+    box-shadow:0 0 15px rgba(255,138,0,.28),0 0 24px rgba(255,0,122,.18),inset 0 1px 0 rgba(255,255,255,.22);
+    text-shadow:0 1px 3px rgba(0,0,0,.5),0 0 8px rgba(255,255,255,.18);
+}
+#page1 #luckySpinCard .lucky-spin-clock{
+    text-shadow:0 0 9px rgba(255,222,105,.55);
+}
+@keyframes page1HeroGlow{
+    0%,100%{text-shadow:0 0 8px rgba(255,255,255,.68),0 0 18px rgba(202,85,255,.58),0 0 30px rgba(255,0,145,.25)}
+    50%{text-shadow:0 0 10px #fff,0 0 25px rgba(202,85,255,.82),0 0 42px rgba(255,0,145,.4)}
+}
+@keyframes page1PanelShimmer{
+    0%,72%{transform:translateX(-120%)}
+    100%{transform:translateX(120%)}
+}
+@keyframes page1PlayAura{
+    0%,100%{box-shadow:0 7px 22px rgba(255,0,122,.25),0 0 18px rgba(145,58,255,.2),inset 0 1px 0 rgba(255,255,255,.3)}
+    50%{box-shadow:0 7px 26px rgba(255,0,122,.4),0 0 28px rgba(145,58,255,.35),inset 0 1px 0 rgba(255,255,255,.34)}
+}
+@keyframes page1WheelAura{
+    0%,100%{filter:brightness(1);box-shadow:0 0 18px rgba(255,210,75,.55),0 0 32px rgba(255,0,122,.22)}
+    50%{filter:brightness(1.12);box-shadow:0 0 24px rgba(255,210,75,.78),0 0 42px rgba(255,0,122,.34)}
+}
+@media(prefers-reduced-motion:reduce){
+    #page1 .hero-title,#page1 .stake-panel::after,#page1 .ready-button,
+    #page1 #luckySpinCard .lucky-spin-wheel{animation:none !important}
+    #page1 .stake-btn{transition:none !important}
+}
+
+</style>
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
