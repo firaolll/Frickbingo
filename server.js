@@ -7842,11 +7842,21 @@ bot.setMyCommands([
 });
 
 bot.setChatMenuButton({
-    menu_button: { type: "commands" }
+    menu_button: WEB_APP_URL
+        ? {
+            type: "web_app",
+            text: "🎮 Play Bingo",
+            web_app: { url: WEB_APP_URL }
+        }
+        : { type: "commands" }
 }).then(() => {
-    console.log("✅ Telegram menu button opens bot commands");
+    console.log(
+        WEB_APP_URL
+            ? "✅ Telegram menu button opens Frick Bingo Mini App"
+            : "⚠️ Telegram menu button opens bot commands (WEB_APP_URL missing)"
+    );
 }).catch(error => {
-    console.error("❌ Could not configure Telegram menu button:", error.message);
+    console.error("❌ Could not configure Telegram Mini App menu button:", error.message);
 });
 
 } else {
@@ -8174,9 +8184,10 @@ function buildPlayerReplyKeyboard() {
     // colors, so keep the layout clean and make the main game action prominent.
     const keyboard = [
         [
-            ...(WEB_APP_URL
-                ? [{ text: "🎮 PLAY NOW", web_app: { url: WEB_APP_URL } }]
-                : [{ text: "🎮 Play" }]),
+            // Use a normal command button here. The /play handler replies
+            // with a dedicated inline Web App button, which reliably carries
+            // Telegram initData into the Mini App.
+            { text: "🎮 Play" },
             { text: "📝 Register" }
         ],
         [
