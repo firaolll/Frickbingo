@@ -4761,17 +4761,14 @@ html,body{
 <style>
 
 /* =====================================================
-   FRICK BINGO PAGE 3 — NEON STATS + HIGH VISIBILITY BALL
-   Styling only. Existing ball update and arrival JS retained.
+   FRICK BINGO PAGE 3 — FIXED-SIZE NEON STATS + CURRENT BALL
+   Visual effects only. Preserve all existing dimensions/layout.
 ===================================================== */
 #page3 .game-stats .game-stat{
     position:relative;
     isolation:isolate;
     overflow:hidden;
-    min-width:0;
     border-width:1.5px;
-    border-radius:14px;
-    padding:clamp(9px,2vw,15px) 5px;
     background:linear-gradient(150deg,rgba(17,29,55,.98),rgba(8,13,30,.98));
     transition:filter .25s ease,box-shadow .25s ease;
 }
@@ -4813,45 +4810,26 @@ html,body{
 }
 #page3 .game-stats .game-stat:nth-child(4) .game-stat-label,
 #page3 .game-stats .game-stat:nth-child(4) .game-stat-value{color:#ffc18c;text-shadow:0 0 10px rgba(255,139,54,.62)}
-#page3 .game-stat-label{
-    position:relative;
-    z-index:1;
-    font-size:clamp(8px,2.2vw,11px);
-    letter-spacing:.7px;
-}
-#page3 .game-stat-value{
-    position:relative;
-    z-index:1;
-    font-size:clamp(15px,4vw,23px);
-    font-weight:1000;
-}
 #page3 .current-ball-card{
     position:relative;
     isolation:isolate;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    min-height:clamp(145px,24vw,225px);
-    padding:18px 8px;
     overflow:hidden;
-    border:2px solid rgba(62,224,255,.78);
-    border-radius:18px;
+    border-color:rgba(62,224,255,.78);
     background:
-      radial-gradient(ellipse at 50% 60%,rgba(0,198,255,.24),transparent 56%),
-      radial-gradient(ellipse at 50% 0%,rgba(114,89,255,.2),transparent 62%),
+      radial-gradient(ellipse at 50% 60%,rgba(0,198,255,.20),transparent 56%),
+      radial-gradient(ellipse at 50% 0%,rgba(114,89,255,.16),transparent 62%),
       linear-gradient(145deg,#142c4a,#0b142b 72%);
-    box-shadow:0 0 15px rgba(0,205,255,.28),0 0 32px rgba(48,105,255,.16),inset 0 0 26px rgba(0,195,255,.12);
+    box-shadow:0 0 15px rgba(0,205,255,.28),0 0 32px rgba(48,105,255,.16),inset 0 0 20px rgba(0,195,255,.12);
     animation:page3BallCardAura 3s ease-in-out infinite;
 }
 #page3 .current-ball-card::before{
     content:"";
     position:absolute;
     z-index:0;
-    inset:7px;
+    inset:4px;
     border:1px solid rgba(107,229,255,.35);
-    border-radius:13px;
-    box-shadow:inset 0 0 20px rgba(0,190,255,.12);
+    border-radius:inherit;
+    box-shadow:inset 0 0 14px rgba(0,190,255,.12);
     pointer-events:none;
 }
 #page3 .current-ball-card::after{
@@ -4871,43 +4849,27 @@ html,body{
     position:relative;
     z-index:2;
     color:#e7f8ff;
-    font-size:clamp(11px,2.8vw,16px);
     font-weight:1000;
-    letter-spacing:1.4px;
     text-shadow:0 0 9px rgba(79,218,255,.7),0 0 18px rgba(79,140,255,.38);
 }
 #page3 .current-ball{
     position:relative;
     z-index:2;
-    display:block;
-    margin-top:12px;
-    padding:3px 10px;
-    color:#ffffff;
-    font-size:clamp(42px,8vw,76px);
-    line-height:1.12;
-    font-weight:1000;
-    letter-spacing:1px;
-    -webkit-text-stroke:.5px rgba(190,250,255,.35);
-    text-shadow:0 0 7px #fff,0 0 16px rgba(0,225,255,.95),0 0 34px rgba(0,143,255,.72),0 0 55px rgba(100,80,255,.48);
-    filter:drop-shadow(0 0 12px rgba(0,210,255,.55));
+    color:#fff;
+    text-shadow:0 0 7px #fff,0 0 16px rgba(0,225,255,.95),0 0 30px rgba(0,143,255,.72);
+    filter:drop-shadow(0 0 8px rgba(0,210,255,.48));
 }
 #page3 .ball-ring{
     z-index:1;
-    top:50%;
-    left:50%;
-    width:clamp(95px,18vw,155px);
-    height:clamp(95px,18vw,155px);
-    transform:translate(-50%,-35%);
-    border:2px solid rgba(74,226,255,.28);
-    border-radius:50%;
-    box-shadow:0 0 18px rgba(0,196,255,.2),inset 0 0 18px rgba(0,196,255,.12);
+    border-color:rgba(74,226,255,.28);
+    box-shadow:0 0 14px rgba(0,196,255,.2),inset 0 0 14px rgba(0,196,255,.12);
     pointer-events:none;
 }
 #page3 .current-ball.ball-arrival{
-    animation:page3CurrentBallArrival 850ms cubic-bezier(.18,.85,.2,1);
+    animation:page3CurrentBallArrival 850ms ease-out;
     color:#fff7d6;
-    text-shadow:0 0 8px #fff,0 0 18px #ffe08a,0 0 35px #ff9e32,0 0 58px rgba(255,105,20,.85);
-    filter:drop-shadow(0 0 15px rgba(255,171,65,.9));
+    text-shadow:0 0 8px #fff,0 0 16px #ffe08a,0 0 30px #ff9e32,0 0 42px rgba(255,105,20,.75);
+    filter:drop-shadow(0 0 10px rgba(255,171,65,.75));
 }
 #page3 .current-ball-card.ball-arrival{
     animation:page3BallCardArrival 850ms ease-out;
@@ -4920,33 +4882,26 @@ html,body{
     100%{transform:translateX(310%)}
 }
 @keyframes page3BallCardAura{
-    0%,100%{box-shadow:0 0 15px rgba(0,205,255,.28),0 0 32px rgba(48,105,255,.16),inset 0 0 26px rgba(0,195,255,.12)}
-    50%{box-shadow:0 0 22px rgba(0,225,255,.48),0 0 42px rgba(48,105,255,.25),inset 0 0 30px rgba(0,195,255,.2)}
+    0%,100%{box-shadow:0 0 15px rgba(0,205,255,.28),0 0 32px rgba(48,105,255,.16),inset 0 0 20px rgba(0,195,255,.12)}
+    50%{box-shadow:0 0 20px rgba(0,225,255,.44),0 0 38px rgba(48,105,255,.23),inset 0 0 24px rgba(0,195,255,.18)}
 }
 @keyframes page3BallSweep{
     0%,38%{left:-45%}
     78%,100%{left:135%}
 }
 @keyframes page3CurrentBallArrival{
-    0%{transform:scale(.62) rotate(-7deg);opacity:.2;color:#ff8a32}
-    38%{transform:scale(1.22) rotate(3deg);opacity:1;color:#fff}
-    62%{transform:scale(.96) rotate(-1deg);color:#fff1c2}
-    100%{transform:scale(1) rotate(0);opacity:1;color:#fff7d6}
+    0%{opacity:.35;color:#ff9c42;filter:brightness(1.25)}
+    45%{opacity:1;color:#fff;filter:brightness(1.7)}
+    100%{opacity:1;color:#fff7d6;filter:brightness(1.1)}
 }
 @keyframes page3BallCardArrival{
     0%,100%{border-color:rgba(62,224,255,.78)}
-    35%{border-color:#fff0a8;box-shadow:0 0 24px rgba(255,174,58,.8),0 0 50px rgba(255,105,20,.4),inset 0 0 30px rgba(255,173,63,.22)}
+    35%{border-color:#fff0a8;box-shadow:0 0 22px rgba(255,174,58,.72),0 0 40px rgba(255,105,20,.32),inset 0 0 22px rgba(255,173,63,.18)}
 }
 @keyframes page3BallRingArrival{
-    0%{transform:translate(-50%,-35%) scale(.55);opacity:.1;border-color:rgba(255,166,60,.2)}
-    45%{transform:translate(-50%,-35%) scale(1.28);opacity:1;border-color:#fff0a8;box-shadow:0 0 25px rgba(255,160,50,.9),inset 0 0 20px rgba(255,160,50,.3)}
-    100%{transform:translate(-50%,-35%) scale(1);opacity:.75;border-color:rgba(74,226,255,.48);box-shadow:0 0 15px rgba(0,196,255,.24)}
-}
-@media(max-width:420px){
-    #page3 .game-stats{gap:5px}
-    #page3 .game-stats .game-stat{padding:9px 2px;border-radius:11px}
-    #page3 .current-ball-card{min-height:150px}
-    #page3 .current-ball{font-size:clamp(40px,11vw,58px)}
+    0%{opacity:.2;border-color:rgba(255,166,60,.2)}
+    45%{opacity:1;border-color:#fff0a8;box-shadow:0 0 22px rgba(255,160,50,.8),inset 0 0 16px rgba(255,160,50,.25)}
+    100%{opacity:.7;border-color:rgba(74,226,255,.48);box-shadow:0 0 14px rgba(0,196,255,.24)}
 }
 @media(prefers-reduced-motion:reduce){
     #page3 .game-stats .game-stat::after,
