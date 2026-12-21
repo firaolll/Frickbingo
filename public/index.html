@@ -7085,6 +7085,22 @@ async function openCardSelection(){
     }
 
     try {
+        // Refresh Telegram authentication and wallet data before checking matches.
+        if (typeof initializeTelegram === "function") {
+            initializeTelegram();
+        }
+        const freshInitData =
+            readTelegramInitData(window.Telegram?.WebApp) ||
+            telegramInitData ||
+            "";
+        if (!freshInitData) {
+            throw new Error(
+                "Telegram login data is missing. Reopen Frick Bingo using the bot's PLAY NOW button."
+            );
+        }
+        telegramInitData = freshInitData;
+        await refreshBalance();
+
         // Check the selected stake before opening Page 2.
         const activeResponse = await apiFetch(
             `/api/match/active?stake=${encodeURIComponent(selectedStake)}`
@@ -7151,7 +7167,10 @@ async function openCardSelection(){
 
     } catch (error) {
         console.error("❌ ACTIVE MATCH CHECK FAILED:", error);
-        showToast("Could not check the active match. Please try again.");
+        showToast(
+            error?.message ||
+            "Could not check the active match. Please try again."
+        );
         haptic("error");
     }
 }  
