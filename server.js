@@ -9,6 +9,44 @@ const path = require("path");
 
 const app = express();
 
+// FRICK BINGO API CORS — allow the Telegram Mini App hosting origin.
+// The frontend is hosted separately from this Railway API, and sends
+// X-Telegram-Init-Data, which requires a successful OPTIONS preflight.
+const allowedApiOrigins = new Set([
+    "https://frickbingo-production.up.railway.app",
+    "https://frickbingo1.enzonic.dev",
+    "https://frickbingo.onrender.com",
+    "https://frickbingo.vercel.app",
+    "https://frickbingo.firofiraoll2.workers.dev"
+]);
+try {
+    if (process.env.WEB_APP_URL) {
+        allowedApiOrigins.add(new URL(process.env.WEB_APP_URL).origin);
+    }
+} catch (error) {
+    console.warn("⚠️ WEB_APP_URL is not a valid absolute URL for CORS:", error.message);
+}
+
+app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedApiOrigins.has(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+        res.setHeader(
+            "Access-Control-Allow-Headers",
+            "Content-Type, X-Telegram-Init-Data, Authorization"
+        );
+        res.setHeader("Access-Control-Max-Age", "86400");
+    }
+
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(origin && !allowedApiOrigins.has(origin) ? 403 : 204);
+    }
+
+    next();
+});
+
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = String(process.env.BOT_TOKEN || "").trim();
 const WEB_APP_URL = String(process.env.WEB_APP_URL || "").trim();
