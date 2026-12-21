@@ -433,6 +433,19 @@ Number(cards) <= MAX_CARDS
 // FIND WAITING MATCH
 // ======================================================
 
+
+const MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL = 50;
+
+function getApprovedDepositTotal(userId) {
+    const row = db.prepare(`
+        SELECT COALESCE(SUM(amount), 0) AS total
+        FROM deposits
+        WHERE user_id = ?
+          AND LOWER(status) = 'approved'
+    `).get(userId);
+    return num(row?.total || 0);
+}
+
 function findActiveMatch(stake) {
 
     return db.prepare(`
@@ -7371,6 +7384,18 @@ try {
         // TRANSACTION  
         // ------------------------------------------------  
 
+        const approvedDepositTotal = getApprovedDepositTotal(req.user.id);
+        if (approvedDepositTotal < MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL) {
+            const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
+            return res.status(403).json({
+                success: false,
+                error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
+                approvedDepositTotal,
+                requiredApprovedDeposits: MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL,
+                remainingApprovedDeposits: remaining
+            });
+        }
+
         const transaction =  
             db.transaction(() => {  
 
@@ -8748,6 +8773,22 @@ bot.on(
                     chatId,
                     "❌ መለያዎ አልተገኘም። እባክዎ /start ይጫኑ።"
                 );
+                return;
+            }
+
+            const approvedDepositTotal = getApprovedDepositTotal(user.id);
+            if (approvedDepositTotal < MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL) {
+                const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
+                await sendBotMessage(
+                    chatId,
+                    `❌ ማውጣት ለመቻል ቢያንስ 50 ETB የተፈቀደ የተቀማጭ ታሪክ ሊኖርዎት ይገባል።
+
+የተፈቀደ ተቀማጭ: ${approvedDepositTotal} ETB
+ተጨማሪ የሚያስፈልግ: ${remaining} ETB
+
+Pending ወይም rejected deposits አይቆጠሩም።`
+                );
+                delete userState[chatId];
                 return;
             }
 
