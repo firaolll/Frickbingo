@@ -5322,6 +5322,79 @@ html,body{
 }
 
 </style>
+
+<style>
+/* FRICK BINGO — CURRENT BALL CENTER-OUT CINEMATIC REVEAL */
+/* The new ball bursts outward from its center, then settles at the original size.
+   Keep the existing number size, panel dimensions, and layout unchanged. */
+#page3 #gameBall.current-ball.ball-arrival{
+    transform-origin:50% 50%;
+    animation:frickBallCenterOutReveal 1150ms cubic-bezier(.16,.78,.22,1) both !important;
+    color:#fff !important;
+    -webkit-text-fill-color:#fff !important;
+    -webkit-text-stroke:1.15px rgba(7,20,40,.98) !important;
+    text-shadow:0 2px 3px rgba(0,0,0,.98),0 0 5px rgba(255,255,255,.38) !important;
+    filter:none !important;
+    opacity:1;
+    will-change:transform,opacity;
+}
+#page3 .current-ball-card.ball-arrival .ball-ring{
+    transform-origin:50% 50%;
+    animation:frickBallRingCenterOut 1150ms cubic-bezier(.16,.78,.22,1) both !important;
+}
+#page3 .current-ball-card.ball-arrival{
+    animation:frickBallFrameAccent 1150ms ease-out both !important;
+}
+@keyframes frickBallCenterOutReveal{
+    0%{
+        transform:scale(.12) rotate(-28deg);
+        opacity:0;
+        letter-spacing:-.12em;
+        text-shadow:0 0 2px rgba(255,255,255,.2);
+    }
+    22%{
+        transform:scale(.62) rotate(9deg);
+        opacity:1;
+        letter-spacing:.015em;
+        text-shadow:0 0 5px rgba(255,255,255,.6),0 0 12px rgba(82,196,255,.35);
+    }
+    48%{
+        transform:scale(1.16) rotate(-3deg);
+        opacity:1;
+        text-shadow:0 2px 3px #000,0 0 7px rgba(255,255,255,.6),0 0 15px rgba(255,196,85,.4);
+    }
+    70%{
+        transform:scale(.96) rotate(1deg);
+        opacity:1;
+    }
+    86%{
+        transform:scale(1.035) rotate(0);
+        opacity:1;
+    }
+    100%{
+        transform:scale(1) rotate(0);
+        opacity:1;
+        letter-spacing:normal;
+        text-shadow:0 2px 3px rgba(0,0,0,.98),0 0 4px rgba(255,255,255,.35);
+    }
+}
+@keyframes frickBallRingCenterOut{
+    0%{transform:translateX(-50%) scale(.18);opacity:0;border-color:rgba(255,255,255,.1);box-shadow:0 0 0 rgba(75,210,255,0)}
+    35%{transform:translateX(-50%) scale(.72);opacity:.8;border-color:rgba(95,225,255,.85);box-shadow:0 0 12px rgba(75,210,255,.55)}
+    68%{transform:translateX(-50%) scale(1.28);opacity:.5;border-color:rgba(255,210,115,.75);box-shadow:0 0 18px rgba(255,190,80,.32)}
+    100%{transform:translateX(-50%) scale(1.55);opacity:.18;border-color:rgba(75,210,255,.25);box-shadow:0 0 8px rgba(75,210,255,.12)}
+}
+@keyframes frickBallFrameAccent{
+    0%,100%{box-shadow:0 0 10px rgba(0,190,255,.18)}
+    35%,60%{box-shadow:0 0 16px rgba(72,205,255,.45),inset 0 0 12px rgba(72,205,255,.12)}
+}
+@media(prefers-reduced-motion:reduce){
+    #page3 #gameBall.current-ball.ball-arrival,
+    #page3 .current-ball-card.ball-arrival,
+    #page3 .current-ball-card.ball-arrival .ball-ring{animation:none !important;will-change:auto}
+}
+</style>
+
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
