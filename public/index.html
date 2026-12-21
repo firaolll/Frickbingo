@@ -5115,6 +5115,87 @@ html,body{
 }
 
 </style>
+<style>
+
+/* FRICK BINGO PAGE 3 — PREMIUM BINGO BOARD / BLUE HISTORY + GOLD CURRENT */
+/* Preserve the existing 5-column x 15-row board geometry and cell sizing. */
+#page3 .game-board-panel{
+    border-color:rgba(75,205,255,.58);
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(65,111,255,.15),transparent 52%),
+      linear-gradient(150deg,#14233e 0%,#0b1126 68%,#090d1c 100%);
+    box-shadow:0 0 18px rgba(46,151,255,.16),inset 0 1px 0 rgba(255,255,255,.08);
+}
+#page3 .panel-title{
+    color:#f5f9ff;
+    text-shadow:0 0 8px rgba(90,192,255,.35);
+}
+#page3 .board-live-status{
+    color:#55ffc0 !important;
+    text-shadow:0 0 7px rgba(53,255,178,.7),0 0 15px rgba(53,255,178,.35);
+    animation:page3LivePulse 2s ease-in-out infinite;
+}
+#page3 .big-board-header div{
+    color:#f7f4ff;
+    border-color:rgba(174,126,255,.58);
+    background:linear-gradient(145deg,rgba(105,44,157,.9),rgba(42,26,82,.98));
+    text-shadow:0 0 8px rgba(224,172,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 9px rgba(152,81,255,.18);
+}
+#page3 .big-board-header div:nth-child(1){border-color:#4d9cff;background:linear-gradient(145deg,#174d9b,#12274f)}
+#page3 .big-board-header div:nth-child(2){border-color:#a77bff;background:linear-gradient(145deg,#57309b,#28184f)}
+#page3 .big-board-header div:nth-child(3){border-color:#42dfd4;background:linear-gradient(145deg,#087a83,#123b50)}
+#page3 .big-board-header div:nth-child(4){border-color:#ff9a4b;background:linear-gradient(145deg,#a94d1d,#51251f)}
+#page3 .big-board-header div:nth-child(5){border-color:#ff6ba9;background:linear-gradient(145deg,#a52a6e,#4c1b50)}
+#page3 .board-number{
+    color:#f5f8ff;
+    background:linear-gradient(150deg,#202d4b 0%,#111a31 60%,#0b1225 100%);
+    border:1px solid rgba(118,159,218,.62);
+    border-radius:6px;
+    text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 7px rgba(205,231,255,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 5px rgba(0,0,0,.22);
+    transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease;
+}
+/* Previously called balls remain blue. */
+#page3 .board-number.called:not(.last-called){
+    color:#fff !important;
+    background:linear-gradient(145deg,#258dff 0%,#1760dc 58%,#123ca8 100%) !important;
+    border-color:#75caff !important;
+    text-shadow:0 0 7px rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.35);
+    box-shadow:0 0 7px rgba(40,145,255,.82),0 0 16px rgba(31,111,255,.42),inset 0 1px 0 rgba(255,255,255,.35);
+    font-weight:1000;
+}
+/* The most recently called ball is distinctly gold/amber. */
+#page3 .board-number.called.last-called,
+#page3 .board-number.last-called{
+    color:#241326 !important;
+    background:linear-gradient(145deg,#fff3a6 0%,#ffc43d 48%,#ff812d 100%) !important;
+    border-color:#fff0a0 !important;
+    text-shadow:0 1px 1px rgba(255,255,255,.5),0 0 7px rgba(255,220,120,.6);
+    box-shadow:0 0 9px rgba(255,192,55,.95),0 0 20px rgba(255,132,35,.62),inset 0 1px 0 rgba(255,255,255,.65);
+    animation:page3CurrentCalledPulse 1.25s ease-in-out infinite;
+    position:relative;
+    z-index:2;
+}
+#page3 .board-number:not(.called):hover{
+    border-color:#62dfff;
+    box-shadow:0 0 9px rgba(57,211,255,.28),inset 0 0 8px rgba(57,211,255,.08);
+}
+@keyframes page3CurrentCalledPulse{
+    0%,100%{filter:brightness(1);box-shadow:0 0 8px rgba(255,192,55,.78),0 0 16px rgba(255,132,35,.4),inset 0 1px 0 rgba(255,255,255,.6)}
+    50%{filter:brightness(1.16);box-shadow:0 0 13px rgba(255,220,95,1),0 0 24px rgba(255,132,35,.68),inset 0 1px 0 rgba(255,255,255,.72)}
+}
+@keyframes page3LivePulse{
+    0%,100%{opacity:1;text-shadow:0 0 7px rgba(53,255,178,.65)}
+    50%{opacity:.78;text-shadow:0 0 13px rgba(53,255,178,.95)}
+}
+@media(prefers-reduced-motion:reduce){
+    #page3 .board-live-status,
+    #page3 .board-number.last-called{animation:none !important}
+    #page3 .board-number{transition:none !important}
+}
+
+</style>
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
