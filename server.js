@@ -8132,25 +8132,34 @@ async function createReferralLink(telegramId) {
 
 // ======================================================
 function buildPlayerReplyKeyboard() {
+    // Telegram reply keyboards use the user's Telegram theme for their
+    // colors, so keep the layout clean and make the main game action prominent.
     const keyboard = [
-        [{ text: "⭐ Start" }, { text: "📝 Register" }],
-        [{ text: "💰 Balance" }],
-        [{ text: "➕ Deposit" }, { text: "💸 Withdraw" }],
-        [{ text: "📜 Game History" }],
-        [{ text: "👥 Invite Friends" }]
+        [
+            ...(WEB_APP_URL
+                ? [{ text: "🎮 PLAY NOW", web_app: { url: WEB_APP_URL } }]
+                : [{ text: "🎮 Play" }]),
+            { text: "📝 Register" }
+        ],
+        [
+            { text: "💰 Balance" }
+        ],
+        [
+            { text: "➕ Deposit" },
+            { text: "💸 Withdraw" }
+        ],
+        [
+            { text: "📜 Game History" },
+            { text: "👥 Invite Friends" }
+        ]
     ];
-
-    if (WEB_APP_URL) {
-        keyboard.splice(1, 0, [
-            { text: "/play" }
-        ]);
-    }
 
     return {
         keyboard,
         resize_keyboard: true,
         is_persistent: true,
-        one_time_keyboard: false
+        one_time_keyboard: false,
+        input_field_placeholder: "Choose an option to continue…"
     };
 }
 
