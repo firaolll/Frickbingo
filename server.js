@@ -8771,7 +8771,7 @@ bot.on("photo", async msg => {
 });
 
 bot.onText(
-    /^\/help(?:@\\w+)?$/,
+    /^\/help(?:@\w+)?$/,
     async msg => {
         await sendBotMessage(
             msg.chat.id,
