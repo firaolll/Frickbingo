@@ -5277,6 +5277,51 @@ html,body{
 }
 
 </style>
+<style>
+
+/* FRICK BINGO CURRENT BALL — CRISP HIGH-CONTRAST READABILITY FIX */
+/* Keep the existing current-ball size and panel geometry. Prioritize readable characters over bloom. */
+#page3 #gameBall.current-ball{
+    color:#ffffff !important;
+    -webkit-text-fill-color:#ffffff !important;
+    -webkit-text-stroke:1px rgba(8,22,42,.95) !important;
+    text-shadow:0 2px 3px rgba(0,0,0,.95),0 0 3px rgba(255,255,255,.35) !important;
+    filter:none !important;
+    opacity:1 !important;
+    paint-order:stroke fill;
+}
+#page3 #gameBall.current-ball.ball-arrival{
+    color:#ffffff !important;
+    -webkit-text-fill-color:#ffffff !important;
+    -webkit-text-stroke:1.25px rgba(8,22,42,.98) !important;
+    animation:frickBallCrispArrival 1050ms cubic-bezier(.2,.75,.25,1) both !important;
+    text-shadow:0 2px 3px rgba(0,0,0,.98),0 0 4px rgba(255,255,255,.45) !important;
+    filter:none !important;
+}
+#page3 .current-ball-card .ball-ring{
+    opacity:.22;
+    border-color:rgba(70,220,255,.32);
+    box-shadow:0 0 5px rgba(0,190,255,.12);
+}
+#page3 .current-ball-card.ball-arrival{
+    border-color:rgba(255,218,120,.9) !important;
+    box-shadow:0 0 10px rgba(255,190,65,.32),inset 0 0 12px rgba(255,190,65,.08) !important;
+}
+#page3 .current-ball-card.ball-arrival .ball-ring{
+    opacity:.4 !important;
+    border-color:rgba(255,213,105,.7) !important;
+    box-shadow:0 0 8px rgba(255,184,55,.24) !important;
+}
+@keyframes frickBallCrispArrival{
+    0%{opacity:.7;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 2px 3px #000;filter:none;transform:scale(.94)}
+    35%{opacity:1;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 2px 3px #000,0 0 5px rgba(255,255,255,.5);filter:none;transform:scale(1.035)}
+    100%{opacity:1;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 2px 3px #000,0 0 4px rgba(255,255,255,.35);filter:none;transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+    #page3 #gameBall.current-ball.ball-arrival{animation:none !important}
+}
+
+</style>
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
