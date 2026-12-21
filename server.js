@@ -7834,11 +7834,19 @@ console.log(
 );
 
 bot.setMyCommands([
-    { command: "play", description: "Open Frick Bingo" }
+    { command: "start", description: "🚀 Start Frick Bingo" },
+    { command: "play", description: "🎮 Play Bingo" },
+    { command: "balance", description: "💰 Check Wallet Balance" },
+    { command: "deposit", description: "📥 Deposit Money" },
+    { command: "withdraw", description: "📤 Withdraw Money" },
+    { command: "spin", description: "🍀 Lucky Spin" },
+    { command: "history", description: "📜 Game History" },
+    { command: "top", description: "🏆 Top Players" },
+    { command: "help", description: "❓ Help and Support" }
 ]).then(() => {
-    console.log("✅ Telegram /play command registered");
+    console.log("✅ All 9 Frick Bingo Telegram commands registered");
 }).catch(error => {
-    console.error("❌ Could not register Telegram /play command:", error.message);
+    console.error("❌ Could not register Telegram commands:", error.message);
 });
 
 bot.setChatMenuButton({
@@ -8508,7 +8516,7 @@ bot.onText(
 // ======================================================
 
 bot.onText(  
-    /^(?:\/games|📜 Game History)$/,  
+    /^(?:\/games|\/history|📜 Game History)$/,  
     async msg => {  
 
         try {  
@@ -8611,6 +8619,84 @@ bot.onText(
 );
 
 // ======================================================
+// ======================================================
+// /SPIN — LUCKY SPIN STATUS AND MINI APP SHORTCUT
+// ======================================================
+bot.onText(/^\/spin(?:@\w+)?$/, async msg => {
+    try {
+        const user = getUserByTelegramId(msg.from.id);
+        if (!user) {
+            await sendBotMessage(msg.chat.id, "📝 Please register first with /start to use Lucky Spin.");
+            return;
+        }
+        const event = getOpenLuckySpin();
+        const entries = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id = ?").get(event.id).count;
+        const joined = !!db.prepare("SELECT 1 FROM lucky_spin_entries WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
+        const mySpin = db.prepare("SELECT result, reward FROM lucky_spin_spins WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
+        const remaining = Math.max(0, event.ends_at - Date.now());
+        const hours = Math.floor(remaining / 3600000);
+        const minutes = Math.floor((remaining % 3600000) / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+        const state = mySpin
+            ? (mySpin.result === "WIN" ? `🎉 You won ${num(mySpin.reward)} ETB in this round!` : "🙂 You already spun this round. Better luck next time!")
+            : joined
+                ? (remaining > 0 ? "✅ You have joined. Your spin becomes available when the countdown ends." : "🎡 The round is ready. Open the game to spin now.")
+                : (remaining > 0 ? "Join the round in the Mini App before the countdown ends." : "This round is closed for joining. Check the Mini App for the next round.");
+        await sendBotMessage(msg.chat.id,
+            `🍀 FRICK BINGO — LUCKY SPIN
+
+⏳ ${remaining > 0 ? `${hours}h ${minutes}m ${seconds}s remaining` : "Spin round is ready"}
+👥 Players joined: ${entries}
+🎁 Prize: 5–20 ETB
+🏆 Maximum winners: 10
+
+${state}
+
+One free spin every 8 hours. Rewards are credited to your Play Wallet.`,
+            WEB_APP_URL ? { reply_markup: { inline_keyboard: [[{ text: "🍀 OPEN LUCKY SPIN", web_app: { url: WEB_APP_URL } }]] } } : {}
+        );
+    } catch (error) {
+        console.error("/spin ERROR:", error);
+        await sendBotMessage(msg.chat.id, "❌ Could not load Lucky Spin right now. Please try again.");
+    }
+});
+
+// ======================================================
+// /TOP — ALL-TIME LEADERBOARD
+// ======================================================
+bot.onText(/^\/top(?:@\w+)?$/, async msg => {
+    try {
+        const leaders = db.prepare(`
+            SELECT
+                COALESCE(NULLIF(TRIM(u.first_name), ''), NULLIF(TRIM(u.username), ''), 'Player ' || u.id) AS player_name,
+                COUNT(DISTINCT g.match_id) AS games_played,
+                COALESCE(SUM(CASE WHEN g.result = 'WIN' THEN g.prize ELSE 0 END), 0) AS prizes
+            FROM games g
+            JOIN matches m ON m.id = g.match_id
+            JOIN users u ON u.id = g.user_id
+            WHERE m.status = 'FINISHED'
+              AND m.paid = 1
+              AND g.cards > 0
+            GROUP BY u.id
+            HAVING COUNT(DISTINCT g.match_id) > 0
+            ORDER BY games_played DESC, prizes DESC, player_name ASC
+            LIMIT 10
+        `).all();
+
+        if (!leaders.length) {
+            await sendBotMessage(msg.chat.id, "🏆 The leaderboard is waiting for its first completed games. Be the first champion!");
+            return;
+        }
+        const lines = leaders.map((p, i) =>
+            `${["🥇", "🥈", "🥉"][i] || `${i + 1}.`} ${p.player_name}\n   🎮 ${p.games_played} completed games  •  💰 ${num(p.prizes)} ETB prizes`
+        ).join("\n\n");
+        await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — TOP 10 PLAYERS\n\n${lines}\n\nKeep playing and climb the leaderboard! 🚀`);
+    } catch (error) {
+        console.error("/top ERROR:", error);
+        await sendBotMessage(msg.chat.id, "❌ Could not load the leaderboard. Please try again.");
+    }
+});
+
 bot.onText(
     /^(?:\/invite|👥 Invite Friends)$/,
     async msg => {
@@ -8684,54 +8770,42 @@ bot.on("photo", async msg => {
     await sendBotMessage(msg.chat.id, "✅ Invitation poster saved! Players will now receive it with their invitation link.");
 });
 
-bot.onText(  
-    /^\/help$/,  
-    async msg => {  
-
-        await sendBotMessage(  
-
+bot.onText(
+    /^\/help$/,
+    async msg => {
+        await sendBotMessage(
             msg.chat.id,
+            `❓ FRICK BINGO — HELP & SUPPORT
 
-`ℹ️ Frick Bingo Help
+🚀 /start — Start or open your player account.
+🎮 /play — Open the Bingo game.
+💰 /balance — Check Main and Play Wallet.
+📥 /deposit — Deposit using Telebirr or CBEbirr.
+📤 /withdraw — Request a withdrawal.
+🍀 /spin — Check the Lucky Spin round.
+📜 /history — View your recent games.
+🏆 /top — See the leading players.
+❓ /help — Show this help message.
 
-/start
-Create/open your player account.
+🎮 HOW TO PLAY
+1. Open the game with /play.
+2. Select a stake and your Bingo cards.
+3. Join a match and follow the called numbers.
+4. Claim Bingo when your card completes a valid winning pattern.
 
-/balance
-Check Main and Play Wallet.
+💰 WALLET RULES
+• Approved deposits are credited to Play Wallet.
+• Winnings are credited to Main Wallet.
+• Minimum withdrawal: 50 ETB.
+• Withdrawal requires at least 50 ETB in approved deposit history.
 
-/play
-Open the Frick Bingo game.
+🍀 LUCKY SPIN
+Join the current round in the Mini App. One free spin is available every 8 hours. Rewards are 5–20 ETB, with up to 10 winners per round.
 
-/games
-View recent games.
-
-/deposit
-Get deposit instructions.
-
-/withdraw
-Get withdrawal instructions.
-
-🎮 Game Rule
-
-Your game cost is:
-
-Stake × Number of Cards
-
-The total prize is:
-
-85% × TOTAL COST PAID BY ALL PLAYERS IN THE SAME GAME
-
-If several players win at the same time,
-the prize is divided equally among them.
-
-💰 Winning money is added to Main Wallet.`
-
-);  
-
-    }  
+Need help? Contact the Frick Bingo support team through the bot's support contacts.`
+        );
+    }
 );
-
 // ======================================================
 // DEPOSIT
 // ======================================================
