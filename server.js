@@ -7003,10 +7003,14 @@ async (req, res) => {
 
 try {  
 
-        const amount =  
-            num(  
-                req.body.amount  
-            );  
+        const rawAmount = Number(req.body.amount);
+        if (!Number.isFinite(rawAmount) || rawAmount < MIN_WITHDRAW || Math.round(rawAmount * 100) !== rawAmount * 100) {
+            return res.status(400).json({
+                success: false,
+                error: `Minimum withdrawal is 50 ETB and amount must have no more than 2 decimal places.`
+            });
+        }
+        const amount = num(rawAmount);
 
         const reference =  
             String(  
@@ -7437,21 +7441,15 @@ try {
                 // RESERVE MONEY  
                 // ----------------------------------------  
 
-                db.prepare(`  
-                    UPDATE users  
+                const debit = db.prepare(`
+                    UPDATE users
+                    SET balance = ROUND(balance - ?, 2)
+                    WHERE id = ? AND balance >= ?
+                `).run(amount, req.user.id, amount);
 
-                    SET  
-                        balance =  
-                            balance - ?  
-
-                    WHERE id = ?  
-
-                    AND balance >= ?  
-                `).run(  
-                    amount,  
-                    req.user.id,  
-                    amount  
-                );  
+                if (debit.changes !== 1) {
+                    throw new Error("Insufficient Main Wallet balance");
+                }  
 
                 // ----------------------------------------  
                 // CREATE WITHDRAWAL  
@@ -8809,11 +8807,15 @@ Pending ወይም rejected deposits አይቆጠሩም።`
                         throw new Error("INSUFFICIENT_BALANCE");
                     }
 
-                    db.prepare(`
+                    const debit = db.prepare(`
                         UPDATE users
                         SET balance = ROUND(balance - ?, 2)
                         WHERE id = ? AND balance >= ?
                     `).run(amount, user.id, amount);
+
+                    if (debit.changes !== 1) {
+                        throw new Error("INSUFFICIENT_BALANCE");
+                    }
 
                     const result = db.prepare(`
                         INSERT INTO withdrawals (
