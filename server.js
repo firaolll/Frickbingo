@@ -8771,42 +8771,60 @@ bot.on("photo", async msg => {
 });
 
 bot.onText(
-    /^\/help$/,
+    /^\/help(?:@\\w+)?$/,
     async msg => {
         await sendBotMessage(
             msg.chat.id,
-            `❓ FRICK BINGO — HELP & SUPPORT
+            `❓ **FRICK BINGO — እገዛ እና ድጋፍ**
 
-🚀 /start — Start or open your player account.
-🎮 /play — Open the Bingo game.
-💰 /balance — Check Main and Play Wallet.
-📥 /deposit — Deposit using Telebirr or CBEbirr.
-📤 /withdraw — Request a withdrawal.
-🍀 /spin — Check the Lucky Spin round.
-📜 /history — View your recent games.
-🏆 /top — See the leading players.
-❓ /help — Show this help message.
+🚀 **/start** — ፍሪክ ቢንጎን ለመጀመር ወይም የተጫዋች አካውንትዎን ለመክፈት።
+🎮 **/play** — ወደ ቢንጎ ጨዋታ ለመግባት።
+💰 **/balance** — የMain Wallet እና Play Wallet ቀሪ ሂሳብዎን ለማየት።
+📥 **/deposit** — በቴሌብር ወይም በCBEbirr ገንዘብ ለማስገባት።
+📤 **/withdraw** — ገንዘብ ለማውጣት ጥያቄ ለማቅረብ።
+🍀 **/spin** — የዕድል ጎማ (Lucky Spin) ዙርን ለማየት።
+📜 **/history** — ያለፉትን የጨዋታ ታሪኮች ለማየት።
+🏆 **/top** — ከፍተኛ ውጤት ያላቸውን ተጫዋቾች ለማየት።
+❓ **/help** — ይህንን የእገዛ መልዕክት ለማግኘት።
 
-🎮 HOW TO PLAY
-1. Open the game with /play.
-2. Select a stake and your Bingo cards.
-3. Join a match and follow the called numbers.
-4. Claim Bingo when your card completes a valid winning pattern.
+━━━━━━━━━━━━━━━━━━
 
-💰 WALLET RULES
-• Approved deposits are credited to Play Wallet.
-• Winnings are credited to Main Wallet.
-• Minimum withdrawal: 50 ETB.
-• Withdrawal requires at least 50 ETB in approved deposit history.
+🎮 **ጨዋታውን እንዴት መጫወት ይቻላል?**
 
-🍀 LUCKY SPIN
-Join the current round in the Mini App. One free spin is available every 8 hours. Rewards are 5–20 ETB, with up to 10 winners per round.
+1. **/play** በመጫን ወደ ጨዋታው ይግቡ።
+2. የመወራረጃ መጠን (Stake) እና የቢንጎ ካርዶችን ይምረጡ።
+3. ወደ ጨዋታው በመቀላቀል የሚጠሩትን ቁጥሮች ይከታተሉ።
+4. ካርድዎ ትክክለኛ የማሸነፊያ ቅርጽ ሲያሟላ **BINGO** ይጫኑ።
 
-Need help? Contact the Frick Bingo support team through the bot's support contacts.`
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+💰 **የዋሌት አጠቃቀም ህጎች**
+
+• ተቀባይነት ያገኙ የገንዘብ ገቢዎች ወደ **Play Wallet** ይገባሉ።
+• ከጨዋታ የሚገኙ ሽልማቶች ወደ **Main Wallet** ይገባሉ።
+• አነስተኛው የገንዘብ ማውጫ መጠን **50 ብር** ነው።
+• ገንዘብ ለማውጣት ቢያንስ **50 ብር የተፈቀደ የተቀማጭ ታሪክ** ሊኖርዎት ይገባል።
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🍀 **የዕድል ጎማ (LUCKY SPIN)**
+
+በMini App ውስጥ ያለውን የዕድል ጎማ ዙር ይቀላቀሉ።
+
+• በየ8 ሰዓቱ አንድ ጊዜ በነፃ መጫወት ይችላሉ።
+• ከ5 እስከ 20 ብር የማሸነፍ እድል አለ።
+• በእያንዳንዱ ዙር እስከ10 አሸናፊዎች ይኖራሉ።
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🤝 **እገዛ ይፈልጋሉ?**
+
+ማንኛውም ጥያቄ ወይም ችግር ካለብዎት በቦቱ ውስጥ ያሉትን የFrick Bingo ድጋፍ ቡድን አባላት ያነጋግሩ።
+
+🎉 **FRICK BINGO — ይጫወቱ፣ ይወዳደሩ፣ ያሸንፉ!**`
         );
     }
-);
-// ======================================================
+);// ======================================================
 // DEPOSIT
 // ======================================================
 
