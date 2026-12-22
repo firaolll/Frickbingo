@@ -6865,7 +6865,7 @@ async function loadDailyBonusStatus() {
     if (!button || !status) return;
 
     button.disabled = true;
-    button.textContent = "CHECKING...";
+    button.textContent = uiText("dailyChecking");
     try {
         const data = await apiFetch("/api/daily-bonus/status");
         if (!data || data.success !== true) {
@@ -6873,18 +6873,18 @@ async function loadDailyBonusStatus() {
         }
 
         if (data.claimed) {
-            status.textContent = "✅ Today's 10 ETB bonus has already been claimed. Come back tomorrow!";
-            button.textContent = "CLAIMED TODAY";
+            status.textContent = uiText("dailyAlready");
+            button.textContent = uiText("dailyClaimed");
             button.disabled = true;
         } else {
-            status.textContent = "🎉 Your 10 ETB daily bonus is ready to claim!";
-            button.textContent = "🎁 CLAIM 10 ETB";
+            status.textContent = uiText("dailyReady");
+            button.textContent = uiText("dailyClaim");
             button.disabled = false;
         }
     } catch (error) {
         console.error("DAILY BONUS STATUS ERROR:", error);
-        status.textContent = "Unable to check the daily bonus. Please try again.";
-        button.textContent = "TRY AGAIN";
+        status.textContent = uiText("dailyError");
+        button.textContent = uiText("tryAgain");
         button.disabled = false;
     }
 }
@@ -6895,7 +6895,7 @@ async function claimDailyBonus() {
     if (!button || button.disabled) return;
 
     button.disabled = true;
-    button.textContent = "CLAIMING...";
+    button.textContent = uiText("dailyClaiming");
     try {
         const data = await apiFetch("/api/daily-bonus/claim", { method: "POST" });
         if (!data || data.success !== true) {
@@ -6904,19 +6904,19 @@ async function claimDailyBonus() {
 
         await refreshBalance();
         if (data.claimed) {
-            status.textContent = "🎉 10 ETB added to your Play Balance. Come back tomorrow for another bonus!";
+            status.textContent = uiText("dailyAdded");
             button.textContent = "CLAIMED TODAY";
-            showToast("10 ETB daily bonus added to Play Balance!");
+            showToast(uiText("dailyToast"));
             haptic("success");
         } else {
-            status.textContent = "✅ You have already claimed today's bonus. Come back tomorrow!";
+            status.textContent = uiText("dailyAlreadyClaimed");
             button.textContent = "CLAIMED TODAY";
-            showToast("Today's daily bonus has already been claimed.");
+            showToast(uiText("dailyAlreadyToast"));
         }
         button.disabled = true;
     } catch (error) {
         console.error("DAILY BONUS CLAIM ERROR:", error);
-        status.textContent = error.message || "Could not claim daily bonus. Please try again.";
+        status.textContent = uiText("dailyError");
         button.textContent = "TRY AGAIN";
         button.disabled = false;
         haptic("error");
