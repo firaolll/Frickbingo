@@ -13671,7 +13671,9 @@ function updateLuckySpinPosition(){
   const showInfo = available >= 180;
   const infoSpace = showInfo ? 58 : 0;
   const wheelSize = Math.max(48, Math.min(88, available - infoSpace - (showInfo ? 8 : 4)));
-  const groupHeight = wheelSize + (showInfo ? infoSpace : 0) + (showInfo ? 8 : 0);\n  const groupTop = Math.max(0, Math.floor((available - groupHeight) / 2));\n  const wrap = card.querySelector(".lucky-spin-wheel-wrap");
+  const groupHeight = wheelSize + (showInfo ? infoSpace : 0) + (showInfo ? 8 : 0);
+  const groupTop = Math.max(0, Math.floor((available - groupHeight) / 2));
+  const wrap = card.querySelector(".lucky-spin-wheel-wrap");
   const wheel = document.getElementById("luckySpinWheel");
   const countdown = document.getElementById("luckySpinCountdown");
   const spinButton = document.getElementById("luckySpinGo");
