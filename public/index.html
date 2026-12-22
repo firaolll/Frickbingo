@@ -5526,27 +5526,7 @@ html,body{
 </button>
 
 
-<div id="luckySpinCard" class="lucky-spin-card lucky-spin-expanded" aria-label="Lucky Spin"
-      style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(61px + env(safe-area-inset-bottom) + 105px);width:min(360px,calc(100vw - 12px));height:180px;margin:0;padding:0 4px;border:0;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:center;background:transparent;box-shadow:none;overflow:visible;z-index:45">
-  <button class="lucky-spin-join" id="luckySpinJoin" onclick="joinLuckySpin()" style="display:none">JOIN</button>
-  <div class="lucky-spin-wheel-wrap" style="position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);flex:0 0 132px;width:132px;height:132px;margin:0;display:grid;place-items:center">
-    <div class="lucky-spin-wheel" id="luckySpinWheel"
-         style="position:relative;width:92%;height:92%;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffcf33 0 36deg,#6c2bd9 36deg 72deg,#ff007a 72deg 108deg,#ff8a00 108deg 144deg,#6c2bd9 144deg 180deg,#ffcf33 180deg 216deg,#ff007a 216deg 252deg,#ff8a00 252deg 288deg,#6c2bd9 288deg 324deg,#ffcf33 324deg);border:6px solid #ffe18a;box-shadow:0 0 26px rgba(255,190,40,.7),0 0 48px rgba(255,0,122,.22)">
-      <span style="position:relative;z-index:2;font-size:clamp(27px,9vw,40px)">🍀</span>
-      <div aria-hidden="true" style="position:absolute;inset:13px;border-radius:50%;background:#180d2b;border:2px solid rgba(255,255,255,.55)"></div>
-    </div>
-    <div class="lucky-spin-clock lucky-spin-countdown-center" id="luckySpinCountdown"
-         style="position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:block;width:78%;min-width:0;margin:0;padding:9px 3px;border:0;border-radius:12px;background:rgba(13,7,28,.9);color:#ffe078;font-size:clamp(15px,5.7vw,22px);font-weight:1000;letter-spacing:1px;text-align:center;box-shadow:0 0 16px rgba(255,170,45,.3);font-variant-numeric:tabular-nums">08:00:00</div>
-    <button class="lucky-spin-join" id="luckySpinGo" onclick="spinLuckySpin()"
-            style="display:none;position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:68%;min-width:0;height:46px;margin:0;padding:0 8px;border:2px solid #ffe18a;border-radius:24px;background:linear-gradient(110deg,#ffcf33,#ff7b38);color:#241033;font-size:17px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 20px rgba(255,175,40,.65)">PLAY</button>
-  </div>
-  <div class="lucky-spin-info" style="position:absolute;left:50%;top:145px;transform:translateX(-50%);width:100%;max-width:340px;padding:9px 12px;border:1px solid rgba(255,225,120,.85);border-radius:14px;background:linear-gradient(100deg,rgba(255,0,122,.96),rgba(255,138,0,.96));color:#fff;font-size:12px;font-weight:1000;line-height:1.4;letter-spacing:.35px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.45);box-shadow:0 0 15px rgba(255,138,0,.3)">🎁 FREE SPIN EVERY 8 HOURS<br>WIN 5–20 ETB • UP TO 10 WINNERS</div>
-  <div class="lucky-spin-title" style="display:none">LUCKY SPIN</div>
-  <div class="lucky-spin-sub" style="display:none">Spin for a chance to win <b>5–20 ETB</b>!</div>
-  <div class="lucky-spin-status" id="luckySpinStatus" style="display:none">Your free spin opens when the countdown ends.</div>
-  <div class="lucky-spin-meta" style="display:none"><span id="luckySpinEntries">0 joined</span><span id="luckySpinWinners">0 / 10 winners</span></div>
-  <div class="lucky-spin-note" id="luckySpinNote" style="display:none">One free spin per player. Maximum 10 winners per round.</div>
-</div>
+
 
 </section>  <!-- ==================================================  
      PAGE 2 CARD SELECTION  
@@ -6024,13 +6004,13 @@ html,body{
 <div class="content-panel daily-bonus-panel">
     <div class="content-title">🎁 Daily Login Bonus</div>
     <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
-        Claim your free <strong style="color:#ffd36a;">10 ETB</strong> Play Balance once every day.
+        Every 8 hours, the first 10 players can claim <strong style="color:#ffd36a;">10 ETB</strong>. The claim button appears in the Frick Bingo bot and stays open for 5 minutes.
     </div>
     <div id="dailyBonusStatus" style="font-size:11px;color:#c8b8e8;margin-bottom:10px;" aria-live="polite">
-        Check today's reward availability.
+        Check the next 8-hour reward round.
     </div>
     <button id="dailyBonusBtn" class="action-btn green" type="button" onclick="claimDailyBonus()">
-        🎁 CLAIM 10 ETB
+        🎁 CLAIM 10 ETB — FIRST 10
     </button>
 </div>
 
@@ -6908,33 +6888,41 @@ async function refreshBalance() {
     }
 }  
 
+function formatBonusCountdown(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    return hours > 0 ? `${hours}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s` : `${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
+}
+
 async function loadDailyBonusStatus() {
     const button = document.getElementById("dailyBonusBtn");
     const status = document.getElementById("dailyBonusStatus");
     if (!button || !status) return;
-
     button.disabled = true;
-    button.textContent = uiText("dailyChecking");
     try {
         const data = await apiFetch("/api/daily-bonus/status");
-        if (!data || data.success !== true) {
-            throw new Error(data?.error || "Could not check today's bonus.");
-        }
-
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not load bonus.");
         if (data.claimed) {
-            status.textContent = uiText("dailyAlready");
-            button.textContent = uiText("dailyClaimed");
-            button.disabled = true;
+            status.textContent = "You already claimed this round. Wait for the next 8-hour round.";
+            button.textContent = "CLAIMED"; button.disabled = true;
+        } else if (data.full) {
+            status.textContent = "All 10 rewards have been claimed. Wait for the next 8-hour round.";
+            button.textContent = "ROUND FULL"; button.disabled = true;
+        } else if (data.isOpen) {
+            status.textContent = `LIVE NOW — ${data.winnerCount}/10 claimed. Claim in the Telegram bot. ${formatBonusCountdown(data.expiresAt - data.serverTime)} left.`;
+            button.textContent = "OPEN TELEGRAM BOT"; button.disabled = false;
+            button.onclick = () => window.open("https://t.me/" + (window.BOT_USERNAME || ""), "_blank");
         } else {
-            status.textContent = uiText("dailyReady");
-            button.textContent = uiText("dailyClaim");
-            button.disabled = false;
+            status.textContent = `Next 10 ETB reward opens in ${formatBonusCountdown(data.opensAt - data.serverTime)}. First 10 players only; 5-minute claim window.`;
+            button.textContent = "WAIT FOR BOT BUTTON"; button.disabled = true;
+            button.onclick = loadDailyBonusStatus;
         }
     } catch (error) {
-        console.error("DAILY BONUS STATUS ERROR:", error);
-        status.textContent = uiText("dailyError");
-        button.textContent = uiText("tryAgain");
-        button.disabled = false;
+        console.error("8-HOUR BONUS STATUS ERROR:", error);
+        status.textContent = "Could not load bonus status. Please try again.";
+        button.textContent = "RETRY"; button.disabled = false; button.onclick = loadDailyBonusStatus;
     }
 }
 
@@ -6942,34 +6930,15 @@ async function claimDailyBonus() {
     const button = document.getElementById("dailyBonusBtn");
     const status = document.getElementById("dailyBonusStatus");
     if (!button || button.disabled) return;
-
-    button.disabled = true;
-    button.textContent = uiText("dailyClaiming");
+    button.disabled = true; button.textContent = "CLAIMING...";
     try {
         const data = await apiFetch("/api/daily-bonus/claim", { method: "POST" });
-        if (!data || data.success !== true) {
-            throw new Error(data?.error || "Could not claim daily bonus.");
-        }
-
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not claim bonus.");
         await refreshBalance();
-        if (data.claimed) {
-            status.textContent = uiText("dailyAdded");
-            button.textContent = "CLAIMED TODAY";
-            showToast(uiText("dailyToast"));
-            haptic("success");
-        } else {
-            status.textContent = uiText("dailyAlreadyClaimed");
-            button.textContent = "CLAIMED TODAY";
-            showToast(uiText("dailyAlreadyToast"));
-        }
+        if (data.claimed) { status.textContent = "You received 10 ETB in your Play Wallet!"; button.textContent = "CLAIMED"; showToast("10 ETB added to Play Wallet!"); haptic("success"); }
+        else { status.textContent = data.reason === "full" ? "All 10 rewards have been claimed." : data.reason === "already" ? "You already claimed this round." : "The 5-minute claim window is closed."; button.textContent = "NOT AVAILABLE"; haptic("error"); }
         button.disabled = true;
-    } catch (error) {
-        console.error("DAILY BONUS CLAIM ERROR:", error);
-        status.textContent = uiText("dailyError");
-        button.textContent = "TRY AGAIN";
-        button.disabled = false;
-        haptic("error");
-    }
+    } catch (error) { console.error("8-HOUR BONUS CLAIM ERROR:", error); status.textContent = error.message || "Could not claim bonus."; button.textContent = "TRY AGAIN"; button.disabled = false; haptic("error"); }
 }
 
 function formatWalletTransactionDate(value) {
