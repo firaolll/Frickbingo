@@ -6540,6 +6540,13 @@ function applyAppLanguage(language) {
         if (icon) button.appendChild(icon);
         button.append(" " + uiText(navLabels[index] || "home"));
     });
+    setUI("#historyPage .app-header .logo", "history");
+    setUI("#historyPage .content-title", "history");
+    setUI("#walletPage .wallet-transactions-panel .content-title", "depositHistory");
+    const historyLoading = document.querySelector("#historyPage .empty-state");
+    if (historyLoading && historyLoading.textContent.includes("Loading")) historyLoading.textContent = appLanguage === "am" ? "የጨዋታ ታሪክ በመጫን ላይ..." : appLanguage === "om" ? "Seenaa taphaa fe'amaa jira..." : appLanguage === "ti" ? "ታሪኽ ጸወታ ይጽዕን ኣሎ..." : "Loading game history...";
+    const weeklyClaim = document.getElementById("weeklyRewardBtn");
+    if (weeklyClaim && weeklyClaim.textContent.includes("CLAIM WEEKLY REWARD")) weeklyClaim.textContent = uiText("weeklyClaim");
     setUI("#scorePage .app-header .logo", "score");
     setUI("#scorePage .content-title", "topPlayers");
     setUI("#scoreList", "loadingScores");
