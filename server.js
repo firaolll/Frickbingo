@@ -8009,6 +8009,27 @@ const localizedCommandSets = {
         ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጻወት"],["balance","💰 ቀሪ ሕሳብ ዋሌት"],["deposit","📥 ገንዘብ ኣእቱ"],["withdraw","📤 ገንዘብ ኣውጽእ"],["spin","🍀 ዙር ዕድል"],["history","📜 ታሪኽ ጸወታ"],["top","🏆 ቀዳሞት ተጻወትቲ"],["help","❓ ሓገዝን ደገፍን"],["language","🌍 ቋንቋ ቀይር"]
     ]
 };
+// Apply the player's chosen language to Telegram's native command menu
+// for this individual chat (independent of the Telegram app's UI language).
+async function setPlayerTelegramCommandMenu(chatId, language) {
+    if (!bot || !chatId) return;
+    const code = normalizeLanguage(language);
+    const commands = code === "en"
+        ? [
+            ["start","🚀 Start Frick Bingo"],["play","🎮 Play Bingo"],
+            ["balance","💰 Check Wallet Balance"],["deposit","📥 Deposit Money"],
+            ["withdraw","📤 Withdraw Money"],["spin","🍀 Lucky Spin"],
+            ["history","📜 Game History"],["top","🏆 Top Players"],
+            ["help","❓ Help and Support"],["language","🌍 Change language"]
+        ]
+        : localizedCommandSets[code];
+    if (!commands) return;
+    await bot.setMyCommands(
+        commands.map(([command, description]) => ({command, description})),
+        {scope:{type:"chat",chat_id:Number(chatId)}}
+    );
+}
+
 for (const [languageCode, commands] of Object.entries(localizedCommandSets)) {
     bot.setMyCommands(
         commands.map(([command, description]) => ({ command, description })),
@@ -9555,6 +9576,11 @@ async function handlePlayerMenuCallback(query, data, chatId) {
     if (data.startsWith("language:")) {
         const language = normalizeLanguage(data.split(":")[1]);
         setPlayerLanguage(query.from.id, language);
+        try {
+            await setPlayerTelegramCommandMenu(chatId, language);
+        } catch (error) {
+            console.error("Could not update this player's Telegram command menu:", error.message);
+        }
         const messages = {
             en: "✅ Language changed to English.",
             am: "✅ ቋንቋው ወደ አማርኛ ተቀይሯል።",
