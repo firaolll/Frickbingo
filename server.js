@@ -1880,46 +1880,63 @@ function claimEightHourBonus(user, roundKey, now = Date.now()) {
     return { ...result, round };
 }
 
+// DAILY LOGIN BONUS: one claim per Ethiopia calendar day.
 app.get("/api/daily-bonus/status", auth, (req, res) => {
     try {
-        const now = Date.now();
-        const round = getEightHourBonusRound(now);
-        const claim = db.prepare("SELECT claimed_at FROM eight_hour_bonus_claims WHERE round_key = ? AND user_id = ?")
-            .get(round.round_key, req.user.id);
-        const winnerCount = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?")
-            .get(round.round_key).total;
-        const isOpen = now >= round.opens_at && now < round.expires_at && winnerCount < EIGHT_HOUR_BONUS_MAX_WINNERS;
-        return res.json({
-            success: true, bonus: DAILY_LOGIN_BONUS, intervalHours: 8,
-            roundKey: round.round_key, opensAt: round.opens_at, expiresAt: round.expires_at,
-            serverTime: now, claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS,
-            maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS, winnerCount,
-            claimed: Boolean(claim), isOpen, full: winnerCount >= EIGHT_HOUR_BONUS_MAX_WINNERS,
-            claimedAt: claim?.claimed_at || null
-        });
+        const today = getEthiopiaDateKey();
+        const claim = db.prepare("SELECT amount, created_at FROM daily_bonus_claims WHERE user_id = ? AND claim_date = ?")
+            .get(req.user.id, today);
+        return res.json({ success: true, bonus: DAILY_LOGIN_BONUS, claimDate: today,
+            claimed: Boolean(claim), claimedAt: claim?.created_at || null, timezone: "Africa/Addis_Ababa" });
     } catch (error) {
-        console.error("8-HOUR BONUS STATUS ERROR:", error);
-        return res.status(500).json({ success: false, error: "Could not load bonus status." });
+        console.error("DAILY LOGIN BONUS STATUS ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not load daily bonus." });
     }
 });
 
 app.post("/api/daily-bonus/claim", auth, (req, res) => {
     try {
-        const round = getEightHourBonusRound();
-        const result = claimEightHourBonus(req.user, round.round_key);
+        const today = getEthiopiaDateKey();
+        const result = db.transaction(() => {
+            const inserted = db.prepare(`
+                INSERT OR IGNORE INTO daily_bonus_claims (user_id, claim_date, amount)
+                VALUES (?, ?, ?)
+            `).run(req.user.id, today, DAILY_LOGIN_BONUS);
+            if (inserted.changes !== 1) return { claimed: false, reason: "already" };
+            db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
+                .run(DAILY_LOGIN_BONUS, req.user.id);
+            return { claimed: true, reason: "claimed" };
+        })();
         const user = db.prepare("SELECT balance, play_balance FROM users WHERE id = ?").get(req.user.id);
+        return res.json({ success: true, ...result, bonus: result.claimed ? DAILY_LOGIN_BONUS : 0,
+            mainBalance: num(user.balance), playBalance: num(user.play_balance), claimDate: today });
+    } catch (error) {
+        console.error("DAILY LOGIN BONUS CLAIM ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not claim daily bonus." });
+    }
+});
+
+// Separate 8-hour lucky-player event. The Mini App button opens the bot;
+// only the Telegram bot's time-limited claim button awards this bonus.
+app.get("/api/eight-hour-bonus/status", auth, async (req, res) => {
+    try {
+        const now = Date.now();
+        const round = getEightHourBonusRound(now);
         const winnerCount = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?")
             .get(round.round_key).total;
-        return res.json({
-            success: true, claimed: result.claimed, reason: result.reason,
-            bonus: result.claimed ? DAILY_LOGIN_BONUS : 0,
-            mainBalance: num(user.balance), playBalance: num(user.play_balance),
-            winnerCount, maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS,
-            opensAt: round.opens_at, expiresAt: round.expires_at
-        });
+        const claim = db.prepare("SELECT 1 FROM eight_hour_bonus_claims WHERE round_key = ? AND user_id = ?")
+            .get(round.round_key, req.user.id);
+        const botUsername = await getBotUsername();
+        return res.json({ success: true, bonus: DAILY_LOGIN_BONUS, roundKey: round.round_key,
+            opensAt: round.opens_at, expiresAt: round.expires_at, serverTime: now,
+            claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS, maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS,
+            winnerCount, claimed: Boolean(claim),
+            isOpen: now >= round.opens_at && now < round.expires_at && winnerCount < EIGHT_HOUR_BONUS_MAX_WINNERS,
+            full: winnerCount >= EIGHT_HOUR_BONUS_MAX_WINNERS,
+            botLink: botUsername ? `https://t.me/${botUsername}?start=bonus` : null });
     } catch (error) {
-        console.error("8-HOUR BONUS CLAIM ERROR:", error);
-        return res.status(500).json({ success: false, error: "Could not claim bonus." });
+        console.error("8-HOUR LUCKY BONUS STATUS ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not load lucky bonus." });
     }
 });
 
