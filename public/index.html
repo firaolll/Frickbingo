@@ -6636,9 +6636,7 @@ function applyAppLanguage(language) {
     setUI("#profileDepositPanel label[for='profileDepositSms']", "paymentSms");
     setUI("#profileWithdrawPanel label[for='profileWithdrawPhone']", "phoneNumber");
     setUI("#profileWithdrawPanel label[for='profileWithdrawAmount']", "withdrawAmount");
-    const gameControls = document.querySelectorAll(".game-control-row");
-    if (gameControls[0]) gameControls[0].textContent = uiText("automatic");
-    if (gameControls[1]) gameControls[1].textContent = uiText("voice");
+    // Keep Auto Call and Voice labels in English and preserve their switch elements.
     document.querySelectorAll(".header-btn").forEach(button => {
         if (button.textContent.trim() === "← Back") button.textContent = uiText("back");
         if (button.textContent.trim() === "Rule") button.textContent = uiText("ruleBtn");
@@ -13952,4 +13950,113 @@ document.addEventListener(
 #profilePage .profile-action-panel select:focus{border-color:#c39aff;box-shadow:0 0 0 2px rgba(195,154,255,.15)}
 #profilePage .profile-submit-btn{width:100%;min-height:48px;margin-top:16px;border-radius:12px;font-weight:900}
 #profilePage .profile-submit-btn:disabled{opacity:.55;cursor:wait}
+
+/* LIVE GAME: keep Auto Call and Voice compact, English-only, and never over the switches. */
+#page3 .controls-card{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:4px !important;
+    padding:5px !important;
+    overflow:hidden;
+}
+#page3 .control-title{
+    grid-column:1 / -1;
+    margin:0 0 2px !important;
+    font-size:9px !important;
+    line-height:1.2 !important;
+}
+#page3 .game-control-row{
+    display:flex !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    min-width:0 !important;
+    min-height:30px !important;
+    height:30px !important;
+    padding:4px 5px !important;
+    gap:4px !important;
+    margin:0 !important;
+    overflow:hidden !important;
+}
+#page3 .control-text{
+    display:block !important;
+    flex:1 1 auto !important;
+    min-width:0 !important;
+    overflow:hidden !important;
+    white-space:nowrap !important;
+}
+#page3 .control-text strong{
+    display:block !important;
+    font-size:9px !important;
+    line-height:1.1 !important;
+    white-space:nowrap !important;
+}
+#page3 .control-text small{
+    display:none !important;
+}
+#page3 .control-icon{
+    flex:0 0 auto !important;
+    font-size:11px !important;
+}
+#page3 .game-control-row .switch{
+    flex:0 0 20px !important;
+    width:20px !important;
+    height:11px !important;
+    margin-left:auto !important;
+}
+#page3 .game-control-row .switch::after{
+    width:7px !important;
+    height:7px !important;
+    top:2px !important;
+    left:2px !important;
+}
+#page3 .game-control-row .switch.on::after{
+    left:11px !important;
+}
+/* Give the live ball more prominence and tighten the called-number summary. */
+#page3 .current-ball-card{
+    min-height:74px !important;
+    height:74px !important;
+    flex:0 0 74px !important;
+    padding:6px !important;
+}
+#page3 .current-ball-label{
+    font-size:8px !important;
+}
+#page3 .current-ball{
+    font-size:27px !important;
+    line-height:32px !important;
+}
+#page3 .ball-ring{
+    width:54px !important;
+    height:54px !important;
+    top:30px !important;
+}
+#page3 .called-count-card{
+    min-height:38px !important;
+    height:38px !important;
+    flex:0 0 38px !important;
+    padding:3px 5px !important;
+}
+#page3 .called-count-label{
+    font-size:7px !important;
+    line-height:1.1 !important;
+}
+#page3 .called-count-value{
+    margin-top:0 !important;
+    font-size:12px !important;
+    line-height:1.1 !important;
+}
+#page3 .called-progress{
+    height:2px !important;
+    margin-top:2px !important;
+}
+#page3 .last-called-line{
+    margin-top:1px !important;
+    font-size:6px !important;
+    line-height:1 !important;
+}
+#page3 .last-called-line strong{
+    font-size:7px !important;
+}
+
 </style>
