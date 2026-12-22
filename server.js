@@ -8532,7 +8532,7 @@ Your account is registered. Choose an option below.`,
                     await sendBotMessage(chatId, "🍀 You have already received the lucky bonus for this round.");
                 } else if (now >= bonusRound.opens_at && now < bonusRound.expires_at && bonusCount < EIGHT_HOUR_BONUS_MAX_WINNERS) {
                     await sendBotMessage(chatId,
-                        "🎁 <b>LUCKY PLAYER BONUS IS OPEN!</b>\\n\\nThe first 10 players can receive <b>10 ETB</b>. Tap CLAIM now. This button expires when the 5-minute window ends.",
+                        "🎁 <b>LUCKY PLAYER BONUS IS OPEN!</b>\n\nThe first 10 players can receive <b>10 ETB</b>. Tap CLAIM now. This button expires when the 5-minute window ends.",
                         { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{
                             text: "🎁 CLAIM 10 ETB — FIRST 10",
                             callback_data: `claim_8h_bonus:${bonusRound.round_key}`
