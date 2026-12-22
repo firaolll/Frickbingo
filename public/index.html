@@ -14156,4 +14156,83 @@ document.addEventListener(
 #page3 .last-called-line{font-size:5px !important;margin-top:1px !important;}
 #page3 .last-called-line strong{font-size:7px !important;}
 
+
+/* Reference-inspired current ball: white bingo ball, gold rim and purple number.
+   Keep the existing arrival animation and card/ring flash effects. */
+#page3 .current-ball-card{
+    height:96px !important;
+    min-height:96px !important;
+    flex:0 0 96px !important;
+    padding:5px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    gap:2px !important;
+    border-radius:18px !important;
+    background:linear-gradient(145deg,#2b1748 0%,#1a1032 100%) !important;
+}
+#page3 .current-ball-label{
+    position:relative !important;
+    z-index:3 !important;
+    font-size:7px !important;
+    line-height:9px !important;
+    letter-spacing:1px !important;
+}
+#page3 .current-ball{
+    width:66px !important;
+    height:66px !important;
+    min-width:66px !important;
+    min-height:66px !important;
+    margin:0 !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    border:5px solid #f5c400 !important;
+    border-radius:50% !important;
+    background:radial-gradient(circle at 38% 30%,#ffffff 0%,#ffffff 68%,#f0edf7 100%) !important;
+    color:#7100c9 !important;
+    font-size:25px !important;
+    line-height:1 !important;
+    font-weight:1000 !important;
+    letter-spacing:-.7px !important;
+    text-shadow:0 1px 1px rgba(74,0,125,.12) !important;
+    box-shadow:
+        0 0 0 2px rgba(255,215,0,.18),
+        0 0 13px rgba(255,196,0,.48),
+        0 0 25px rgba(255,196,0,.22),
+        inset 0 2px 5px rgba(255,255,255,.95) !important;
+}
+#page3 .current-ball.ball-arrival{
+    animation:bingoBallArrival 560ms cubic-bezier(.2,.85,.25,1) !important;
+}
+#page3 .current-ball-card .ball-ring{
+    width:74px !important;
+    height:74px !important;
+    top:21px !important;
+    border:2px solid rgba(255,205,0,.28) !important;
+    box-shadow:0 0 18px rgba(255,196,0,.18) !important;
+}
+@media(max-height:640px){
+    #page3 .current-ball-card{
+        height:92px !important;
+        min-height:92px !important;
+        flex-basis:92px !important;
+    }
+    #page3 .current-ball{
+        width:62px !important;
+        height:62px !important;
+        min-width:62px !important;
+        min-height:62px !important;
+        font-size:23px !important;
+    }
+    #page3 .current-ball-card .ball-ring{
+        width:70px !important;
+        height:70px !important;
+        top:20px !important;
+    }
+}
+
 </style>
