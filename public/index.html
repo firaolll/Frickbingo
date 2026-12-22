@@ -6002,15 +6002,28 @@ html,body{
 
 
 <div class="content-panel daily-bonus-panel">
-    <div class="content-title">🎁 Daily Login Bonus</div>
-    <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
-        Every 8 hours, the first 10 players can claim <strong style="color:#ffd36a;">10 ETB</strong>. The claim button appears in the Frick Bingo bot and stays open for 5 minutes.
+    <div class="content-title" id="dailyBonusTitle">🎁 Daily Login Bonus</div>
+    <div id="dailyBonusDescription" style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
+        Claim your free 10 ETB Play Balance once every day.
     </div>
     <div id="dailyBonusStatus" style="font-size:11px;color:#c8b8e8;margin-bottom:10px;" aria-live="polite">
-        Check the next 8-hour reward round.
+        Check today's reward availability.
     </div>
     <button id="dailyBonusBtn" class="action-btn green" type="button" onclick="claimDailyBonus()" disabled>
-        🎁 CLAIM 10 ETB — FIRST 10
+        🎁 CLAIM 10 ETB
+    </button>
+</div>
+
+<div class="content-panel daily-bonus-panel" id="eightHourBonusPanel">
+    <div class="content-title" id="eightHourBonusTitle">🍀 Lucky Player Bonus</div>
+    <div id="eightHourBonusDescription" style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
+        Every 8 hours, 10 lucky players can receive 10 ETB. Tap Receive to open the Telegram bot. The bot claim button is available for 5 minutes only.
+    </div>
+    <div id="eightHourBonusStatus" style="font-size:11px;color:#c8b8e8;margin-bottom:10px;" aria-live="polite">
+        Loading the next lucky bonus round...
+    </div>
+    <button id="eightHourBonusBtn" class="action-btn green" type="button" disabled>
+        🍀 RECEIVE IN BOT
     </button>
 </div>
 
@@ -6547,6 +6560,21 @@ function applyAppLanguage(language) {
         if (element) element.textContent = uiText(key);
     };
     setUI("#page1 .header-btn", "ruleBtn");
+    const bonusLabels = {
+        dailyBonusTitle: "dailyTitle", dailyBonusDescription: "dailyDescription",
+        eightHourBonusTitle: "luckyTitle", eightHourBonusDescription: "luckyDescription"
+    };
+    for (const [id, key] of Object.entries(bonusLabels)) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = uiText(key);
+    }
+    const dailyButton = document.getElementById("dailyBonusBtn");
+    if (dailyButton && (dailyButton.disabled || dailyButton.textContent.includes("CLAIM"))) {
+        loadDailyBonusStatus();
+    }
+    const luckyButton = document.getElementById("eightHourBonusBtn");
+    if (luckyButton) loadEightHourBonusStatus();
+
     setUI("#page1 .ready-button", "playBingo");
     setUI("#luckySpinJoin", "join");
     setUI("#luckySpinGo", "play");
@@ -6904,27 +6932,24 @@ async function loadDailyBonusStatus() {
     const status = document.getElementById("dailyBonusStatus");
     if (!button || !status) return;
     button.disabled = true;
+    button.textContent = uiText("dailyChecking");
     try {
         const data = await apiFetch("/api/daily-bonus/status");
-        if (!data || data.success !== true) throw new Error(data?.error || "Could not load bonus.");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not load daily bonus.");
         if (data.claimed) {
-            status.textContent = "You already claimed this round. Wait for the next 8-hour round.";
-            button.textContent = "CLAIMED"; button.disabled = true;
-        } else if (data.full) {
-            status.textContent = "All 10 rewards have been claimed. Wait for the next 8-hour round.";
-            button.textContent = "ROUND FULL"; button.disabled = true;
-        } else if (data.isOpen) {
-            status.textContent = `LIVE NOW — ${data.winnerCount}/10 claimed. Claim in the Telegram bot. ${formatBonusCountdown(data.expiresAt - data.serverTime)} left.`;
-            button.textContent = "CLAIM IN TELEGRAM BOT"; button.disabled = true; button.onclick = null;
+            status.textContent = uiText("dailyAlready");
+            button.textContent = uiText("dailyClaimed");
+            button.disabled = true;
         } else {
-            status.textContent = `Next 10 ETB reward opens in ${formatBonusCountdown(data.opensAt - data.serverTime)}. First 10 players only; 5-minute claim window.`;
-            button.textContent = "WAIT FOR BOT BUTTON"; button.disabled = true;
-            button.onclick = loadDailyBonusStatus;
+            status.textContent = uiText("dailyReady");
+            button.textContent = uiText("dailyClaim");
+            button.disabled = false;
         }
     } catch (error) {
-        console.error("8-HOUR BONUS STATUS ERROR:", error);
-        status.textContent = "Could not load bonus status. Please try again.";
-        button.textContent = "RETRY"; button.disabled = false; button.onclick = loadDailyBonusStatus;
+        console.error("DAILY BONUS STATUS ERROR:", error);
+        status.textContent = uiText("dailyError");
+        button.textContent = uiText("tryAgain");
+        button.disabled = false;
     }
 }
 
@@ -6932,15 +6957,70 @@ async function claimDailyBonus() {
     const button = document.getElementById("dailyBonusBtn");
     const status = document.getElementById("dailyBonusStatus");
     if (!button || button.disabled) return;
-    button.disabled = true; button.textContent = "CLAIMING...";
+    button.disabled = true;
+    button.textContent = uiText("dailyClaiming");
     try {
         const data = await apiFetch("/api/daily-bonus/claim", { method: "POST" });
-        if (!data || data.success !== true) throw new Error(data?.error || "Could not claim bonus.");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not claim daily bonus.");
         await refreshBalance();
-        if (data.claimed) { status.textContent = "You received 10 ETB in your Play Wallet!"; button.textContent = "CLAIMED"; showToast("10 ETB added to Play Wallet!"); haptic("success"); }
-        else { status.textContent = data.reason === "full" ? "All 10 rewards have been claimed." : data.reason === "already" ? "You already claimed this round." : "The 5-minute claim window is closed."; button.textContent = "NOT AVAILABLE"; haptic("error"); }
+        if (data.claimed) {
+            status.textContent = uiText("dailyAdded");
+            button.textContent = uiText("dailyClaimed");
+            showToast(uiText("dailyToast"));
+            haptic("success");
+        } else {
+            status.textContent = uiText("dailyAlreadyClaimed");
+            button.textContent = uiText("dailyClaimed");
+            showToast(uiText("dailyAlreadyToast"));
+            haptic("error");
+        }
         button.disabled = true;
-    } catch (error) { console.error("8-HOUR BONUS CLAIM ERROR:", error); status.textContent = error.message || "Could not claim bonus."; button.textContent = "TRY AGAIN"; button.disabled = false; haptic("error"); }
+    } catch (error) {
+        console.error("DAILY BONUS CLAIM ERROR:", error);
+        status.textContent = error.message || uiText("dailyError");
+        button.textContent = uiText("tryAgain");
+        button.disabled = false;
+        haptic("error");
+    }
+}
+
+async function loadEightHourBonusStatus() {
+    const button = document.getElementById("eightHourBonusBtn");
+    const status = document.getElementById("eightHourBonusStatus");
+    if (!button || !status) return;
+    button.disabled = true;
+    try {
+        const data = await apiFetch("/api/eight-hour-bonus/status");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not load lucky bonus.");
+        if (data.claimed) {
+            status.textContent = uiText("luckyAlready");
+            button.textContent = uiText("luckyClaimed");
+            button.disabled = true;
+        } else if (data.full) {
+            status.textContent = uiText("luckyFull");
+            button.textContent = uiText("luckyFullButton");
+            button.disabled = true;
+        } else {
+            const remaining = data.isOpen ? data.expiresAt - data.serverTime : data.opensAt - data.serverTime;
+            status.textContent = data.isOpen
+                ? uiText("luckyOpen", { count: data.winnerCount, time: formatBonusCountdown(remaining) })
+                : uiText("luckyNext", { time: formatBonusCountdown(remaining) });
+            button.textContent = uiText("luckyReceive");
+            button.disabled = !data.botLink;
+            button.onclick = () => {
+                if (!data.botLink) return;
+                const tg = window.Telegram?.WebApp;
+                if (tg?.openTelegramLink) tg.openTelegramLink(data.botLink);
+                else window.open(data.botLink, "_blank");
+            };
+        }
+    } catch (error) {
+        console.error("8-HOUR LUCKY BONUS STATUS ERROR:", error);
+        status.textContent = uiText("luckyError");
+        button.textContent = uiText("tryAgain");
+        button.disabled = false;
+        button.onclick = loadEightHourBonusStatus;
+    }
 }
 
 function formatWalletTransactionDate(value) {
