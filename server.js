@@ -1433,6 +1433,62 @@ try {
     console.error("LANGUAGE MIGRATION ERROR:", error.message);
 }
 const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"];
+function playerLanguage(telegramId) {
+    return normalizeLanguage(getUserByTelegramId(telegramId)?.language);
+}
+function playerText(telegramId, key, values = {}) {
+    const lang = playerLanguage(telegramId);
+    const messages = {
+        openGame: { en: playerText(msg.from.id, "openGame"), am: "🎮 FRICK BINGO ተጫወት", om: "🎮 FRICK BINGO TAPHI", ti: "🎮 FRICK BINGO ተጻወት" },
+        playPrompt: { en: playerText(msg.from.id, "playPrompt"), am: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", om: "🎮 Frick Bingo banuuf armaan gadii tuqaa.", ti: "🎮 Frick Bingo ንምኽፋት ኣብ ታሕቲ ጠውቑ።" },
+        openSpin: { en: playerText(msg.from.id, "openSpin"), am: "🍀 የዕድል ጎማ ክፈት", om: "🍀 LUCKY SPIN BANI", ti: "🍀 LUCKY SPIN ክፈት" },
+        depositChoose: {
+            en: "Choose your deposit payment method:",
+            am: "የተቀማጭ ክፍያ ዘዴዎን ይምረጡ።",
+            om: "Mala kaffaltii maallaqa galchuu filadhaa:",
+            ti: "ኣገባብ ክፍሊት ተቐማጢ ምረጹ:"
+        },
+        depositSend: {
+            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum {min} ETB).",
+            am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921\n\n2. የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
+            om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921\n\n2. Maallaqa ergitan galchaa (xiqqaate {min} ETB).",
+            ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921\n\n2. ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
+        },
+        depositAmountInvalid: {
+            en: "❌ Enter a valid amount of at least {min} ETB.",
+            am: "❌ ቢያንስ {min} ETB የሆነ ትክክለኛ መጠን ያስገቡ።",
+            om: "❌ Maallaqa sirrii xiqqaate {min} ETB galchaa.",
+            ti: "❌ ብውሑዱ {min} ETB ዝኾነ ቅኑዕ መጠን ኣእትዉ።"
+        },
+        depositSmsPrompt: {
+            en: "3. Paste the full payment SMS / confirmation you received from {method}.",
+            am: "3. ከ{method} የደረሰዎትን ሙሉ የክፍያ SMS / ማረጋገጫ እዚህ ይለጥፉ።",
+            om: "3. SMS kaffaltii / mirkaneessa {method} irraa argattan guutuu asitti maxxansaa.",
+            ti: "3. ካብ {method} ዝተቐበልኩምዎ ምሉእ SMS ክፍሊት / መረጋገጺ ኣብዚ ለጥፉ።"
+        },
+        depositSmsInvalid: {
+            en: "❌ Please paste the full payment SMS or confirmation.",
+            am: "❌ እባክዎ ሙሉ የክፍያ SMS ወይም ማረጋገጫ ይለጥፉ።",
+            om: "❌ Maaloo SMS kaffaltii ykn mirkaneessa guutuu maxxansaa.",
+            ti: "❌ በጃኹም ምሉእ SMS ክፍሊት ወይ መረጋገጺ ለጥፉ።"
+        },
+        depositMissingUser: {
+            en: "❌ Player account not found. Please use /start.",
+            am: "❌ የተጫዋች መለያው አልተገኘም። /start ይጠቀሙ።",
+            om: "❌ Herregni taphataa hin argamne. /start fayyadamaa.",
+            ti: "❌ ኣካውንት ተጻዋታይ ኣይተረኽበን። /start ተጠቀሙ።"
+        },
+        depositReceived: {
+            en: "✅ Your deposit request has been received.\n\n💰 Amount: {amount} ETB\n📌 Status: PENDING\n\n⏳ The amount will be added to your Play Wallet after admin approval.",
+            am: "✅ የተቀማጭ ጥያቄዎ ደርሶናል።\n\n💰 መጠን፦ {amount} ETB\n📌 ሁኔታ፦ በመጠባበቅ ላይ\n\n⏳ አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
+            om: "✅ Gaaffiin maallaqa galchuu keessan nu gaheera.\n\n💰 Baay’ina: {amount} ETB\n📌 Haala: EEGGAA JIRA\n\n⏳ Erga admin mirkaneessee booda Play Wallet keessan keessa seena.",
+            ti: "✅ ሕቶ ተቐማጢኹም ተቐቢልናዮ።\n\n💰 መጠን፦ {amount} ETB\n📌 ኩነታት፦ ይጽበ ኣሎ\n\n⏳ ኣማሓዳሪ ምስ ኣጽደቖ ገንዘብ ናብ Play Wallet ይኣቱ።"
+        }
+    };
+    let message = (messages[key] && messages[key][lang]) || messages[key]?.en || key;
+    for (const [name, value] of Object.entries(values)) message = message.replaceAll("{" + name + "}", String(value));
+    return message;
+}
 const LANGUAGE_NAMES = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
 function normalizeLanguage(value) {
     const code = String(value || "en").toLowerCase();
@@ -7885,6 +7941,24 @@ bot.setMyCommands([
     console.error("❌ Could not register Telegram commands:", error.message);
 });
 
+const localizedCommandSets = {
+    am: [
+        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጫወት"],["balance","💰 ዋሌት ቀሪ ሂሳብ"],["deposit","📥 ገንዘብ አስገባ"],["withdraw","📤 ገንዘብ አውጣ"],["spin","🍀 የዕድል ጎማ"],["history","📜 የጨዋታ ታሪክ"],["top","🏆 ከፍተኛ ተጫዋቾች"],["help","❓ እገዛ እና ድጋፍ"],["language","🌍 ቋንቋ ቀይር"]
+    ],
+    om: [
+        ["start","🚀 Frick Bingo jalqabi"],["play","🎮 Bingo taphadhu"],["balance","💰 Baalansii wallettii"],["deposit","📥 Maallaqa galchi"],["withdraw","📤 Maallaqa baasi"],["spin","🍀 Marsaa carraa"],["history","📜 Seenaa taphaa"],["top","🏆 Taphattoota olaanoo"],["help","❓ Gargaarsa"],["language","🌍 Afaan jijjiiri"]
+    ],
+    ti: [
+        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጻወት"],["balance","💰 ቀሪ ሕሳብ ዋሌት"],["deposit","📥 ገንዘብ ኣእቱ"],["withdraw","📤 ገንዘብ ኣውጽእ"],["spin","🍀 ዙር ዕድል"],["history","📜 ታሪኽ ጸወታ"],["top","🏆 ቀዳሞት ተጻወትቲ"],["help","❓ ሓገዝን ደገፍን"],["language","🌍 ቋንቋ ቀይር"]
+    ]
+};
+for (const [languageCode, commands] of Object.entries(localizedCommandSets)) {
+    bot.setMyCommands(
+        commands.map(([command, description]) => ({ command, description })),
+        { language_code: languageCode }
+    ).catch(error => console.error("Could not set localized Telegram commands:", languageCode, error.message));
+}
+
 bot.setChatMenuButton({
     menu_button: WEB_APP_URL
         ? {
@@ -8995,7 +9069,7 @@ bot.onText(
         const chatId = msg.chat.id;
 
         userState[chatId] = { step: "deposit_method" };
-        await sendBotMessage(chatId, "Choose your deposit payment method:", {
+        await sendBotMessage(chatId, playerText(msg.from.id, "depositChoose"), {
             reply_markup: { inline_keyboard: [[
                 { text: "Telebirr", callback_data: "deposit_method:telebirr" },
                 { text: "CBEbirr", callback_data: "deposit_method:cbebirr" }
@@ -9229,7 +9303,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
                 await sendBotMessage(
                     chatId,
-                    "❌ እባክዎ ከ10 ብር ጀምሮ ትክክለኛ የገንዘብ መጠን ያስገቡ።"
+                    playerText(msg.from.id, "depositAmountInvalid", { min: MIN_DEPOSIT })
                 );
 
                 return;
@@ -9243,7 +9317,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
             await sendBotMessage(
                 chatId,
-                `3. 🧾 በ${state.paymentMethod || "Telebirr"} የላኩበትን SMS / የክፍያ ማረጋገጫ እዚህ ፓስት ያድርጉ።`
+                playerText(msg.from.id, "depositSmsPrompt", { method: state.paymentMethod || "Telebirr" })
             );
 
             return;
@@ -9262,7 +9336,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
                 await sendBotMessage(
                     chatId,
-                    "❌ እባክዎ ትክክለኛውን የቴሌ ብር SMS ይላኩ።"
+                    playerText(msg.from.id, "depositSmsInvalid")
                 );
 
                 return;
@@ -9275,7 +9349,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
                 await sendBotMessage(
                     chatId,
-                    "❌ ተጠቃሚው አልተመዘገበም።"
+                    playerText(msg.from.id, "depositMissingUser")
                 );
 
                 delete userState[chatId];
@@ -9316,12 +9390,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             // Tell user
             await sendBotMessage(
                 chatId,
-                `✅ የገቢ ጥያቄዎ ተቀብሏል።
-
-💰 መጠን: ${state.amount} ETB
-📌 Status: PENDING
-
-⏳ አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይጨመራል።`
+                playerText(msg.from.id, "depositReceived", { amount: state.amount })
             );
 
 
@@ -9412,7 +9481,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         const method = methodRaw === "cbebirr" ? "CBEbirr" : "Telebirr";
         if (flow === "deposit_method") {
             userState[chatId] = { step: "deposit_amount", paymentMethod: method };
-            await sendBotMessage(chatId, `1. Send your deposit to this ${method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum ${MIN_DEPOSIT} ETB).`);
+            await sendBotMessage(chatId, playerText(query.from.id, "depositSend", { method, min: MIN_DEPOSIT }));
         } else {
             userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
             await sendBotMessage(chatId, `Withdrawal method: ${method}\n\nEnter the ${method} phone number where you want to receive the money.\nMinimum withdrawal: ${MIN_WITHDRAW} ETB.`);
