@@ -14235,4 +14235,21 @@ document.addEventListener(
     }
 }
 
+
+/* Improve current-ball number contrast and glow without changing the ball,
+   background, dimensions, ring, or existing arrival animation. */
+#page3 #gameBall.current-ball,
+#page3 #gameBall.current-ball.ball-arrival{
+    color:#5200a8 !important;
+    -webkit-text-fill-color:#5200a8 !important;
+    -webkit-text-stroke:.45px rgba(255,255,255,.95) !important;
+    text-shadow:
+        0 1px 0 rgba(255,255,255,.95),
+        0 0 3px rgba(255,255,255,.95),
+        0 0 7px rgba(111,0,220,.78),
+        0 0 13px rgba(111,0,220,.52),
+        0 0 18px rgba(255,196,0,.42) !important;
+    filter:drop-shadow(0 0 3px rgba(112,0,220,.42)) !important;
+}
+
 </style>
