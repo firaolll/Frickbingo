@@ -8828,61 +8828,142 @@ bot.on("photo", async msg => {
     await sendBotMessage(msg.chat.id, "✅ Invitation poster saved! Players will now receive it with their invitation link.");
 });
 
-bot.onText(
-    /^\/help(?:@\w+)?$/,
-    async msg => {
-        await sendBotMessage(
-            msg.chat.id,
-            `❓ **FRICK BINGO — እገዛ እና ድጋፍ**
+bot.onText(/^\/help(?:@\w+)?$/, async msg => {
+    const language = normalizeLanguage(getUserByTelegramId(msg.from.id)?.language);
+    const help = {
+        en: `❓ FRICK BINGO — HELP & SUPPORT
 
-🚀 **/start** — ፍሪክ ቢንጎን ለመጀመር ወይም የተጫዋች አካውንትዎን ለመክፈት።
-🎮 **/play** — ወደ ቢንጎ ጨዋታ ለመግባት።
-💰 **/balance** — የMain Wallet እና Play Wallet ቀሪ ሂሳብዎን ለማየት።
-📥 **/deposit** — በቴሌብር ወይም በCBEbirr ገንዘብ ለማስገባት።
-📤 **/withdraw** — ገንዘብ ለማውጣት ጥያቄ ለማቅረብ።
-🍀 **/spin** — የዕድል ጎማ (Lucky Spin) ዙርን ለማየት።
-📜 **/history** — ያለፉትን የጨዋታ ታሪኮች ለማየት።
-🏆 **/top** — ከፍተኛ ውጤት ያላቸውን ተጫዋቾች ለማየት።
-❓ **/help** — ይህንን የእገዛ መልዕክት ለማግኘት።
+🚀 /start — Start or open your player account.
+🎮 /play — Open the Bingo game.
+💰 /balance — Check Main and Play Wallet.
+📥 /deposit — Deposit using Telebirr or CBEbirr.
+📤 /withdraw — Request a withdrawal.
+🍀 /spin — Check the Lucky Spin round.
+📜 /history — View your previous games.
+🏆 /top — View the top players.
+🌍 /language — Change your language.
+❓ /help — Show this help guide.
 
-━━━━━━━━━━━━━━━━━━
+🎮 HOW TO PLAY
+1. Press /play to enter the game.
+2. Choose your stake and Bingo card(s).
+3. Join the game and follow the called numbers.
+4. When your card completes a winning pattern, press BINGO.
 
-🎮 **ጨዋታውን እንዴት መጫወት ይቻላል?**
+💰 WALLET RULES
+• Approved deposits are credited to Play Wallet.
+• Game winnings and prizes are credited to Main Wallet.
+• Minimum withdrawal is 50 ETB.
+• You must have at least 50 ETB in approved deposit history to withdraw.
+• Withdrawals are paid from Main Wallet only.
 
-1. **/play** በመጫን ወደ ጨዋታው ይግቡ።
-2. የመወራረጃ መጠን (Stake) እና የቢንጎ ካርዶችን ይምረጡ።
-3. ወደ ጨዋታው በመቀላቀል የሚጠሩትን ቁጥሮች ይከታተሉ።
-4. ካርድዎ ትክክለኛ የማሸነፊያ ቅርጽ ሲያሟላ **BINGO** ይጫኑ።
+🍀 LUCKY SPIN
+• One free spin every 8 hours.
+• Possible rewards: 5–20 ETB.
+• Up to 10 winners in each round.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤝 For support, contact the Frick Bingo support team.`,
+        am: `❓ FRICK BINGO — እገዛ እና ድጋፍ
 
-💰 **የዋሌት አጠቃቀም ህጎች**
+🚀 /start — የተጫዋች አካውንትዎን ይጀምሩ ወይም ይክፈቱ።
+🎮 /play — የቢንጎ ጨዋታን ይክፈቱ።
+💰 /balance — የMain እና Play Wallet ቀሪ ሂሳብ ይመልከቱ።
+📥 /deposit — በTelebirr ወይም CBEbirr ገንዘብ ያስገቡ።
+📤 /withdraw — የገንዘብ ማውጣት ጥያቄ ያቅርቡ።
+🍀 /spin — የዕድል ጎማውን ይመልከቱ።
+📜 /history — ያለፉትን ጨዋታዎች ይመልከቱ።
+🏆 /top — ከፍተኛ ተጫዋቾችን ይመልከቱ።
+🌍 /language — ቋንቋ ይቀይሩ።
+❓ /help — ይህንን የእገዛ መመሪያ ያሳያል።
 
-• ተቀባይነት ያገኙ የገንዘብ ገቢዎች ወደ **Play Wallet** ይገባሉ።
-• ከጨዋታ የሚገኙ ሽልማቶች ወደ **Main Wallet** ይገባሉ።
-• አነስተኛው የገንዘብ ማውጫ መጠን **50 ብር** ነው።
-• ገንዘብ ለማውጣት ቢያንስ **50 ብር የተፈቀደ የተቀማጭ ታሪክ** ሊኖርዎት ይገባል።
+🎮 እንዴት መጫወት ይቻላል?
+1. /play በመጫን ወደ ጨዋታው ይግቡ።
+2. የውርርድ መጠን እና የቢንጎ ካርድ(ዶች) ይምረጡ።
+3. ጨዋታውን ተቀላቅለው የሚጠሩትን ቁጥሮች ይከታተሉ።
+4. ካርድዎ የማሸነፊያ ቅርጽ ሲያሟላ BINGO ይጫኑ።
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+💰 የዋሌት ህጎች
+• የተፈቀዱ ተቀማጮች ወደ Play Wallet ይገባሉ።
+• የጨዋታ አሸናፊነት እና ሽልማቶች ወደ Main Wallet ይገባሉ።
+• አነስተኛው የማውጣት መጠን 50 ETB ነው።
+• ለማውጣት ቢያንስ 50 ETB የተፈቀደ የተቀማጭ ታሪክ ሊኖርዎት ይገባል።
+• ማውጣት የሚቻለው ከMain Wallet ብቻ ነው።
 
-🍀 **የዕድል ጎማ (LUCKY SPIN)**
-
-በMini App ውስጥ ያለውን የዕድል ጎማ ዙር ይቀላቀሉ።
-
-• በየ8 ሰዓቱ አንድ ጊዜ በነፃ መጫወት ይችላሉ።
-• ከ5 እስከ 20 ብር የማሸነፍ እድል አለ።
+🍀 የዕድል ጎማ
+• በየ8 ሰዓቱ አንድ ነፃ ዙር።
+• የሚያሸንፉት ሽልማት ከ5 እስከ 20 ETB ነው።
 • በእያንዳንዱ ዙር እስከ10 አሸናፊዎች ይኖራሉ።
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤝 እገዛ ካስፈለገዎት የFrick Bingo ድጋፍ ቡድንን ያነጋግሩ፣`,
+        om: `❓ FRICK BINGO — GARGAARSA FI DEEGGARSA
 
-🤝 **እገዛ ይፈልጋሉ?**
+🚀 /start — Herrega taphataa keessanii jalqabaa ykn banuu.
+🎮 /play — Tapha Bingo banuu.
+💰 /balance — Baalansii Main fi Play Wallet ilaalaa.
+📥 /deposit — Telebirr ykn CBEbirr fayyadamuun maallaqa galchaa.
+📤 /withdraw — Maallaqa baasuuf gaaffii dhiyeessaa.
+🍀 /spin — Marsaa Lucky Spin ilaalaa.
+📜 /history — Taphoota darban ilaalaa.
+🏆 /top — Taphattoota sadarkaa olaanaa ilaalaa.
+🌍 /language — Afaan jijjiiraa.
+❓ /help — Qajeelfama gargaarsaa kana agarsiisa.
 
-ማንኛውም ጥያቄ ወይም ችግር ካለብዎት በቦቱ ውስጥ ያሉትን የFrick Bingo ድጋፍ ቡድን አባላት ያነጋግሩ።
+🎮 AKKAMITTI TAPHA?
+1. Tapha seenuuf /play tuqaa.
+2. Gatii taphaa fi kaardii Bingo filadhaa.
+3. Tapha keessa seenuun lakkoofsota waamaman hordofaa.
+4. Kaardiin keessan mallattoo injifannoo guutee yoo xumure BINGO tuqaa.
 
-🎉 **FRICK BINGO — ይጫወቱ፣ ይወዳደሩ፣ ያሸንፉ!**`
-        );
-    }
-);// ======================================================
+💰 SEEROTA WALLETTII
+• Maallaqni galchitan erga mirkanaa’ee booda Play Wallet keessa seena.
+• Badhaasni taphaa Main Wallet keessa seena.
+• Maallaqa baasuuf xiqqaan 50 ETB dha.
+• Maallaqa baasuuf seenaa kuusaa mirkanaa’e yoo xiqqaate 50 ETB qabaachuu qabdu.
+• Maallaqni kan baafamu Main Wallet qofa irraa.
+
+🍀 LUCKY SPIN
+• Sa’aatii 8 keessatti yeroo tokko bilisaan taphachuu dandeessu.
+• Badhaasni 5 hanga 20 ETB dha.
+• Marsaa tokko keessatti injifattoonni hanga 10 ta’u.
+
+🤝 Gargaarsaaf garee deeggarsa Frick Bingo qunnamaa.`,
+        ti: `❓ FRICK BINGO — ሓገዝን ደገፍን
+
+🚀 /start — ኣካውንት ተጻዋታይኩም ጀምሩ ወይ ክፈቱ።
+🎮 /play — ጸወታ ቢንጎ ክፈቱ።
+💰 /balance — ቀሪ ሕሳብ Main ከምኡውን Play Wallet ርአዩ።
+📥 /deposit — ብTelebirr ወይ CBEbirr ገንዘብ ኣእትዉ።
+📤 /withdraw — ገንዘብ ንምውጻእ ሕቶ ኣቕርቡ።
+🍀 /spin — ዙር Lucky Spin ርአዩ።
+📜 /history — ዝሓለፉ ጸወታታት ርአዩ።
+🏆 /top — ቀዳሞት ተጻወትቲ ርአዩ።
+🌍 /language — ቋንቋ ቀይሩ።
+❓ /help — እዚ መምርሒ ሓገዝ የርኢ።
+
+🎮 ብኸመይ ይጻወቱ?
+1. ናብ ጸወታ ንምእታው /play ጠውቑ።
+2. መጠን ውርርድን ካርድ(ታት) ቢንጎን ምረጹ።
+3. ኣብ ጸወታ ተጸንቢርኩም ዝጽውዑ ቁጽርታት ተኸታተሉ።
+4. ካርድኹም ዝስዕር ቅርጺ ምስ መልአ BINGO ጠውቑ።
+
+💰 ሕግታት ዋሌት
+• ዝተፈቕዱ ተቐማጦ ናብ Play Wallet ይኣትዉ።
+• ካብ ጸወታ ዝርከቡ ሽልማታት ናብ Main Wallet ይኣትዉ።
+• ዝተሓተ መጠን ምውጻእ 50 ETB እዩ።
+• ንምውጻእ ብውሑዱ 50 ETB ዝተፈቕደ ታሪኽ ተቐማጢ ክህልወኩም ኣለዎ።
+• ገንዘብ ካብ Main Wallet ጥራይ ይወጽእ።
+
+🍀 LUCKY SPIN
+• ኣብ ነፍሲ ወከፍ 8 ሰዓት ሓደ ናጻ ዙር።
+• ካብ 5 ክሳብ 20 ETB ክትዕወቱ ትኽእሉ።
+• ኣብ ሓደ ዙር ክሳብ 10 ኣሸነፍቲ ይህልዉ።
+
+🤝 ንሓገዝ ንጉጅለ ደገፍ Frick Bingo ተወከሱ።`
+    };
+    await sendBotMessage(msg.chat.id, help[language]);
+});
+
+// ======================================================
 // DEPOSIT
 // ======================================================
 
