@@ -1694,7 +1694,8 @@ const user =
                 first_name,  
                 balance,  
                 play_balance,  
-                created_at  
+                created_at,  
+                language  
             FROM users  
             WHERE id = ?  
         `).get(  
