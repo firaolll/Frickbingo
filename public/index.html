@@ -6542,7 +6542,9 @@ function applyAppLanguage(language) {
     });
     setUI("#historyPage .app-header .logo", "history");
     setUI("#historyPage .content-title", "history");
-    setUI("#walletPage .wallet-transactions-panel .content-title", "depositHistory");
+    const walletTransactionTitles = document.querySelectorAll("#walletPage .wallet-transactions-panel .content-title");
+    if (walletTransactionTitles[0]) walletTransactionTitles[0].textContent = uiText("depositHistory");
+    if (walletTransactionTitles[1]) walletTransactionTitles[1].textContent = uiText("withdrawalHistory");
     const historyLoading = document.querySelector("#historyPage .empty-state");
     if (historyLoading && historyLoading.textContent.includes("Loading")) historyLoading.textContent = appLanguage === "am" ? "የጨዋታ ታሪክ በመጫን ላይ..." : appLanguage === "om" ? "Seenaa taphaa fe'amaa jira..." : appLanguage === "ti" ? "ታሪኽ ጸወታ ይጽዕን ኣሎ..." : "Loading game history...";
     const weeklyClaim = document.getElementById("weeklyRewardBtn");
@@ -6571,8 +6573,9 @@ function applyAppLanguage(language) {
     if (dailyStatus && dailyStatus.textContent.startsWith("Check")) dailyStatus.textContent = uiText("dailyCheck");
     const dailyButton = document.getElementById("dailyBonusBtn");
     if (dailyButton && !dailyButton.disabled) dailyButton.textContent = uiText("dailyClaim");
-    setUI("#walletPage .wallet-transactions-panel:nth-of-type(1) .content-title", "depositHistory");
-    setUI("#walletPage .wallet-transactions-panel:nth-of-type(2) .content-title", "withdrawalHistory");
+    const transactionTitles = document.querySelectorAll("#walletPage .wallet-transactions-panel .content-title");
+    if (transactionTitles[0]) transactionTitles[0].textContent = uiText("depositHistory");
+    if (transactionTitles[1]) transactionTitles[1].textContent = uiText("withdrawalHistory");
     const depositLoading = document.querySelector("#depositHistoryList .empty-state");
     if (depositLoading && depositLoading.textContent.includes("Loading")) depositLoading.textContent = uiText("loadingDeposits");
     const withdrawLoading = document.querySelector("#withdrawalHistoryList .empty-state");
@@ -7027,7 +7030,7 @@ async function loadWeeklyRewardStatus() {
     try {
         const data = await apiFetch("/api/weekly-rewards/status");
         if (!data || data.success !== true) throw new Error(uiText("weeklyError"));
-        period.textContent = `This week: ${data.activeWeek.weekStart} to ${data.activeWeek.weekEnd}`;
+        period.textContent = `${appLanguage === "am" ? "ይህ ሳምንት" : appLanguage === "om" ? "Torban kana" : appLanguage === "ti" ? "እዚ ሰሙን" : "This week"}: ${data.activeWeek.weekStart} – ${data.activeWeek.weekEnd}`;
         const reward = data.reward;
         if (reward) {
             status.textContent = reward.claimed ? uiText("weeklyAlready", { rank: reward.rank, reward: reward.reward }) : uiText("weeklyWon", { rank: reward.rank, reward: reward.reward });
@@ -7069,7 +7072,7 @@ async function claimWeeklyReward() {
         button.disabled = true;
     } catch (error) {
         console.error("WEEKLY REWARD CLAIM ERROR:", error);
-        status.textContent = error.message || "Could not claim weekly reward. Please try again.";
+        status.textContent = uiText("weeklyError");
         button.textContent = "TRY AGAIN";
         button.disabled = false;
         haptic("error");
