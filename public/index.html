@@ -6078,7 +6078,7 @@ html,body{
     </select>
 </div>
 
-<div class="content-panel profile-action-panel">
+<div class="content-panel profile-action-panel" id="profileDepositPanel">
     <div class="content-title">💳 Deposit Request</div>
     <p class="profile-form-hint">Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.</p>
     <label class="profile-form-label" for="profileDepositMethod">Payment method</label>
@@ -6093,7 +6093,7 @@ html,body{
     <button id="profileDepositSubmit" type="button" class="profile-submit-btn" onclick="submitProfileDeposit()">📤 Submit Deposit</button>
 </div>
 
-<div class="content-panel profile-action-panel">
+<div class="content-panel profile-action-panel" id="profileWithdrawPanel">
     <div class="content-title">💸 Withdrawal Request</div>
     <p class="profile-form-hint">Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.</p>
     <label class="profile-form-label" for="profileWithdrawMethod">Payment method</label>
@@ -6553,18 +6553,18 @@ function applyAppLanguage(language) {
         const element = document.querySelector(selector);
         if (element) element.placeholder = value;
     };
-    setText("#profilePage .profile-action-panel:nth-of-type(2) .content-title", formText.depositTitle);
-    setText("#profilePage .profile-action-panel:nth-of-type(2) .profile-form-hint", formText.depositDescription);
-    setText("#profilePage .profile-action-panel:nth-of-type(2) label[for='profileDepositMethod']", formText.paymentMethod);
-    setText("#profilePage .profile-action-panel:nth-of-type(2) label[for='profileDepositAmount']", formText.depositAmount);
-    setText("#profilePage .profile-action-panel:nth-of-type(2) label[for='profileDepositSms']", formText.paymentSms);
+    setText("#profileDepositPanel .content-title", formText.depositTitle);
+    setText("#profileDepositPanel .profile-form-hint", formText.depositDescription);
+    setText("#profileDepositPanel label[for='profileDepositMethod']", formText.paymentMethod);
+    setText("#profileDepositPanel label[for='profileDepositAmount']", formText.depositAmount);
+    setText("#profileDepositPanel label[for='profileDepositSms']", formText.paymentSms);
     setText("#profileDepositSubmit", formText.submitDeposit);
     setPlaceholder("#profileDepositAmount", formText.depositPlaceholder);
     setPlaceholder("#profileDepositSms", formText.smsPlaceholder);
-    setText("#profilePage .profile-action-panel:nth-of-type(3) .content-title", formText.withdrawTitle);
-    setText("#profilePage .profile-action-panel:nth-of-type(3) .profile-form-hint", formText.withdrawDescription);
-    setText("#profilePage .profile-action-panel:nth-of-type(3) label[for='profileWithdrawPhone']", formText.phoneNumber);
-    setText("#profilePage .profile-action-panel:nth-of-type(3) label[for='profileWithdrawAmount']", formText.withdrawAmount);
+    setText("#profileWithdrawPanel .content-title", formText.withdrawTitle);
+    setText("#profileWithdrawPanel .profile-form-hint", formText.withdrawDescription);
+    setText("#profileWithdrawPanel label[for='profileWithdrawPhone']", formText.phoneNumber);
+    setText("#profileWithdrawPanel label[for='profileWithdrawAmount']", formText.withdrawAmount);
     setText("#profileWithdrawSubmit", formText.submitWithdraw);
     setPlaceholder("#profileWithdrawPhone", formText.phonePlaceholder);
     setPlaceholder("#profileWithdrawAmount", formText.withdrawPlaceholder);
