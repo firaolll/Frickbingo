@@ -6066,7 +6066,19 @@ html,body{
 
 </div>
 
-<div class="content-panel profile-action-panel">
+<div class="content-panel profile-action-panel" id="languageSettingsPanel">
+    <div class="content-title" data-i18n="languageTitle">🌍 Language / ቋንቋ</div>
+    <p class="profile-form-hint" data-i18n="languageDescription">Choose your preferred language. This setting is shared with the Telegram bot.</p>
+    <label class="profile-form-label" for="appLanguageSelect" data-i18n="languageLabel">App language</label>
+    <select id="appLanguageSelect" onchange="changeAppLanguage(this.value)">
+        <option value="en">English</option>
+        <option value="am">አማርኛ</option>
+        <option value="om">Afaan Oromoo</option>
+        <option value="ti">ትግርኛ</option>
+    </select>
+</div>
+
+<div class="content-panel profile-action-panel" id="profileDepositPanel">
     <div class="content-title">💳 Deposit Request</div>
     <p class="profile-form-hint">Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.</p>
     <label class="profile-form-label" for="profileDepositMethod">Payment method</label>
@@ -6081,7 +6093,7 @@ html,body{
     <button id="profileDepositSubmit" type="button" class="profile-submit-btn" onclick="submitProfileDeposit()">📤 Submit Deposit</button>
 </div>
 
-<div class="content-panel profile-action-panel">
+<div class="content-panel profile-action-panel" id="profileWithdrawPanel">
     <div class="content-title">💸 Withdrawal Request</div>
     <p class="profile-form-hint">Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.</p>
     <label class="profile-form-label" for="profileWithdrawMethod">Payment method</label>
@@ -6386,6 +6398,193 @@ if (tg) {
         "⚠️ Telegram WebApp API not available"
     );
 
+}
+
+/* ==================================================
+   SHARED MULTILINGUAL UI
+================================================== */
+let appLanguage = "en";
+const LANGUAGE_LABELS = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
+const APP_TEXT = {
+    languageTitle: { en: "🌍 Language", am: "🌍 ቋንቋ", om: "🌍 Afaan", ti: "🌍 ቋንቋ" },
+    languageDescription: {
+        en: "Choose your preferred language. This setting is shared with the Telegram bot.",
+        am: "የሚመርጡትን ቋንቋ ይምረጡ። ይህ ምርጫ ከTelegram ቦት ጋር በጋራ ይሰራል።",
+        om: "Afaan barbaaddan filadhaa. Filannoon kun Telegram bot waliin wal-qoodama.",
+        ti: "ዝመርጽዎ ቋንቋ ይምረጹ። እዚ ምርጫ ምስ Telegram bot ብሓባር ይሰርሕ።"
+    },
+    languageLabel: { en: "App language", am: "የመተግበሪያ ቋንቋ", om: "Afaan appii", ti: "ቋንቋ መተግበሪ" },
+    profile: {
+        en: ["Profile", "My Profile", "Name", "Username", "Telegram ID"],
+        am: ["መገለጫ", "የእኔ መገለጫ", "ስም", "የተጠቃሚ ስም", "Telegram ID"],
+        om: ["Piroofaayilii", "Piroofaayilii Koo", "Maqaa", "Maqaa fayyadamaa", "Telegram ID"],
+        ti: ["መግለጺ", "መግለጺየ", "ስም", "ስም ተጠቃሚ", "Telegram ID"]
+    },
+    rules: {
+        en: {
+            title: "Bingo Rules", intro: "Follow these rules to play Bingo.",
+            lines: [
+                "1. Choose your game stake, then press Play.",
+                "2. Choose the number of Bingo cards you want.",
+                "3. Each player can select a maximum of 2 cards.",
+                "4. When the game starts, mark the called numbers on your card.",
+                "5. The first player to complete Bingo wins.",
+                "6. The winner's prize is 85% of the total game pool."
+            ], close: "CLOSE"
+        },
+        am: {
+            title: "የቢንጎ ህጎች", intro: "ቢንጎን ለመጫወት እባክዎ የሚከተሉትን ህጎች ይከተሉ።",
+            lines: [
+                "1. የጨዋታ ዋጋዎን ይምረጡ፤ ከዚያ Play ይጫኑ።",
+                "2. መጫወት የሚፈልጉትን የቢንጎ ካርዶች ብዛት ይምረጡ።",
+                "3. እያንዳንዱ ተጫዋች ቢበዛ 2 ካርዶችን መምረጥ ይችላል።",
+                "4. ጨዋታው ሲጀምር የተጠሩትን ቁጥሮች በካርድዎ ላይ ያመልክቱ።",
+                "5. ቢንጎን በመጀመሪያ የሚያጠናቅቅ ተጫዋች አሸናፊ ይሆናል።",
+                "6. የአሸናፊው ሽልማት ከጠቅላላው የጨዋታ ገንዘብ 85% ነው።"
+            ], close: "ዝጋ"
+        },
+        om: {
+            title: "Seerota Bingo", intro: "Bingo taphachuuf seerota armaan gadii hordofaa.",
+            lines: [
+                "1. Gatii taphaa filadhaa; achiis Play tuqaa.",
+                "2. Baay’ina kaardii Bingo taphachuu barbaaddan filadhaa.",
+                "3. Taphataan tokko kaardii hanga 2 filachuu danda’a.",
+                "4. Taphaan yeroo jalqabu lakkoofsota waamaman kaardii keessan irratti mallatteessaa.",
+                "5. Taphataan Bingo jalqaba xumuru injifata.",
+                "6. Badhaasni injifataa maallaqa taphaa waliigalaa keessaa 85% dha."
+            ], close: "Cufi"
+        },
+        ti: {
+            title: "ሕግታት ቢንጎ", intro: "ቢንጎ ንምጽዋት እዞም ዝስዕቡ ሕግታት ተኸተሉ።",
+            lines: [
+                "1. ዋጋ ጸወታኹም ምረጹ፤ ድሕሪኡ Play ጠውቑ።",
+                "2. ክንደይ ካርድ ቢንጎ ክትጥቀሙ ከም እትደልዩ ምረጹ።",
+                "3. ሓደ ተጻዋታይ ክሳብ 2 ካርድ ክመርጽ ይኽእል።",
+                "4. ጸወታ ምስ ጀመረ ኣብ ካርድኹም ዝተጸውዑ ቁጽርታት ምልክት ግበሩ።",
+                "5. ቢንጎ ቀዲሙ ዝዛዝም ተጻዋታይ ይዕወት።",
+                "6. ሽልማት ኣሸናፊ ካብ ጠቕላላ ገንዘብ ጸወታ 85% እዩ።"
+            ], close: "ዕጸው"
+        }
+    }
+};
+function applyAppLanguage(language) {
+    appLanguage = Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, language) ? language : "en";
+    document.documentElement.lang = appLanguage;
+    document.querySelectorAll("[data-i18n]").forEach(element => {
+        const key = element.getAttribute("data-i18n");
+        if (APP_TEXT[key] && APP_TEXT[key][appLanguage]) element.textContent = APP_TEXT[key][appLanguage];
+    });
+    const labels = APP_TEXT.profile[appLanguage];
+    const section = document.getElementById("profilePage");
+    if (section) {
+        const logo = section.querySelector(".app-header .logo");
+        const heading = section.querySelector(".content-title");
+        const rowLabels = section.querySelectorAll(".profile-row span");
+        if (logo) logo.textContent = labels[0];
+        if (heading) heading.textContent = labels[1];
+        rowLabels.forEach((item, index) => { if (labels[index + 2]) item.textContent = labels[index + 2]; });
+    }
+    const rule = APP_TEXT.rules[appLanguage];
+    const modal = document.getElementById("rulesModal");
+    if (modal) {
+        const title = modal.querySelector(".modal-title");
+        const body = modal.querySelector(".rule-text");
+        const close = modal.querySelector(".close-btn");
+        if (title) title.textContent = rule.title;
+        if (body) body.innerHTML = "<strong>" + rule.intro + "</strong><br><br>" + rule.lines.join("<br><br>");
+        if (close) close.textContent = rule.close;
+    }
+    const formTranslations = {
+        en: {
+            depositTitle: "💳 Deposit Request",
+            depositDescription: "Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.",
+            paymentMethod: "Payment method", depositAmount: "Deposit amount (ETB)",
+            paymentSms: "Payment SMS / confirmation", depositPlaceholder: "Enter deposit amount",
+            smsPlaceholder: "Paste the full payment SMS / confirmation here", submitDeposit: "📤 Submit Deposit",
+            withdrawTitle: "💸 Withdrawal Request",
+            withdrawDescription: "Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.",
+            phoneNumber: "Phone number", withdrawAmount: "Withdrawal amount (ETB)",
+            phonePlaceholder: "09XXXXXXXX or +2519XXXXXXXX", withdrawPlaceholder: "Minimum 50 ETB",
+            submitWithdraw: "💸 Submit Withdrawal"
+        },
+        am: {
+            depositTitle: "💳 የተቀማጭ ጥያቄ",
+            depositDescription: "የተጠቀሙትን የክፍያ ዘዴ ይምረጡ፣ የላኩትን መጠን ያስገቡ እና ሙሉ የክፍያ SMS ይለጥፉ። አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
+            paymentMethod: "የክፍያ ዘዴ", depositAmount: "የተቀማጭ መጠን (ETB)",
+            paymentSms: "የክፍያ SMS / ማረጋገጫ", depositPlaceholder: "የተቀማጭ መጠን ያስገቡ",
+            smsPlaceholder: "ሙሉውን የክፍያ SMS / ማረጋገጫ እዚህ ይለጥፉ", submitDeposit: "📤 ተቀማጭ ጥያቄ ላክ",
+            withdrawTitle: "💸 የማውጣት ጥያቄ",
+            withdrawDescription: "የሚወጣው ገንዘብ ከMain Wallet ይከፈላል። ጥያቄውን ሲያቀርቡ መጠኑ ይያዛል፤ ጥያቄው ከተከለከለ ይመለሳል።",
+            phoneNumber: "ስልክ ቁጥር", withdrawAmount: "የማውጣት መጠን (ETB)",
+            phonePlaceholder: "09XXXXXXXX ወይም +2519XXXXXXXX", withdrawPlaceholder: "ቢያንስ 50 ETB",
+            submitWithdraw: "💸 ገንዘብ ማውጣት ጠይቅ"
+        },
+        om: {
+            depositTitle: "💳 Gaaffii Maallaqa Galchuu",
+            depositDescription: "Mala kaffaltii fayyadamtan filadhaa, maallaqa ergitan galchaa, ergaa SMS kaffaltii guutuu maxxansaa. Admin erga mirkaneessee booda maallaqni Play Wallet keessa seena.",
+            paymentMethod: "Mala kaffaltii", depositAmount: "Baay’ina maallaqa galchuu (ETB)",
+            paymentSms: "SMS kaffaltii / mirkaneessa", depositPlaceholder: "Baay’ina maallaqa galchuu galchaa",
+            smsPlaceholder: "SMS kaffaltii guutuu asitti maxxansaa", submitDeposit: "📤 Gaaffii ergi",
+            withdrawTitle: "💸 Gaaffii Maallaqa Baasuu",
+            withdrawDescription: "Maallaqni Main Wallet irraa kaffalama. Yeroo gaaffii ergitan maallaqni ni qabama; gaaffiin yoo didame ni deebi’a.",
+            phoneNumber: "Lakkoofsa bilbilaa", withdrawAmount: "Baay’ina maallaqa baasuu (ETB)",
+            phonePlaceholder: "09XXXXXXXX ykn +2519XXXXXXXX", withdrawPlaceholder: "Xiqqaan 50 ETB",
+            submitWithdraw: "💸 Maallaqa baasuu gaafadhu"
+        },
+        ti: {
+            depositTitle: "💳 ሕቶ ተቐማጢ",
+            depositDescription: "ዝተጠቐምኩምሉ ኣገባብ ክፍሊት ምረጹ፣ ዝሰደድኩምዎ መጠን ኣእትዉ፣ ምሉእ SMS ክፍሊት ለጥፉ። ኣማሓዳሪ ድሕሪ ምጽዳቑ ገንዘብ ናብ Play Wallet ይኣቱ።",
+            paymentMethod: "ኣገባብ ክፍሊት", depositAmount: "መጠን ተቐማጢ (ETB)",
+            paymentSms: "SMS ክፍሊት / መረጋገጺ", depositPlaceholder: "መጠን ተቐማጢ ኣእትዉ",
+            smsPlaceholder: "ምሉእ SMS ክፍሊት ኣብዚ ለጥፉ", submitDeposit: "📤 ሕቶ ተቐማጢ ስደዱ",
+            withdrawTitle: "💸 ሕቶ ምውጻእ",
+            withdrawDescription: "ገንዘብ ካብ Main Wallet ይኽፈል። ሕቶ ምስ ኣቕረብኩም መጠኑ ይተሓዝ፤ ሕቶኹም እንተተነጺጉ ይምለስ።",
+            phoneNumber: "ቁጽሪ ተሌፎን", withdrawAmount: "መጠን ምውጻእ (ETB)",
+            phonePlaceholder: "09XXXXXXXX ወይ +2519XXXXXXXX", withdrawPlaceholder: "ዝተሓተ 50 ETB",
+            submitWithdraw: "💸 ሕቶ ምውጻእ ስደዱ"
+        }
+    };
+    const formText = formTranslations[appLanguage];
+    const setText = (selector, value) => {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = value;
+    };
+    const setPlaceholder = (selector, value) => {
+        const element = document.querySelector(selector);
+        if (element) element.placeholder = value;
+    };
+    setText("#profileDepositPanel .content-title", formText.depositTitle);
+    setText("#profileDepositPanel .profile-form-hint", formText.depositDescription);
+    setText("#profileDepositPanel label[for='profileDepositMethod']", formText.paymentMethod);
+    setText("#profileDepositPanel label[for='profileDepositAmount']", formText.depositAmount);
+    setText("#profileDepositPanel label[for='profileDepositSms']", formText.paymentSms);
+    setText("#profileDepositSubmit", formText.submitDeposit);
+    setPlaceholder("#profileDepositAmount", formText.depositPlaceholder);
+    setPlaceholder("#profileDepositSms", formText.smsPlaceholder);
+    setText("#profileWithdrawPanel .content-title", formText.withdrawTitle);
+    setText("#profileWithdrawPanel .profile-form-hint", formText.withdrawDescription);
+    setText("#profileWithdrawPanel label[for='profileWithdrawPhone']", formText.phoneNumber);
+    setText("#profileWithdrawPanel label[for='profileWithdrawAmount']", formText.withdrawAmount);
+    setText("#profileWithdrawSubmit", formText.submitWithdraw);
+    setPlaceholder("#profileWithdrawPhone", formText.phonePlaceholder);
+    setPlaceholder("#profileWithdrawAmount", formText.withdrawPlaceholder);
+    const selector = document.getElementById("appLanguageSelect");
+    if (selector) selector.value = appLanguage;
+}
+async function changeAppLanguage(language) {
+    const selected = Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, language) ? language : "en";
+    try {
+        const result = await apiFetch("/api/language", {
+            method: "POST", body: JSON.stringify({ language: selected })
+        });
+        applyAppLanguage(result.language || selected);
+        showToast("Language updated: " + LANGUAGE_LABELS[appLanguage]);
+        haptic("success");
+    } catch (error) {
+        applyAppLanguage(appLanguage);
+        showToast(error.message || "Could not update language.");
+        haptic("error");
+    }
 }
 
 /* ==================================================  
@@ -8651,6 +8850,8 @@ async function loadProfile(showError = true) {
 
         const user =
             data.user;
+        appLanguage = user.language || "en";
+        applyAppLanguage(appLanguage);
 
         profileData = {
 
@@ -13073,6 +13274,7 @@ async function submitProfileWithdrawal() {
 }
 
 function renderProfile() {
+    applyAppLanguage(appLanguage);
     const user = profileData || {};
     const playerName = user.name || user.firstName || user.first_name || "Player";
     const values = {
@@ -13086,6 +13288,8 @@ function renderProfile() {
         const element = document.getElementById(id);
         if (element) element.textContent = value;
     }
+    const languageSelect = document.getElementById("appLanguageSelect");
+    if (languageSelect) languageSelect.value = appLanguage;
     updateAllDisplays();
 }
 /* =====================================================  

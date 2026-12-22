@@ -108,7 +108,8 @@ username TEXT DEFAULT '',
 first_name TEXT DEFAULT '',
 balance REAL NOT NULL DEFAULT 0,
 play_balance REAL NOT NULL DEFAULT 0,
-created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+language TEXT NOT NULL DEFAULT 'en'
 );
 
 CREATE TABLE IF NOT EXISTS bot_settings (
@@ -1422,6 +1423,27 @@ function getOrCreateUser(telegramUser, referralTelegramId = null) {
     return user;
 }
 
+// PLAYER LANGUAGE PREFERENCE
+try {
+    const columns = db.prepare("PRAGMA table_info(users)").all();
+    if (!columns.some(column => column.name === "language")) {
+        db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'");
+    }
+} catch (error) {
+    console.error("LANGUAGE MIGRATION ERROR:", error.message);
+}
+const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"];
+const LANGUAGE_NAMES = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
+function normalizeLanguage(value) {
+    const code = String(value || "en").toLowerCase();
+    return SUPPORTED_LANGUAGES.includes(code) ? code : "en";
+}
+function setPlayerLanguage(telegramId, language) {
+    const code = normalizeLanguage(language);
+    db.prepare("UPDATE users SET language = ? WHERE telegram_id = ?").run(code, String(telegramId));
+    return code;
+}
+
 // AUTH MIDDLEWARE
 // ======================================================
 
@@ -1672,7 +1694,8 @@ const user =
                 first_name,  
                 balance,  
                 play_balance,  
-                created_at  
+                created_at,  
+                language  
             FROM users  
             WHERE id = ?  
         `).get(  
@@ -1681,12 +1704,24 @@ const user =
 
     res.json({  
         success: true,  
-        user  
+        user: { ...user, language: normalizeLanguage(user.language) }  
     });  
 
 }
 
 );
+
+// SHARED LANGUAGE SETTING — Mini App and Telegram bot
+app.post("/api/language", auth, (req, res) => {
+    try {
+        const language = normalizeLanguage(req.body?.language);
+        db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, req.user.id);
+        return res.json({ success: true, language, languageName: LANGUAGE_NAMES[language] });
+    } catch (error) {
+        console.error("LANGUAGE UPDATE ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not update language." });
+    }
+});
 
 // ======================================================
 // BALANCE
@@ -7842,7 +7877,8 @@ bot.setMyCommands([
     { command: "spin", description: "🍀 Lucky Spin" },
     { command: "history", description: "📜 Game History" },
     { command: "top", description: "🏆 Top Players" },
-    { command: "help", description: "❓ Help and Support" }
+    { command: "help", description: "❓ Help and Support" },
+    { command: "language", description: "🌍 Change language" }
 ]).then(() => {
     console.log("✅ All 9 Frick Bingo Telegram commands registered");
 }).catch(error => {
@@ -8187,36 +8223,58 @@ async function createReferralLink(telegramId) {
 }
 
 // ======================================================
-function buildPlayerReplyKeyboard() {
-    // Telegram reply keyboards use the user's Telegram theme for their
-    // colors, so keep the layout clean and make the main game action prominent.
+function buildPlayerReplyKeyboard(telegramId = null) {
+    const language = normalizeLanguage(
+        telegramId ? getUserByTelegramId(telegramId)?.language : "en"
+    );
+    const labels = {
+        en: {
+            play: "🎮 Play", register: "📝 Register", balance: "💰 Balance",
+            deposit: "➕ Deposit", withdraw: "💸 Withdraw", history: "📜 Game History",
+            invite: "👥 Invite Friends", language: "🌍 Language",
+            placeholder: "Choose an option to continue…"
+        },
+        am: {
+            play: "🎮 ተጫወት", register: "📝 ተመዝገብ", balance: "💰 ቀሪ ሂሳብ",
+            deposit: "➕ ገንዘብ አስገባ", withdraw: "💸 ገንዘብ አውጣ", history: "📜 የጨዋታ ታሪክ",
+            invite: "👥 ጓደኞችን ጋብዝ", language: "🌍 ቋንቋ",
+            placeholder: "ለመቀጠል አንዱን ይምረጡ…"
+        },
+        om: {
+            play: "🎮 Taphadhu", register: "📝 Galmaa'i", balance: "💰 Baalansii",
+            deposit: "➕ Maallaqa galchi", withdraw: "💸 Maallaqa baasi", history: "📜 Seenaa taphaa",
+            invite: "👥 Hiriyoota affeeri", language: "🌍 Afaan",
+            placeholder: "Itti fufuuf filannoo tokko filadhaa…"
+        },
+        ti: {
+            play: "🎮 ተጻወት", register: "📝 ተመዝገብ", balance: "💰 ቀሪ ሕሳብ",
+            deposit: "➕ ገንዘብ ኣእቱ", withdraw: "💸 ገንዘብ ኣውጽእ", history: "📜 ታሪኽ ጸወታ",
+            invite: "👥 ኣዕሩኽ ዓድም", language: "🌍 ቋንቋ",
+            placeholder: "ንምቕጻል ሓደ ምረጹ…"
+        }
+    }[language];
     const keyboard = [
         [
-            // Use a normal command button here. The /play handler replies
-            // with a dedicated inline Web App button, which reliably carries
-            // Telegram initData into the Mini App.
-            { text: "🎮 Play" },
-            { text: "📝 Register" }
+            { text: labels.play },
+            { text: labels.register }
+        ],
+        [{ text: labels.balance }],
+        [
+            { text: labels.deposit },
+            { text: labels.withdraw }
         ],
         [
-            { text: "💰 Balance" }
+            { text: labels.history },
+            { text: labels.invite }
         ],
-        [
-            { text: "➕ Deposit" },
-            { text: "💸 Withdraw" }
-        ],
-        [
-            { text: "📜 Game History" },
-            { text: "👥 Invite Friends" }
-        ]
+        [{ text: labels.language }]
     ];
-
     return {
         keyboard,
         resize_keyboard: true,
         is_persistent: true,
         one_time_keyboard: false,
-        input_field_placeholder: "Choose an option to continue…"
+        input_field_placeholder: labels.placeholder
     };
 }
 
@@ -8245,6 +8303,27 @@ const pendingRegistrationReferrals = new Map();
 // ======================================================
 
 if (bot) {
+
+bot.onText(/^\/language(?:@\w+)?$|^🌍 Language$|^🌍 ቋንቋ$|^🌍 Afaan$|^🌍 ቋንቋ$/, async msg => {
+    const user = getUserByTelegramId(msg.from.id);
+    if (!user) {
+        await sendBotMessage(msg.chat.id, "Please register with /start first.");
+        return;
+    }
+    const current = normalizeLanguage(user.language);
+    await sendBotMessage(msg.chat.id, "🌍 Choose your language / ቋንቋ ይምረጡ:", {
+        reply_markup: { inline_keyboard: [
+            [
+                { text: "English" + (current === "en" ? " ✓" : ""), callback_data: "language:en" },
+                { text: "አማርኛ" + (current === "am" ? " ✓" : ""), callback_data: "language:am" }
+            ],
+            [
+                { text: "Afaan Oromoo" + (current === "om" ? " ✓" : ""), callback_data: "language:om" },
+                { text: "ትግርኛ" + (current === "ti" ? " ✓" : ""), callback_data: "language:ti" }
+            ]
+        ] }
+    });
+});
 
 bot.onText(  
     /^\/start(?:@\w+)?(?:\s+([A-Za-z0-9_-]+))?$|^⭐ Start$/,
@@ -8300,7 +8379,7 @@ Player: ${user.first_name || "Player"}
 🎮 Play Wallet: ${num(user.play_balance)} ETB
 
 Your account is registered. Choose an option below.`,
-                { reply_markup: buildPlayerReplyKeyboard() }
+                { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
             );
 
             if (startPayload === "play" && WEB_APP_URL) {
@@ -8339,7 +8418,7 @@ Your account is registered. Choose an option below.`,
 // ======================================================
 
 bot.onText(  
-    /^(\/register|📝 Register)$/,
+    /^(\/register|📝 Register|📝 ተመዝገብ|📝 Galmaa\x27i)$/,
     async msg => {  
 
         try {  
@@ -8373,7 +8452,7 @@ ${num(user.balance)} ETB
 
 🎮 Play Wallet:
 ${num(user.play_balance)} ETB`,
-                { reply_markup: buildPlayerReplyKeyboard() }
+                { reply_markup: buildPlayerReplyKeyboard(msg.from.id) }
             );  
 
         } catch (error) {  
@@ -8397,7 +8476,7 @@ ${num(user.play_balance)} ETB`,
 // ======================================================
 
 bot.onText(  
-    /^(\/balance|💰 Balance)$/,  
+    /^(\/balance|💰 Balance|💰 ቀሪ ሂሳብ|💰 Baalansii|💰 ቀሪ ሕሳብ)$/,  
     async msg => {  
 
         try {  
@@ -8458,7 +8537,7 @@ user.play_balance
 // ======================================================
 
 bot.onText(  
-    /^(\/play|🎮 Play)$/,  
+    /^(\/play|🎮 Play|🎮 ተጫወት|🎮 Taphadhu|🎮 ተጻወት)$/,  
     async msg => {  
 
         if (!getUserByTelegramId(msg.from.id)) {
@@ -8516,7 +8595,7 @@ bot.onText(
 // ======================================================
 
 bot.onText(  
-    /^(?:\/games|\/history|📜 Game History)$/,  
+    /^(?:\/games|\/history|📜 Game History|📜 የጨዋታ ታሪክ|📜 Seenaa taphaa|📜 ታሪኽ ጸወታ)$/,  
     async msg => {  
 
         try {  
@@ -8698,7 +8777,7 @@ bot.onText(/^\/top(?:@\w+)?$/, async msg => {
 });
 
 bot.onText(
-    /^(?:\/invite|👥 Invite Friends)$/,
+    /^(?:\/invite|👥 Invite Friends|👥 ጓደኞችን ጋብዝ|👥 Hiriyoota affeeri|👥 ኣዕሩኽ ዓድም)$/,
     async msg => {
         const referralLink = await createReferralLink(msg.from.id);
         if (!referralLink) {
@@ -8770,66 +8849,147 @@ bot.on("photo", async msg => {
     await sendBotMessage(msg.chat.id, "✅ Invitation poster saved! Players will now receive it with their invitation link.");
 });
 
-bot.onText(
-    /^\/help(?:@\w+)?$/,
-    async msg => {
-        await sendBotMessage(
-            msg.chat.id,
-            `❓ **FRICK BINGO — እገዛ እና ድጋፍ**
+bot.onText(/^\/help(?:@\w+)?$/, async msg => {
+    const language = normalizeLanguage(getUserByTelegramId(msg.from.id)?.language);
+    const help = {
+        en: `❓ FRICK BINGO — HELP & SUPPORT
 
-🚀 **/start** — ፍሪክ ቢንጎን ለመጀመር ወይም የተጫዋች አካውንትዎን ለመክፈት።
-🎮 **/play** — ወደ ቢንጎ ጨዋታ ለመግባት።
-💰 **/balance** — የMain Wallet እና Play Wallet ቀሪ ሂሳብዎን ለማየት።
-📥 **/deposit** — በቴሌብር ወይም በCBEbirr ገንዘብ ለማስገባት።
-📤 **/withdraw** — ገንዘብ ለማውጣት ጥያቄ ለማቅረብ።
-🍀 **/spin** — የዕድል ጎማ (Lucky Spin) ዙርን ለማየት።
-📜 **/history** — ያለፉትን የጨዋታ ታሪኮች ለማየት።
-🏆 **/top** — ከፍተኛ ውጤት ያላቸውን ተጫዋቾች ለማየት።
-❓ **/help** — ይህንን የእገዛ መልዕክት ለማግኘት።
+🚀 /start — Start or open your player account.
+🎮 /play — Open the Bingo game.
+💰 /balance — Check Main and Play Wallet.
+📥 /deposit — Deposit using Telebirr or CBEbirr.
+📤 /withdraw — Request a withdrawal.
+🍀 /spin — Check the Lucky Spin round.
+📜 /history — View your previous games.
+🏆 /top — View the top players.
+🌍 /language — Change your language.
+❓ /help — Show this help guide.
 
-━━━━━━━━━━━━━━━━━━
+🎮 HOW TO PLAY
+1. Press /play to enter the game.
+2. Choose your stake and Bingo card(s).
+3. Join the game and follow the called numbers.
+4. When your card completes a winning pattern, press BINGO.
 
-🎮 **ጨዋታውን እንዴት መጫወት ይቻላል?**
+💰 WALLET RULES
+• Approved deposits are credited to Play Wallet.
+• Game winnings and prizes are credited to Main Wallet.
+• Minimum withdrawal is 50 ETB.
+• You must have at least 50 ETB in approved deposit history to withdraw.
+• Withdrawals are paid from Main Wallet only.
 
-1. **/play** በመጫን ወደ ጨዋታው ይግቡ።
-2. የመወራረጃ መጠን (Stake) እና የቢንጎ ካርዶችን ይምረጡ።
-3. ወደ ጨዋታው በመቀላቀል የሚጠሩትን ቁጥሮች ይከታተሉ።
-4. ካርድዎ ትክክለኛ የማሸነፊያ ቅርጽ ሲያሟላ **BINGO** ይጫኑ።
+🍀 LUCKY SPIN
+• One free spin every 8 hours.
+• Possible rewards: 5–20 ETB.
+• Up to 10 winners in each round.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤝 For support, contact the Frick Bingo support team.`,
+        am: `❓ FRICK BINGO — እገዛ እና ድጋፍ
 
-💰 **የዋሌት አጠቃቀም ህጎች**
+🚀 /start — የተጫዋች አካውንትዎን ይጀምሩ ወይም ይክፈቱ።
+🎮 /play — የቢንጎ ጨዋታን ይክፈቱ።
+💰 /balance — የMain እና Play Wallet ቀሪ ሂሳብ ይመልከቱ።
+📥 /deposit — በTelebirr ወይም CBEbirr ገንዘብ ያስገቡ።
+📤 /withdraw — የገንዘብ ማውጣት ጥያቄ ያቅርቡ።
+🍀 /spin — የዕድል ጎማውን ይመልከቱ።
+📜 /history — ያለፉትን ጨዋታዎች ይመልከቱ።
+🏆 /top — ከፍተኛ ተጫዋቾችን ይመልከቱ።
+🌍 /language — ቋንቋ ይቀይሩ።
+❓ /help — ይህንን የእገዛ መመሪያ ያሳያል።
 
-• ተቀባይነት ያገኙ የገንዘብ ገቢዎች ወደ **Play Wallet** ይገባሉ።
-• ከጨዋታ የሚገኙ ሽልማቶች ወደ **Main Wallet** ይገባሉ።
-• አነስተኛው የገንዘብ ማውጫ መጠን **50 ብር** ነው።
-• ገንዘብ ለማውጣት ቢያንስ **50 ብር የተፈቀደ የተቀማጭ ታሪክ** ሊኖርዎት ይገባል።
+🎮 እንዴት መጫወት ይቻላል?
+1. /play በመጫን ወደ ጨዋታው ይግቡ።
+2. የውርርድ መጠን እና የቢንጎ ካርድ(ዶች) ይምረጡ።
+3. ጨዋታውን ተቀላቅለው የሚጠሩትን ቁጥሮች ይከታተሉ።
+4. ካርድዎ የማሸነፊያ ቅርጽ ሲያሟላ BINGO ይጫኑ።
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+💰 የዋሌት ህጎች
+• የተፈቀዱ ተቀማጮች ወደ Play Wallet ይገባሉ።
+• የጨዋታ አሸናፊነት እና ሽልማቶች ወደ Main Wallet ይገባሉ።
+• አነስተኛው የማውጣት መጠን 50 ETB ነው።
+• ለማውጣት ቢያንስ 50 ETB የተፈቀደ የተቀማጭ ታሪክ ሊኖርዎት ይገባል።
+• ማውጣት የሚቻለው ከMain Wallet ብቻ ነው።
 
-🍀 **የዕድል ጎማ (LUCKY SPIN)**
-
-በMini App ውስጥ ያለውን የዕድል ጎማ ዙር ይቀላቀሉ።
-
-• በየ8 ሰዓቱ አንድ ጊዜ በነፃ መጫወት ይችላሉ።
-• ከ5 እስከ 20 ብር የማሸነፍ እድል አለ።
+🍀 የዕድል ጎማ
+• በየ8 ሰዓቱ አንድ ነፃ ዙር።
+• የሚያሸንፉት ሽልማት ከ5 እስከ 20 ETB ነው።
 • በእያንዳንዱ ዙር እስከ10 አሸናፊዎች ይኖራሉ።
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤝 እገዛ ካስፈለገዎት የFrick Bingo ድጋፍ ቡድንን ያነጋግሩ፣`,
+        om: `❓ FRICK BINGO — GARGAARSA FI DEEGGARSA
 
-🤝 **እገዛ ይፈልጋሉ?**
+🚀 /start — Herrega taphataa keessanii jalqabaa ykn banuu.
+🎮 /play — Tapha Bingo banuu.
+💰 /balance — Baalansii Main fi Play Wallet ilaalaa.
+📥 /deposit — Telebirr ykn CBEbirr fayyadamuun maallaqa galchaa.
+📤 /withdraw — Maallaqa baasuuf gaaffii dhiyeessaa.
+🍀 /spin — Marsaa Lucky Spin ilaalaa.
+📜 /history — Taphoota darban ilaalaa.
+🏆 /top — Taphattoota sadarkaa olaanaa ilaalaa.
+🌍 /language — Afaan jijjiiraa.
+❓ /help — Qajeelfama gargaarsaa kana agarsiisa.
 
-ማንኛውም ጥያቄ ወይም ችግር ካለብዎት በቦቱ ውስጥ ያሉትን የFrick Bingo ድጋፍ ቡድን አባላት ያነጋግሩ።
+🎮 AKKAMITTI TAPHA?
+1. Tapha seenuuf /play tuqaa.
+2. Gatii taphaa fi kaardii Bingo filadhaa.
+3. Tapha keessa seenuun lakkoofsota waamaman hordofaa.
+4. Kaardiin keessan mallattoo injifannoo guutee yoo xumure BINGO tuqaa.
 
-🎉 **FRICK BINGO — ይጫወቱ፣ ይወዳደሩ፣ ያሸንፉ!**`
-        );
-    }
-);// ======================================================
+💰 SEEROTA WALLETTII
+• Maallaqni galchitan erga mirkanaa’ee booda Play Wallet keessa seena.
+• Badhaasni taphaa Main Wallet keessa seena.
+• Maallaqa baasuuf xiqqaan 50 ETB dha.
+• Maallaqa baasuuf seenaa kuusaa mirkanaa’e yoo xiqqaate 50 ETB qabaachuu qabdu.
+• Maallaqni kan baafamu Main Wallet qofa irraa.
+
+🍀 LUCKY SPIN
+• Sa’aatii 8 keessatti yeroo tokko bilisaan taphachuu dandeessu.
+• Badhaasni 5 hanga 20 ETB dha.
+• Marsaa tokko keessatti injifattoonni hanga 10 ta’u.
+
+🤝 Gargaarsaaf garee deeggarsa Frick Bingo qunnamaa.`,
+        ti: `❓ FRICK BINGO — ሓገዝን ደገፍን
+
+🚀 /start — ኣካውንት ተጻዋታይኩም ጀምሩ ወይ ክፈቱ።
+🎮 /play — ጸወታ ቢንጎ ክፈቱ።
+💰 /balance — ቀሪ ሕሳብ Main ከምኡውን Play Wallet ርአዩ።
+📥 /deposit — ብTelebirr ወይ CBEbirr ገንዘብ ኣእትዉ።
+📤 /withdraw — ገንዘብ ንምውጻእ ሕቶ ኣቕርቡ።
+🍀 /spin — ዙር Lucky Spin ርአዩ።
+📜 /history — ዝሓለፉ ጸወታታት ርአዩ።
+🏆 /top — ቀዳሞት ተጻወትቲ ርአዩ።
+🌍 /language — ቋንቋ ቀይሩ።
+❓ /help — እዚ መምርሒ ሓገዝ የርኢ።
+
+🎮 ብኸመይ ይጻወቱ?
+1. ናብ ጸወታ ንምእታው /play ጠውቑ።
+2. መጠን ውርርድን ካርድ(ታት) ቢንጎን ምረጹ።
+3. ኣብ ጸወታ ተጸንቢርኩም ዝጽውዑ ቁጽርታት ተኸታተሉ።
+4. ካርድኹም ዝስዕር ቅርጺ ምስ መልአ BINGO ጠውቑ።
+
+💰 ሕግታት ዋሌት
+• ዝተፈቕዱ ተቐማጦ ናብ Play Wallet ይኣትዉ።
+• ካብ ጸወታ ዝርከቡ ሽልማታት ናብ Main Wallet ይኣትዉ።
+• ዝተሓተ መጠን ምውጻእ 50 ETB እዩ።
+• ንምውጻእ ብውሑዱ 50 ETB ዝተፈቕደ ታሪኽ ተቐማጢ ክህልወኩም ኣለዎ።
+• ገንዘብ ካብ Main Wallet ጥራይ ይወጽእ።
+
+🍀 LUCKY SPIN
+• ኣብ ነፍሲ ወከፍ 8 ሰዓት ሓደ ናጻ ዙር።
+• ካብ 5 ክሳብ 20 ETB ክትዕወቱ ትኽእሉ።
+• ኣብ ሓደ ዙር ክሳብ 10 ኣሸነፍቲ ይህልዉ።
+
+🤝 ንሓገዝ ንጉጅለ ደገፍ Frick Bingo ተወከሱ።`
+    };
+    await sendBotMessage(msg.chat.id, help[language]);
+});
+
+// ======================================================
 // DEPOSIT
 // ======================================================
 
 bot.onText(
-    /^(\/deposit|➕ Deposit)$/,
+    /^(\/deposit|➕ Deposit|➕ ገንዘብ አስገባ|➕ Maallaqa galchi|➕ ገንዘብ ኣእቱ)$/,
     async msg => {
 
         const chatId = msg.chat.id;
@@ -9208,7 +9368,7 @@ ${sms}
 // /WITHDRAW
 // ======================================================
 
-bot.onText(/^\/withdraw$|^💸 Withdraw$/i, async (msg) => {
+bot.onText(/^\/withdraw$|^💸 Withdraw$|^💸 ገንዘብ አውጣ$|^💸 Maallaqa baasi$|^💸 ገንዘብ ኣውጽእ$/i, async (msg) => {
     try {
         const chatId = msg.chat.id;
 
@@ -9234,6 +9394,19 @@ bot.onText(/^\/withdraw$|^💸 Withdraw$/i, async (msg) => {
 // ======================================================
 
 async function handlePlayerMenuCallback(query, data, chatId) {
+    if (data.startsWith("language:")) {
+        const language = normalizeLanguage(data.split(":")[1]);
+        setPlayerLanguage(query.from.id, language);
+        const messages = {
+            en: "✅ Language changed to English.",
+            am: "✅ ቋንቋው ወደ አማርኛ ተቀይሯል።",
+            om: "✅ Afaan Oromoo filatameera.",
+            ti: "✅ ቋንቋ ናብ ትግርኛ ተቐይሩ።"
+        };
+        await bot.answerCallbackQuery(query.id, { text: messages[language] });
+        await sendBotMessage(chatId, messages[language], { reply_markup: buildPlayerReplyKeyboard(query.from.id) });
+        return true;
+    }
     if (data.startsWith("deposit_method:") || data.startsWith("withdraw_method:")) {
         const [flow, methodRaw] = data.split(":");
         const method = methodRaw === "cbebirr" ? "CBEbirr" : "Telebirr";
@@ -9286,7 +9459,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
 🎮 Play Wallet: ${num(user.play_balance)} ETB
 
 Choose an option below.`,
-                { reply_markup: buildPlayerReplyKeyboard() }
+                { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
             );
         } else if (data === "register") {
             user = user || getOrCreateUser(telegramUser);
