@@ -6494,6 +6494,80 @@ function applyAppLanguage(language) {
         if (body) body.innerHTML = "<strong>" + rule.intro + "</strong><br><br>" + rule.lines.join("<br><br>");
         if (close) close.textContent = rule.close;
     }
+    const formTranslations = {
+        en: {
+            depositTitle: "💳 Deposit Request",
+            depositDescription: "Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.",
+            paymentMethod: "Payment method", depositAmount: "Deposit amount (ETB)",
+            paymentSms: "Payment SMS / confirmation", depositPlaceholder: "Enter deposit amount",
+            smsPlaceholder: "Paste the full payment SMS / confirmation here", submitDeposit: "📤 Submit Deposit",
+            withdrawTitle: "💸 Withdrawal Request",
+            withdrawDescription: "Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.",
+            phoneNumber: "Phone number", withdrawAmount: "Withdrawal amount (ETB)",
+            phonePlaceholder: "09XXXXXXXX or +2519XXXXXXXX", withdrawPlaceholder: "Minimum 50 ETB",
+            submitWithdraw: "💸 Submit Withdrawal"
+        },
+        am: {
+            depositTitle: "💳 የተቀማጭ ጥያቄ",
+            depositDescription: "የተጠቀሙትን የክፍያ ዘዴ ይምረጡ፣ የላኩትን መጠን ያስገቡ እና ሙሉ የክፍያ SMS ይለጥፉ። አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
+            paymentMethod: "የክፍያ ዘዴ", depositAmount: "የተቀማጭ መጠን (ETB)",
+            paymentSms: "የክፍያ SMS / ማረጋገጫ", depositPlaceholder: "የተቀማጭ መጠን ያስገቡ",
+            smsPlaceholder: "ሙሉውን የክፍያ SMS / ማረጋገጫ እዚህ ይለጥፉ", submitDeposit: "📤 ተቀማጭ ጥያቄ ላክ",
+            withdrawTitle: "💸 የማውጣት ጥያቄ",
+            withdrawDescription: "የሚወጣው ገንዘብ ከMain Wallet ይከፈላል። ጥያቄውን ሲያቀርቡ መጠኑ ይያዛል፤ ጥያቄው ከተከለከለ ይመለሳል።",
+            phoneNumber: "ስልክ ቁጥር", withdrawAmount: "የማውጣት መጠን (ETB)",
+            phonePlaceholder: "09XXXXXXXX ወይም +2519XXXXXXXX", withdrawPlaceholder: "ቢያንስ 50 ETB",
+            submitWithdraw: "💸 ገንዘብ ማውጣት ጠይቅ"
+        },
+        om: {
+            depositTitle: "💳 Gaaffii Maallaqa Galchuu",
+            depositDescription: "Mala kaffaltii fayyadamtan filadhaa, maallaqa ergitan galchaa, ergaa SMS kaffaltii guutuu maxxansaa. Admin erga mirkaneessee booda maallaqni Play Wallet keessa seena.",
+            paymentMethod: "Mala kaffaltii", depositAmount: "Baay’ina maallaqa galchuu (ETB)",
+            paymentSms: "SMS kaffaltii / mirkaneessa", depositPlaceholder: "Baay’ina maallaqa galchuu galchaa",
+            smsPlaceholder: "SMS kaffaltii guutuu asitti maxxansaa", submitDeposit: "📤 Gaaffii ergi",
+            withdrawTitle: "💸 Gaaffii Maallaqa Baasuu",
+            withdrawDescription: "Maallaqni Main Wallet irraa kaffalama. Yeroo gaaffii ergitan maallaqni ni qabama; gaaffiin yoo didame ni deebi’a.",
+            phoneNumber: "Lakkoofsa bilbilaa", withdrawAmount: "Baay’ina maallaqa baasuu (ETB)",
+            phonePlaceholder: "09XXXXXXXX ykn +2519XXXXXXXX", withdrawPlaceholder: "Xiqqaan 50 ETB",
+            submitWithdraw: "💸 Maallaqa baasuu gaafadhu"
+        },
+        ti: {
+            depositTitle: "💳 ሕቶ ተቐማጢ",
+            depositDescription: "ዝተጠቐምኩምሉ ኣገባብ ክፍሊት ምረጹ፣ ዝሰደድኩምዎ መጠን ኣእትዉ፣ ምሉእ SMS ክፍሊት ለጥፉ። ኣማሓዳሪ ድሕሪ ምጽዳቑ ገንዘብ ናብ Play Wallet ይኣቱ።",
+            paymentMethod: "ኣገባብ ክፍሊት", depositAmount: "መጠን ተቐማጢ (ETB)",
+            paymentSms: "SMS ክፍሊት / መረጋገጺ", depositPlaceholder: "መጠን ተቐማጢ ኣእትዉ",
+            smsPlaceholder: "ምሉእ SMS ክፍሊት ኣብዚ ለጥፉ", submitDeposit: "📤 ሕቶ ተቐማጢ ስደዱ",
+            withdrawTitle: "💸 ሕቶ ምውጻእ",
+            withdrawDescription: "ገንዘብ ካብ Main Wallet ይኽፈል። ሕቶ ምስ ኣቕረብኩም መጠኑ ይተሓዝ፤ ሕቶኹም እንተተነጺጉ ይምለስ።",
+            phoneNumber: "ቁጽሪ ተሌፎን", withdrawAmount: "መጠን ምውጻእ (ETB)",
+            phonePlaceholder: "09XXXXXXXX ወይ +2519XXXXXXXX", withdrawPlaceholder: "ዝተሓተ 50 ETB",
+            submitWithdraw: "💸 ሕቶ ምውጻእ ስደዱ"
+        }
+    };
+    const formText = formTranslations[appLanguage];
+    const setText = (selector, value) => {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = value;
+    };
+    const setPlaceholder = (selector, value) => {
+        const element = document.querySelector(selector);
+        if (element) element.placeholder = value;
+    };
+    setText("#profilePage .profile-action-panel:nth-of-type(2) .content-title", formText.depositTitle);
+    setText("#profilePage .profile-action-panel:nth-of-type(2) .profile-form-hint", formText.depositDescription);
+    setText("#profilePage .profile-action-panel:nth-of-type(2) label[for='profileDepositMethod']", formText.paymentMethod);
+    setText("#profilePage .profile-action-panel:nth-of-type(2) label[for='profileDepositAmount']", formText.depositAmount);
+    setText("#profilePage .profile-action-panel:nth-of-type(2) label[for='profileDepositSms']", formText.paymentSms);
+    setText("#profileDepositSubmit", formText.submitDeposit);
+    setPlaceholder("#profileDepositAmount", formText.depositPlaceholder);
+    setPlaceholder("#profileDepositSms", formText.smsPlaceholder);
+    setText("#profilePage .profile-action-panel:nth-of-type(3) .content-title", formText.withdrawTitle);
+    setText("#profilePage .profile-action-panel:nth-of-type(3) .profile-form-hint", formText.withdrawDescription);
+    setText("#profilePage .profile-action-panel:nth-of-type(3) label[for='profileWithdrawPhone']", formText.phoneNumber);
+    setText("#profilePage .profile-action-panel:nth-of-type(3) label[for='profileWithdrawAmount']", formText.withdrawAmount);
+    setText("#profileWithdrawSubmit", formText.submitWithdraw);
+    setPlaceholder("#profileWithdrawPhone", formText.phonePlaceholder);
+    setPlaceholder("#profileWithdrawAmount", formText.withdrawPlaceholder);
     const selector = document.getElementById("appLanguageSelect");
     if (selector) selector.value = appLanguage;
 }
