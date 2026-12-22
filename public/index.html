@@ -8676,6 +8676,11 @@ function closeWinner(){
    AUTOMATIC  
 ================================================== */  
   
+function keepGameControlLabelsEnglish() {
+    const controls = document.querySelectorAll("#page3 .controls-card .control-text strong");
+    if (controls[0]) controls[0].textContent = "Auto Call";
+    if (controls[1]) controls[1].textContent = "Voice";
+}
 function toggleAutomatic(){  
   
     automaticMode =  
@@ -14058,5 +14063,97 @@ document.addEventListener(
 #page3 .last-called-line strong{
     font-size:7px !important;
 }
+
+
+/* GAME SCREEN MOBILE FIX — keep controls readable and switches unobstructed */
+#page3 .controls-card{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:5px !important;
+    padding:5px !important;
+    overflow:visible !important;
+}
+#page3 .controls-card .control-title{
+    grid-column:1 / -1 !important;
+    white-space:nowrap !important;
+    font-size:8px !important;
+    margin:0 0 2px !important;
+}
+#page3 .controls-card .game-control-row{
+    display:flex !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:34px !important;
+    height:34px !important;
+    padding:4px 5px !important;
+    margin:0 !important;
+    gap:5px !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+}
+#page3 .controls-card .control-icon{
+    flex:0 0 auto !important;
+    font-size:11px !important;
+}
+#page3 .controls-card .control-text{
+    flex:1 1 auto !important;
+    min-width:0 !important;
+    overflow:hidden !important;
+}
+#page3 .controls-card .control-text strong{
+    display:block !important;
+    font-size:8px !important;
+    line-height:1.1 !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+}
+#page3 .controls-card .control-text small{
+    display:none !important;
+}
+#page3 .controls-card .switch{
+    display:block !important;
+    flex:0 0 23px !important;
+    width:23px !important;
+    height:13px !important;
+    margin-left:auto !important;
+}
+#page3 .controls-card .switch::after{
+    width:9px !important;
+    height:9px !important;
+    top:2px !important;
+    left:2px !important;
+}
+#page3 .controls-card .switch.on::after{left:12px !important;}
+
+/* Give the called ball more prominence; make the count panel compact. */
+#page3 .current-ball-card{
+    height:82px !important;
+    min-height:82px !important;
+    flex:0 0 82px !important;
+    padding:6px !important;
+}
+#page3 .current-ball-label{font-size:7px !important;}
+#page3 .current-ball{
+    margin-top:4px !important;
+    font-size:27px !important;
+    line-height:32px !important;
+}
+#page3 .ball-ring{
+    width:58px !important;
+    height:58px !important;
+    top:32px !important;
+}
+#page3 .called-count-card{
+    height:38px !important;
+    min-height:38px !important;
+    flex:0 0 38px !important;
+    padding:3px 5px !important;
+}
+#page3 .called-count-label{font-size:6px !important;}
+#page3 .called-count-value{font-size:12px !important;margin-top:0 !important;}
+#page3 .called-progress{height:2px !important;margin-top:2px !important;}
+#page3 .last-called-line{font-size:5px !important;margin-top:1px !important;}
+#page3 .last-called-line strong{font-size:7px !important;}
 
 </style>
