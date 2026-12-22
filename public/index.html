@@ -6572,12 +6572,10 @@ function applyAppLanguage(language) {
         const element = document.getElementById(id);
         if (element) element.textContent = uiText(key);
     }
-    const dailyButton = document.getElementById("dailyBonusBtn");
-    if (dailyButton && (dailyButton.disabled || dailyButton.textContent.includes("CLAIM"))) {
-        loadDailyBonusStatus();
-    }
-    const luckyButton = document.getElementById("eightHourBonusBtn");
-    if (luckyButton) loadEightHourBonusStatus();
+    const dailyBonusButtonForRefresh = document.getElementById("dailyBonusBtn");
+    if (dailyBonusButtonForRefresh) loadDailyBonusStatus();
+    const luckyBonusButtonForRefresh = document.getElementById("eightHourBonusBtn");
+    if (luckyBonusButtonForRefresh) loadEightHourBonusStatus();
 
     setUI("#page1 .ready-button", "playBingo");
     setUI("#luckySpinJoin", "join");
