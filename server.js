@@ -108,7 +108,8 @@ username TEXT DEFAULT '',
 first_name TEXT DEFAULT '',
 balance REAL NOT NULL DEFAULT 0,
 play_balance REAL NOT NULL DEFAULT 0,
-created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+language TEXT NOT NULL DEFAULT 'en'
 );
 
 CREATE TABLE IF NOT EXISTS bot_settings (
@@ -1422,6 +1423,27 @@ function getOrCreateUser(telegramUser, referralTelegramId = null) {
     return user;
 }
 
+// PLAYER LANGUAGE PREFERENCE
+try {
+    const columns = db.prepare("PRAGMA table_info(users)").all();
+    if (!columns.some(column => column.name === "language")) {
+        db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'");
+    }
+} catch (error) {
+    console.error("LANGUAGE MIGRATION ERROR:", error.message);
+}
+const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"];
+const LANGUAGE_NAMES = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
+function normalizeLanguage(value) {
+    const code = String(value || "en").toLowerCase();
+    return SUPPORTED_LANGUAGES.includes(code) ? code : "en";
+}
+function setPlayerLanguage(telegramId, language) {
+    const code = normalizeLanguage(language);
+    db.prepare("UPDATE users SET language = ? WHERE telegram_id = ?").run(code, String(telegramId));
+    return code;
+}
+
 // AUTH MIDDLEWARE
 // ======================================================
 
@@ -1681,12 +1703,24 @@ const user =
 
     res.json({  
         success: true,  
-        user  
+        user: { ...user, language: normalizeLanguage(user.language) }  
     });  
 
 }
 
 );
+
+// SHARED LANGUAGE SETTING — Mini App and Telegram bot
+app.post("/api/language", auth, (req, res) => {
+    try {
+        const language = normalizeLanguage(req.body?.language);
+        db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, req.user.id);
+        return res.json({ success: true, language, languageName: LANGUAGE_NAMES[language] });
+    } catch (error) {
+        console.error("LANGUAGE UPDATE ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not update language." });
+    }
+});
 
 // ======================================================
 // BALANCE
@@ -7842,7 +7876,8 @@ bot.setMyCommands([
     { command: "spin", description: "🍀 Lucky Spin" },
     { command: "history", description: "📜 Game History" },
     { command: "top", description: "🏆 Top Players" },
-    { command: "help", description: "❓ Help and Support" }
+    { command: "help", description: "❓ Help and Support" },
+    { command: "language", description: "🌍 Change language" }
 ]).then(() => {
     console.log("✅ All 9 Frick Bingo Telegram commands registered");
 }).catch(error => {
@@ -8208,7 +8243,8 @@ function buildPlayerReplyKeyboard() {
         [
             { text: "📜 Game History" },
             { text: "👥 Invite Friends" }
-        ]
+        ],
+        [ { text: "🌍 Language / ቋንቋ" } ]
     ];
 
     return {
@@ -8245,6 +8281,27 @@ const pendingRegistrationReferrals = new Map();
 // ======================================================
 
 if (bot) {
+
+bot.onText(/^\/language(?:@\w+)?$|^🌍 Language \/ ቋንቋ$/, async msg => {
+    const user = getUserByTelegramId(msg.from.id);
+    if (!user) {
+        await sendBotMessage(msg.chat.id, "Please register with /start first.");
+        return;
+    }
+    const current = normalizeLanguage(user.language);
+    await sendBotMessage(msg.chat.id, "🌍 Choose your language / ቋንቋ ይምረጡ:", {
+        reply_markup: { inline_keyboard: [
+            [
+                { text: "English" + (current === "en" ? " ✓" : ""), callback_data: "language:en" },
+                { text: "አማርኛ" + (current === "am" ? " ✓" : ""), callback_data: "language:am" }
+            ],
+            [
+                { text: "Afaan Oromoo" + (current === "om" ? " ✓" : ""), callback_data: "language:om" },
+                { text: "ትግርኛ" + (current === "ti" ? " ✓" : ""), callback_data: "language:ti" }
+            ]
+        ] }
+    });
+});
 
 bot.onText(  
     /^\/start(?:@\w+)?(?:\s+([A-Za-z0-9_-]+))?$|^⭐ Start$/,
@@ -9234,6 +9291,19 @@ bot.onText(/^\/withdraw$|^💸 Withdraw$/i, async (msg) => {
 // ======================================================
 
 async function handlePlayerMenuCallback(query, data, chatId) {
+    if (data.startsWith("language:")) {
+        const language = normalizeLanguage(data.split(":")[1]);
+        setPlayerLanguage(query.from.id, language);
+        const messages = {
+            en: "✅ Language changed to English.",
+            am: "✅ ቋንቋው ወደ አማርኛ ተቀይሯል።",
+            om: "✅ Afaan Oromoo filatameera.",
+            ti: "✅ ቋንቋ ናብ ትግርኛ ተቐይሩ።"
+        };
+        await bot.answerCallbackQuery(query.id, { text: messages[language] });
+        await sendBotMessage(chatId, messages[language], { reply_markup: buildPlayerReplyKeyboard() });
+        return true;
+    }
     if (data.startsWith("deposit_method:") || data.startsWith("withdraw_method:")) {
         const [flow, methodRaw] = data.split(":");
         const method = methodRaw === "cbebirr" ? "CBEbirr" : "Telebirr";
