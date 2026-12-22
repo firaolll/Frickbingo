@@ -7019,23 +7019,21 @@ async function loadWeeklyRewardStatus() {
     button.disabled = true;
     try {
         const data = await apiFetch("/api/weekly-rewards/status");
-        if (!data || data.success !== true) throw new Error(data?.error || "Could not load weekly reward status.");
+        if (!data || data.success !== true) throw new Error(uiText("weeklyError"));
         period.textContent = `This week: ${data.activeWeek.weekStart} to ${data.activeWeek.weekEnd}`;
         const reward = data.reward;
         if (reward) {
-            status.textContent = reward.claimed
-                ? `✅ You already claimed rank ${reward.rank} weekly reward of ${reward.reward} ETB.`
-                : `🎉 You ranked #${reward.rank} last week! Your reward is ${reward.reward} ETB.`;
-            button.textContent = reward.claimed ? "WEEKLY REWARD CLAIMED" : `🏆 CLAIM ${reward.reward} ETB`;
+            status.textContent = reward.claimed ? uiText("weeklyAlready", { rank: reward.rank, reward: reward.reward }) : uiText("weeklyWon", { rank: reward.rank, reward: reward.reward });
+            button.textContent = reward.claimed ? uiText("weeklyClaimed") : uiText("weeklyClaimButton", { reward: reward.reward });
             button.disabled = Boolean(reward.claimed);
         } else {
             status.textContent = "Last week's Top 5 rewards are available every Monday. Keep playing to qualify!";
-            button.textContent = "NO WEEKLY REWARD AVAILABLE";
+            button.textContent = uiText("weeklyNoneButton");
             button.disabled = true;
         }
     } catch (error) {
         console.error("WEEKLY REWARD STATUS ERROR:", error);
-        status.textContent = error.message || "Unable to load weekly rewards.";
+        status.textContent = uiText("weeklyError");
         button.textContent = "TRY AGAIN";
         button.disabled = false;
     }
@@ -7046,19 +7044,19 @@ async function claimWeeklyReward() {
     const status = document.getElementById("weeklyRewardStatus");
     if (!button || button.disabled) return;
     button.disabled = true;
-    button.textContent = "CLAIMING...";
+    button.textContent = uiText("weeklyClaiming");
     try {
         const data = await apiFetch("/api/weekly-rewards/claim", { method: "POST" });
         if (!data || data.success !== true) throw new Error(data?.error || "Could not claim weekly reward.");
         await refreshBalance();
         if (data.claimed) {
-            status.textContent = `🎉 ${data.amount} ETB added to your Play Balance for rank #${data.rank}!`;
-            button.textContent = "WEEKLY REWARD CLAIMED";
-            showToast(`${data.amount} ETB weekly reward added to Play Balance!`);
+            status.textContent = uiText("weeklyAdded", { amount: data.amount, rank: data.rank });
+            button.textContent = uiText("weeklyClaimed");
+            showToast(uiText("weeklyToast", { amount: data.amount }));
             haptic("success");
         } else {
             status.textContent = data.reason === "already_claimed" ? "You have already claimed this week's reward." : "You did not finish in this week's Top 5.";
-            button.textContent = "WEEKLY REWARD UNAVAILABLE";
+            button.textContent = uiText("weeklyUnavailable");
             showToast(status.textContent);
         }
         button.disabled = true;
