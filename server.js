@@ -1439,9 +1439,9 @@ function playerLanguage(telegramId) {
 function playerText(telegramId, key, values = {}) {
     const lang = playerLanguage(telegramId);
     const messages = {
-        openGame: { en: playerText(msg.from.id, "openGame"), am: "🎮 FRICK BINGO ተጫወት", om: "🎮 FRICK BINGO TAPHI", ti: "🎮 FRICK BINGO ተጻወት" },
-        playPrompt: { en: playerText(msg.from.id, "playPrompt"), am: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", om: "🎮 Frick Bingo banuuf armaan gadii tuqaa.", ti: "🎮 Frick Bingo ንምኽፋት ኣብ ታሕቲ ጠውቑ።" },
-        openSpin: { en: playerText(msg.from.id, "openSpin"), am: "🍀 የዕድል ጎማ ክፈት", om: "🍀 LUCKY SPIN BANI", ti: "🍀 LUCKY SPIN ክፈት" },
+        openGame: { en: "🎮 FRICK BINGO — PLAY", am: "🎮 FRICK BINGO ተጫወት", om: "🎮 FRICK BINGO TAPHI", ti: "🎮 FRICK BINGO ተጻወት" },
+        playPrompt: { en: "🎮 Tap below to open Frick Bingo.", am: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", om: "🎮 Frick Bingo banuuf armaan gadii tuqaa.", ti: "🎮 Frick Bingo ንምኽፋት ኣብ ታሕቲ ጠውቑ።" },
+        openSpin: { en: "🍀 OPEN LUCKY SPIN", am: "🍀 የዕድል ጎማ ክፈት", om: "🍀 LUCKY SPIN BANI", ti: "🍀 LUCKY SPIN ክፈት" },
         depositChoose: {
             en: "Choose your deposit payment method:",
             am: "የተቀማጭ ክፍያ ዘዴዎን ይምረጡ።",
