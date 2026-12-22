@@ -9994,6 +9994,7 @@ async function syncSharedGameState() {
             const display = document.getElementById("gameBall");
             if (display) {
                 display.textContent = ballText;
+                setCurrentBallColor(serverBall);
                 animateCurrentBall(serverBall);
             }
 
@@ -11520,6 +11521,7 @@ async function callNumber(){
         const display = document.getElementById("gameBall");
         if(display){
             display.textContent = ballText;
+            setCurrentBallColor(number);
             animateCurrentBall(number);
         }
 
@@ -11960,7 +11962,24 @@ function toggleVoice(){
     haptic();
 }  
   
-  function animateCurrentBall(number){
+  function setCurrentBallColor(number){
+    const display = document.getElementById("gameBall");
+    if(!display) return;
+    const letter = getBingoLetter(Number(number));
+    display.classList.remove(
+        "ball-letter-b","ball-letter-i","ball-letter-n","ball-letter-g","ball-letter-o"
+    );
+    const colorClass = {
+        B:"ball-letter-b",
+        I:"ball-letter-i",
+        N:"ball-letter-n",
+        G:"ball-letter-g",
+        O:"ball-letter-o"
+    }[letter];
+    if(colorClass) display.classList.add(colorClass);
+}
+
+function animateCurrentBall(number){
     const key = String(currentGameId || "match") + ":" + String(number);
     if (lastAnimatedBallKey === key) return;
     lastAnimatedBallKey = key;
@@ -14250,6 +14269,50 @@ document.addEventListener(
         0 0 13px rgba(111,0,220,.52),
         0 0 18px rgba(255,196,0,.42) !important;
     filter:drop-shadow(0 0 3px rgba(112,0,220,.42)) !important;
+}
+
+
+/* Five traditional BINGO letter colors for the current ball number.
+   The white ball, gold rim, glow, sizing, and existing animation stay intact. */
+#page3 #gameBall.current-ball.ball-letter-b,
+#page3 #gameBall.current-ball.ball-letter-b.ball-arrival{
+    color:#0759e8 !important;
+    -webkit-text-fill-color:#0759e8 !important;
+    -webkit-text-stroke:.55px #ffffff !important;
+    text-shadow:0 1px 0 #fff,0 0 3px #fff,0 0 7px rgba(0,91,255,.95),0 0 14px rgba(0,91,255,.72),0 0 19px rgba(255,196,0,.4) !important;
+    filter:drop-shadow(0 0 4px rgba(0,91,255,.62)) !important;
+}
+#page3 #gameBall.current-ball.ball-letter-i,
+#page3 #gameBall.current-ball.ball-letter-i.ball-arrival{
+    color:#a000d6 !important;
+    -webkit-text-fill-color:#a000d6 !important;
+    -webkit-text-stroke:.55px #ffffff !important;
+    text-shadow:0 1px 0 #fff,0 0 3px #fff,0 0 7px rgba(170,0,220,.95),0 0 14px rgba(170,0,220,.72),0 0 19px rgba(255,196,0,.4) !important;
+    filter:drop-shadow(0 0 4px rgba(170,0,220,.62)) !important;
+}
+#page3 #gameBall.current-ball.ball-letter-n,
+#page3 #gameBall.current-ball.ball-letter-n.ball-arrival{
+    color:#008b52 !important;
+    -webkit-text-fill-color:#008b52 !important;
+    -webkit-text-stroke:.55px #ffffff !important;
+    text-shadow:0 1px 0 #fff,0 0 3px #fff,0 0 7px rgba(0,170,95,.95),0 0 14px rgba(0,170,95,.72),0 0 19px rgba(255,196,0,.4) !important;
+    filter:drop-shadow(0 0 4px rgba(0,170,95,.62)) !important;
+}
+#page3 #gameBall.current-ball.ball-letter-g,
+#page3 #gameBall.current-ball.ball-letter-g.ball-arrival{
+    color:#d85b00 !important;
+    -webkit-text-fill-color:#d85b00 !important;
+    -webkit-text-stroke:.55px #ffffff !important;
+    text-shadow:0 1px 0 #fff,0 0 3px #fff,0 0 7px rgba(255,112,0,.95),0 0 14px rgba(255,112,0,.72),0 0 19px rgba(255,196,0,.4) !important;
+    filter:drop-shadow(0 0 4px rgba(255,112,0,.62)) !important;
+}
+#page3 #gameBall.current-ball.ball-letter-o,
+#page3 #gameBall.current-ball.ball-letter-o.ball-arrival{
+    color:#d20b35 !important;
+    -webkit-text-fill-color:#d20b35 !important;
+    -webkit-text-stroke:.55px #ffffff !important;
+    text-shadow:0 1px 0 #fff,0 0 3px #fff,0 0 7px rgba(235,0,55,.95),0 0 14px rgba(235,0,55,.72),0 0 19px rgba(255,196,0,.4) !important;
+    filter:drop-shadow(0 0 4px rgba(235,0,55,.62)) !important;
 }
 
 </style>
