@@ -5395,13 +5395,50 @@ html,body{
 }
 </style>
 
+
+<style id="premium-home-refresh">
+/* Premium gold + deep-purple Home page refresh */
+#page1.page{padding:14px 14px 8px}
+#page1 .app-header{height:52px;margin:0 2px 12px;padding:0 2px 10px;border-bottom:1px solid rgba(232,198,112,.24)}
+#page1 .logo{font-size:clamp(22px,6vw,29px);letter-spacing:.2px;color:#fff0c4;text-shadow:0 0 8px rgba(255,211,111,.35),0 0 22px rgba(149,92,255,.35)}
+#page1 .header-btn{min-width:76px;height:40px;border-radius:13px;background:linear-gradient(145deg,#21172c,#100d19);border:1px solid rgba(231,194,105,.62);color:#ffe7a8;font-size:13px;box-shadow:0 0 14px rgba(232,190,88,.12),inset 0 1px rgba(255,255,255,.08)}
+#page1 .hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:158px;margin:0 0 14px;padding:38px 12px 18px;border-radius:25px;border:1px solid rgba(224,190,108,.38);background:radial-gradient(ellipse at 50% 8%,rgba(255,205,104,.12),transparent 55%),linear-gradient(145deg,#211b20 0%,#15111a 58%,#100d18 100%);box-shadow:0 0 22px rgba(167,113,255,.10),inset 0 1px rgba(255,255,255,.07)}
+#page1 .hero:before{content:"✦ PREMIUM MULTIPLAYER BINGO ✦";position:absolute;top:17px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px 14px;border:1px solid rgba(229,197,117,.45);border-radius:30px;background:rgba(12,9,17,.55);color:#e9d18f;font-size:10px;font-weight:900;letter-spacing:1.15px;text-shadow:0 0 10px rgba(255,215,125,.25)}
+#page1 .hero-title{font-size:clamp(48px,14vw,68px);line-height:1;margin:0 0 12px;letter-spacing:5px;color:#fff0c4;text-shadow:0 3px 0 #8a652d,0 0 15px rgba(255,205,105,.22)}
+#page1 .hero-subtitle{font-size:12px;color:#e2d3ad;letter-spacing:.35px}
+#page1 .stake-panel{padding:16px;border-radius:24px;border:1px solid rgba(224,190,108,.38);background:linear-gradient(145deg,rgba(35,29,27,.98),rgba(17,13,19,.98));box-shadow:0 0 20px rgba(176,125,255,.09),inset 0 1px rgba(255,255,255,.06)}
+#page1 .section-title{font-size:16px;margin:0 0 13px;color:#f3e4bf}
+#page1 .stakes{gap:10px}
+#page1 .stake-btn{height:54px;border-radius:17px;border:1px solid rgba(225,196,125,.34);background:linear-gradient(145deg,#211c20,#100e15);color:#f8e8ca;font-size:18px;box-shadow:inset 0 1px rgba(255,255,255,.05)}
+#page1 .stake-btn.active{background:linear-gradient(135deg,#ffe39a,#c9943e);border-color:#fff0b7;color:#21170c;box-shadow:0 0 17px rgba(255,204,95,.30),inset 0 1px rgba(255,255,255,.5)}
+#page1 .main-play-card{gap:10px;margin-top:12px}
+#page1 .balance-box{min-height:70px;padding:12px 8px;border-radius:17px;border:1px solid rgba(225,196,125,.28);background:linear-gradient(145deg,#1c1719,#100e14);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+#page1 .balance-label{font-size:11px;letter-spacing:.6px;color:#c7b9c8}
+#page1 .balance-value{margin-top:5px;font-size:20px;color:#f6d98b;text-shadow:0 0 12px rgba(255,206,104,.18)}
+#page1 .ready-button{height:58px;margin-top:16px!important;border-radius:20px;background:linear-gradient(110deg,#ffe7a2 0%,#dca84f 48%,#ffe7a2 100%);border:1px solid #fff0b8;color:#24170a;font-size:19px;letter-spacing:1.1px;box-shadow:0 0 22px rgba(255,197,83,.32),inset 0 1px rgba(255,255,255,.75);text-shadow:0 1px rgba(255,255,255,.3)}
+#page1 .ready-button:active{transform:scale(.985);box-shadow:0 0 12px rgba(255,197,83,.35)}
+#page1 #luckySpinCard .lucky-spin-info{border-color:rgba(238,207,131,.55)!important;background:linear-gradient(110deg,rgba(49,28,82,.96),rgba(110,48,122,.96))!important;color:#ffedbc!important;box-shadow:0 0 16px rgba(174,111,255,.2)!important}
+#page1 #luckySpinWheel{box-shadow:0 0 16px rgba(255,204,100,.48),0 0 26px rgba(156,99,255,.23)!important}
+#bottomNav{border-top:1px solid rgba(225,193,117,.25);background:linear-gradient(180deg,rgba(24,17,34,.97),rgba(10,8,18,.99));box-shadow:0 -8px 24px rgba(0,0,0,.22)}
+#bottomNav .nav-btn.active{background:linear-gradient(145deg,rgba(107,42,135,.34),rgba(67,24,91,.18));border-radius:18px;box-shadow:0 0 18px rgba(173,70,220,.18)}
+#bottomNav .nav-btn.active .nav-icon{filter:drop-shadow(0 0 7px rgba(255,199,101,.5))}
+@media(max-height:720px){
+ #page1.page{padding-top:8px}
+ #page1 .app-header{height:44px;margin-bottom:7px}
+ #page1 .hero{min-height:130px;margin-bottom:9px;padding-top:34px}
+ #page1 .hero:before{top:12px}
+ #page1 .stake-panel{padding:12px}
+ #page1 .stake-btn{height:46px}
+ #page1 .balance-box{min-height:60px;padding:8px}
+ #page1 .ready-button{height:50px;margin-top:10px!important}
+}
+</style>
+
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
 
-    <div class="logo" id="homePlayerName">  
-        Player  
-    </div>  
+    <div class="logo">Frick Bingo</div>  
 
     <button  
         class="header-btn"  
@@ -13662,8 +13699,8 @@ function updateLuckySpinPosition(){
 
   const showInfo = available >= 180;
   const infoSpace = showInfo ? 58 : 0;
-  const wheelSize = Math.max(40, Math.min(124, available - infoSpace - (showInfo ? 8 : 4)));
-  const wrap = card.querySelector(".lucky-spin-wheel-wrap");
+  const wheelSize = Math.max(48, Math.min(88, available - infoSpace - (showInfo ? 8 : 4)));
+  const groupHeight = wheelSize + (showInfo ? infoSpace : 0) + (showInfo ? 8 : 0);\n  const groupTop = Math.max(0, Math.floor((available - groupHeight) / 2));\n  const wrap = card.querySelector(".lucky-spin-wheel-wrap");
   const wheel = document.getElementById("luckySpinWheel");
   const countdown = document.getElementById("luckySpinCountdown");
   const spinButton = document.getElementById("luckySpinGo");
@@ -13672,7 +13709,7 @@ function updateLuckySpinPosition(){
   if(wrap){
     wrap.style.position = "absolute";
     wrap.style.left = "50%";
-    wrap.style.top = "0";
+    wrap.style.top = groupTop + "px";
     wrap.style.transform = "translateX(-50%)";
     wrap.style.width = wheelSize + "px";
     wrap.style.height = wheelSize + "px";
@@ -13706,7 +13743,7 @@ function updateLuckySpinPosition(){
     info.style.display = showInfo ? "block" : "none";
     info.style.position = "absolute";
     info.style.left = "50%";
-    info.style.top = (wheelSize + 8) + "px";
+    info.style.top = (groupTop + wheelSize + 8) + "px";
     info.style.transform = "translateX(-50%)";
     info.style.width = "100%";
     info.style.maxWidth = "340px";
