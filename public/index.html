@@ -6816,6 +6816,9 @@ function showPage(pageId) {
     if (pageId === "page1") {
         requestAnimationFrame(updateLuckySpinPosition);
     }
+    if (pageId === "walletPage") {
+        loadDailyBonusStatus();
+    }
 
     document
         .querySelectorAll(".nav-btn")
@@ -6912,8 +6915,7 @@ async function loadDailyBonusStatus() {
             button.textContent = "ROUND FULL"; button.disabled = true;
         } else if (data.isOpen) {
             status.textContent = `LIVE NOW — ${data.winnerCount}/10 claimed. Claim in the Telegram bot. ${formatBonusCountdown(data.expiresAt - data.serverTime)} left.`;
-            button.textContent = "OPEN TELEGRAM BOT"; button.disabled = false;
-            button.onclick = () => window.open("https://t.me/" + (window.BOT_USERNAME || ""), "_blank");
+            button.textContent = "CLAIM IN TELEGRAM BOT"; button.disabled = true; button.onclick = null;
         } else {
             status.textContent = `Next 10 ETB reward opens in ${formatBonusCountdown(data.opensAt - data.serverTime)}. First 10 players only; 5-minute claim window.`;
             button.textContent = "WAIT FOR BOT BUTTON"; button.disabled = true;
