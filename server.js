@@ -8418,7 +8418,7 @@ Your account is registered. Choose an option below.`,
 // ======================================================
 
 bot.onText(  
-    /^(\/register|📝 Register)$/,
+    /^(\/register|📝 Register|📝 ተመዝገብ|📝 Galmaa\x27i)$/,
     async msg => {  
 
         try {  
@@ -8476,7 +8476,7 @@ ${num(user.play_balance)} ETB`,
 // ======================================================
 
 bot.onText(  
-    /^(\/balance|💰 Balance)$/,  
+    /^(\/balance|💰 Balance|💰 ቀሪ ሂሳብ|💰 Baalansii|💰 ቀሪ ሕሳብ)$/,  
     async msg => {  
 
         try {  
@@ -8537,7 +8537,7 @@ user.play_balance
 // ======================================================
 
 bot.onText(  
-    /^(\/play|🎮 Play)$/,  
+    /^(\/play|🎮 Play|🎮 ተጫወት|🎮 Taphadhu|🎮 ተጻወት)$/,  
     async msg => {  
 
         if (!getUserByTelegramId(msg.from.id)) {
@@ -8595,7 +8595,7 @@ bot.onText(
 // ======================================================
 
 bot.onText(  
-    /^(?:\/games|\/history|📜 Game History)$/,  
+    /^(?:\/games|\/history|📜 Game History|📜 የጨዋታ ታሪክ|📜 Seenaa taphaa|📜 ታሪኽ ጸወታ)$/,  
     async msg => {  
 
         try {  
@@ -8777,7 +8777,7 @@ bot.onText(/^\/top(?:@\w+)?$/, async msg => {
 });
 
 bot.onText(
-    /^(?:\/invite|👥 Invite Friends)$/,
+    /^(?:\/invite|👥 Invite Friends|👥 ጓደኞችን ጋብዝ|👥 Hiriyoota affeeri|👥 ኣዕሩኽ ዓድም)$/,
     async msg => {
         const referralLink = await createReferralLink(msg.from.id);
         if (!referralLink) {
@@ -8989,7 +8989,7 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 // ======================================================
 
 bot.onText(
-    /^(\/deposit|➕ Deposit)$/,
+    /^(\/deposit|➕ Deposit|➕ ገንዘብ አስገባ|➕ Maallaqa galchi|➕ ገንዘብ ኣእቱ)$/,
     async msg => {
 
         const chatId = msg.chat.id;
@@ -9368,7 +9368,7 @@ ${sms}
 // /WITHDRAW
 // ======================================================
 
-bot.onText(/^\/withdraw$|^💸 Withdraw$/i, async (msg) => {
+bot.onText(/^\/withdraw$|^💸 Withdraw$|^💸 ገንዘብ አውጣ$|^💸 Maallaqa baasi$|^💸 ገንዘብ ኣውጽእ$/i, async (msg) => {
     try {
         const chatId = msg.chat.id;
 
