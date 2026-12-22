@@ -223,7 +223,29 @@ db.exec(`
         UNIQUE(user_id, claim_date),
         FOREIGN KEY(user_id) REFERENCES users(id)
     );
-    CREATE TABLE IF NOT EXISTS weekly_competition_results (
+    CREATE TABLE IF NOT EXISTS eight_hour_bonus_rounds (
+        round_key TEXT PRIMARY KEY,
+        opens_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'SCHEDULED',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS eight_hour_bonus_claims (
+        round_key TEXT NOT NULL,
+        user_id INTEGER NOT NULL,
+        telegram_id TEXT NOT NULL,
+        amount REAL NOT NULL DEFAULT 10,
+        claimed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(round_key, user_id),
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS eight_hour_bonus_announcements (
+        round_key TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(round_key, stage)
+    );
+        CREATE TABLE IF NOT EXISTS weekly_competition_results (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         week_start TEXT NOT NULL,
         week_end TEXT NOT NULL,
@@ -1822,64 +1844,82 @@ const user =
 // ======================================================
 // DAILY LOGIN BONUS
 // ======================================================
+const EIGHT_HOUR_BONUS_INTERVAL_MS = 8 * 60 * 60 * 1000;
+const EIGHT_HOUR_BONUS_CLAIM_MS = 5 * 60 * 1000;
+const EIGHT_HOUR_BONUS_MAX_WINNERS = 10;
+
+function getEightHourBonusRound(now = Date.now()) {
+    const intervalIndex = Math.floor(now / EIGHT_HOUR_BONUS_INTERVAL_MS);
+    const currentOpenAt = intervalIndex * EIGHT_HOUR_BONUS_INTERVAL_MS;
+    const currentRound = db.prepare("SELECT * FROM eight_hour_bonus_rounds WHERE round_key = ?").get(String(currentOpenAt));
+    if (currentRound && now < currentRound.expires_at) return currentRound;
+    const opensAt = (intervalIndex + 1) * EIGHT_HOUR_BONUS_INTERVAL_MS;
+    const roundKey = String(opensAt);
+    db.prepare(`
+        INSERT OR IGNORE INTO eight_hour_bonus_rounds (round_key, opens_at, expires_at, status)
+        VALUES (?, ?, ?, 'SCHEDULED')
+    `).run(roundKey, opensAt, opensAt + EIGHT_HOUR_BONUS_CLAIM_MS);
+    return db.prepare("SELECT * FROM eight_hour_bonus_rounds WHERE round_key = ?").get(roundKey);
+}
+
+function claimEightHourBonus(user, roundKey, now = Date.now()) {
+    const round = db.prepare("SELECT * FROM eight_hour_bonus_rounds WHERE round_key = ?").get(String(roundKey));
+    if (!round || now < round.opens_at || now >= round.expires_at) return { claimed: false, reason: "closed" };
+    const result = db.transaction(() => {
+        const winners = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?").get(round.round_key).total;
+        if (winners >= EIGHT_HOUR_BONUS_MAX_WINNERS) return { claimed: false, reason: "full" };
+        const inserted = db.prepare(`
+            INSERT OR IGNORE INTO eight_hour_bonus_claims (round_key, user_id, telegram_id, amount)
+            VALUES (?, ?, ?, ?)
+        `).run(round.round_key, user.id, String(user.telegram_id), DAILY_LOGIN_BONUS);
+        if (inserted.changes !== 1) return { claimed: false, reason: "already" };
+        db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
+            .run(DAILY_LOGIN_BONUS, user.id);
+        return { claimed: true, reason: "claimed" };
+    })();
+    return { ...result, round };
+}
+
 app.get("/api/daily-bonus/status", auth, (req, res) => {
     try {
-        const claimDate = getEthiopiaDateKey();
-        const claim = db.prepare(`
-            SELECT amount, created_at
-            FROM daily_bonus_claims
-            WHERE user_id = ? AND claim_date = ?
-        `).get(req.user.id, claimDate);
-
+        const now = Date.now();
+        const round = getEightHourBonusRound(now);
+        const claim = db.prepare("SELECT claimed_at FROM eight_hour_bonus_claims WHERE round_key = ? AND user_id = ?")
+            .get(round.round_key, req.user.id);
+        const winnerCount = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?")
+            .get(round.round_key).total;
+        const isOpen = now >= round.opens_at && now < round.expires_at && winnerCount < EIGHT_HOUR_BONUS_MAX_WINNERS;
         return res.json({
-            success: true,
-            bonus: DAILY_LOGIN_BONUS,
-            claimDate,
-            timezone: "Africa/Addis_Ababa",
-            claimed: Boolean(claim),
-            claimedAt: claim?.created_at || null
+            success: true, bonus: DAILY_LOGIN_BONUS, intervalHours: 8,
+            roundKey: round.round_key, opensAt: round.opens_at, expiresAt: round.expires_at,
+            serverTime: now, claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS,
+            maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS, winnerCount,
+            claimed: Boolean(claim), isOpen, full: winnerCount >= EIGHT_HOUR_BONUS_MAX_WINNERS,
+            claimedAt: claim?.claimed_at || null
         });
     } catch (error) {
-        console.error("DAILY BONUS STATUS ERROR:", error);
-        return res.status(500).json({ success: false, error: "Could not load daily bonus status." });
+        console.error("8-HOUR BONUS STATUS ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not load bonus status." });
     }
 });
 
 app.post("/api/daily-bonus/claim", auth, (req, res) => {
     try {
-        const claimDate = getEthiopiaDateKey();
-        const result = db.transaction(() => {
-            const inserted = db.prepare(`
-                INSERT OR IGNORE INTO daily_bonus_claims (user_id, claim_date, amount)
-                VALUES (?, ?, ?)
-            `).run(req.user.id, claimDate, DAILY_LOGIN_BONUS);
-
-            if (inserted.changes !== 1) {
-                return { claimed: false };
-            }
-
-            db.prepare(`
-                UPDATE users
-                SET play_balance = COALESCE(play_balance, 0) + ?
-                WHERE id = ?
-            `).run(DAILY_LOGIN_BONUS, req.user.id);
-
-            return { claimed: true };
-        })();
-
-        const user = db.prepare(`SELECT balance, play_balance FROM users WHERE id = ?`).get(req.user.id);
+        const round = getEightHourBonusRound();
+        const result = claimEightHourBonus(req.user, round.round_key);
+        const user = db.prepare("SELECT balance, play_balance FROM users WHERE id = ?").get(req.user.id);
+        const winnerCount = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?")
+            .get(round.round_key).total;
         return res.json({
-            success: true,
-            claimed: result.claimed,
+            success: true, claimed: result.claimed, reason: result.reason,
             bonus: result.claimed ? DAILY_LOGIN_BONUS : 0,
-            alreadyClaimed: !result.claimed,
-            claimDate,
-            mainBalance: num(user.balance),
-            playBalance: num(user.play_balance)
+            mainBalance: num(user.balance), playBalance: num(user.play_balance),
+            winnerCount, maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS,
+            opensAt: round.opens_at, expiresAt: round.expires_at
         });
     } catch (error) {
-        console.error("DAILY BONUS CLAIM ERROR:", error);
-        return res.status(500).json({ success: false, error: "Could not claim daily bonus." });
+        console.error("8-HOUR BONUS CLAIM ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not claim bonus." });
     }
 });
 
@@ -8081,7 +8121,6 @@ setTimeout(() => announceWeeklyCompetition().catch(error => console.error("WEEKL
 setInterval(() => announceWeeklyCompetition().catch(error => console.error("WEEKLY COMPETITION ERROR:", error)), WEEKLY_REWARD_CHECK_INTERVAL_MS);
 
 const CHANNEL_BROADCAST_INTERVAL_MS = 3 * 60 * 60 * 1000;
-const DAILY_BONUS_REMINDER_INTERVAL_MS = 2 * 60 * 60 * 1000;
 const PLAYER_BROADCAST_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
 let broadcastSchedulerRunning = false;
@@ -8161,6 +8200,61 @@ async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, m
     }
 }
 
+function getEightHourBonusAnnouncementText(stage, remainingHours = 0) {
+    if (stage === "open") return "🎁 <b>8-HOUR BONUS IS LIVE!</b>\n\nThe first 10 players can claim <b>10 ETB</b> now. Tap the button below within 5 minutes. Fastest players win! 🏆";
+    if (stage === "final5") return "⏰ <b>ONLY 5 MINUTES LEFT!</b>\n\nThe 10 ETB bonus button will appear in the Frick Bingo bot in 5 minutes. Only the first 10 players will receive the reward. Get ready! 🎁";
+    return `🎁 <b>FRICK BINGO BONUS REMINDER</b>\n\nThe next <b>10 ETB reward</b> opens in about <b>${remainingHours} hour(s)</b>. Only the first 10 players can claim it. Stay ready! 🏆`;
+}
+
+async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
+    if (db.prepare("SELECT 1 FROM eight_hour_bonus_announcements WHERE round_key = ? AND stage = ?").get(round.round_key, stage)) return;
+    const isOpen = stage === "open";
+    const message = getEightHourBonusAnnouncementText(stage, remainingHours);
+    const markup = isOpen ? { inline_keyboard: [[{
+        text: "🎁 CLAIM 10 ETB — FIRST 10",
+        callback_data: `claim_8h_bonus:${round.round_key}`
+    }]] } : undefined;
+    let attempted = false;
+    if (BINGO_CHANNEL_TARGET) {
+        try { await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {}) }); attempted = true; }
+        catch (error) { console.error("8-HOUR BONUS CHANNEL ANNOUNCEMENT ERROR:", error.message); }
+    }
+    const players = db.prepare("SELECT telegram_id FROM users WHERE telegram_id IS NOT NULL AND TRIM(telegram_id) != '' ORDER BY id ASC").all();
+    for (const player of players) {
+        try {
+            await bot.sendMessage(player.telegram_id, message, { parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {}) });
+            attempted = true;
+        } catch (error) {
+            console.error("8-HOUR BONUS PLAYER ANNOUNCEMENT ERROR:", String(player.telegram_id), error.message);
+        }
+        await new Promise(resolve => setTimeout(resolve, 35));
+    }
+    if (attempted) db.prepare("INSERT OR IGNORE INTO eight_hour_bonus_announcements (round_key, stage) VALUES (?, ?)").run(round.round_key, stage);
+}
+
+async function processEightHourBonusAnnouncements(now = Date.now()) {
+    const round = getEightHourBonusRound(now);
+    if (now >= round.opens_at && now < round.expires_at) {
+        db.prepare("UPDATE eight_hour_bonus_rounds SET status = 'OPEN' WHERE round_key = ?").run(round.round_key);
+        await announceEightHourBonusStage(round, "open");
+        return;
+    }
+    if (now >= round.expires_at) {
+        db.prepare("UPDATE eight_hour_bonus_rounds SET status = 'EXPIRED' WHERE round_key = ?").run(round.round_key);
+        return;
+    }
+    const remaining = round.opens_at - now;
+    if (remaining <= 5 * 60 * 1000) {
+        await announceEightHourBonusStage(round, "final5");
+        return;
+    }
+    const hours = Math.ceil(remaining / (60 * 60 * 1000));
+    const hourFloor = (hours - 1) * 60 * 60 * 1000;
+    if (remaining <= hours * 60 * 60 * 1000 && remaining > hourFloor) {
+        await announceEightHourBonusStage(round, `hour_${hours}`, hours);
+    }
+}
+
 async function runScheduledTelegramBroadcasts() {
     if (!bot || !WEB_APP_URL || broadcastSchedulerRunning) return;
     broadcastSchedulerRunning = true;
@@ -8174,53 +8268,7 @@ async function runScheduledTelegramBroadcasts() {
         const playerText = playerVariants[Number(playerSlot) % playerVariants.length];
         const username = await getBotUsername();
 
-        // Daily bonus reminder: announce in the channel and DM registered players
-        // once per two-hour slot. The claim button opens the Mini App.
-        const bonusSlot = currentBroadcastSlot(DAILY_BONUS_REMINDER_INTERVAL_MS);
-        const dailyBonusMessage =
-            "🎁 <b>የዛሬውን ቦነስ አይርሱ!</b>\n\n" +
-            "እባክዎ ወደ Frick Bingo ገብተው የዛሬውን <b>10 ETB የቀን ቦነስ</b> ይውሰዱ! 💰\n\n" +
-            "✨ <b>Claim your daily bonus!</b>\n" +
-            "Open Frick Bingo and collect your <b>10 ETB daily bonus</b> today. 🎮\n\n" +
-            "🏆 Play, invite friends, and enjoy the weekly Top 5 rewards!";
-        const bonusChannelMarkup = {
-            inline_keyboard: [[{
-                text: "🎁 Claim Daily Bonus",
-                url: `https://t.me/${username}?start=play`
-            }]]
-        };
-        const bonusPlayerMarkup = {
-            inline_keyboard: [[{
-                text: "🎁 Claim Daily Bonus",
-                web_app: { url: WEB_APP_URL }
-            }]]
-        };
-
-        await deliverScheduledBroadcast(
-            "daily_bonus_channel",
-            bonusSlot,
-            BINGO_CHANNEL_TARGET,
-            dailyBonusMessage,
-            bonusChannelMarkup
-        );
-
-        const bonusPlayers = db.prepare(`
-            SELECT telegram_id
-            FROM users
-            WHERE telegram_id IS NOT NULL
-              AND TRIM(telegram_id) != ''
-            ORDER BY id ASC
-        `).all();
-        for (const player of bonusPlayers) {
-            await deliverScheduledBroadcast(
-                "daily_bonus_players",
-                bonusSlot,
-                player.telegram_id,
-                dailyBonusMessage,
-                bonusPlayerMarkup
-            );
-            await new Promise(resolve => setTimeout(resolve, 45));
-        }
+        await processEightHourBonusAnnouncements(now);
 
         if (!wasBroadcastAttempted("channel", channelSlot, BINGO_CHANNEL_TARGET)) {
             await deliverScheduledBroadcast(
@@ -9616,6 +9664,29 @@ bot.on(
                 query.message.chat  
                     ? query.message.chat.id  
                     : null;  
+
+            if (data.startsWith("claim_8h_bonus:")) {
+                const roundKey = data.slice("claim_8h_bonus:".length);
+                const telegramId = query.from?.id ? String(query.from.id) : "";
+                const player = telegramId ? getUserByTelegramId(telegramId) : null;
+                if (!player) {
+                    await bot.answerCallbackQuery(query.id, { text: "Please /start and register first.", show_alert: true });
+                    return;
+                }
+                const result = claimEightHourBonus(player, roundKey);
+                if (result.claimed) {
+                    const wallet = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(player.id);
+                    const count = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?").get(roundKey).total;
+                    await bot.answerCallbackQuery(query.id, { text: "🎉 You received 10 ETB!", show_alert: true });
+                    await bot.sendMessage(telegramId, `🎉 <b>Congratulations!</b> You are one of the first 10 players!\n\n💰 <b>10 ETB</b> has been added to your Play Wallet.\n🏆 Winners: ${count}/10\n💳 Play Wallet: ${num(wallet.play_balance)} ETB`, { parse_mode: "HTML" });
+                } else {
+                    const notice = result.reason === "full" ? "Sorry! All 10 rewards have been claimed." :
+                        result.reason === "already" ? "You have already claimed this round." :
+                        "This reward round is not open or has expired.";
+                    await bot.answerCallbackQuery(query.id, { text: notice, show_alert: true });
+                }
+                return;
+            }
 
             if (await handlePlayerMenuCallback(query, data, chatId)) {
                 return;
