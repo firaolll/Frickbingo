@@ -8223,37 +8223,58 @@ async function createReferralLink(telegramId) {
 }
 
 // ======================================================
-function buildPlayerReplyKeyboard() {
-    // Telegram reply keyboards use the user's Telegram theme for their
-    // colors, so keep the layout clean and make the main game action prominent.
+function buildPlayerReplyKeyboard(telegramId = null) {
+    const language = normalizeLanguage(
+        telegramId ? getUserByTelegramId(telegramId)?.language : "en"
+    );
+    const labels = {
+        en: {
+            play: "🎮 Play", register: "📝 Register", balance: "💰 Balance",
+            deposit: "➕ Deposit", withdraw: "💸 Withdraw", history: "📜 Game History",
+            invite: "👥 Invite Friends", language: "🌍 Language",
+            placeholder: "Choose an option to continue…"
+        },
+        am: {
+            play: "🎮 ተጫወት", register: "📝 ተመዝገብ", balance: "💰 ቀሪ ሂሳብ",
+            deposit: "➕ ገንዘብ አስገባ", withdraw: "💸 ገንዘብ አውጣ", history: "📜 የጨዋታ ታሪክ",
+            invite: "👥 ጓደኞችን ጋብዝ", language: "🌍 ቋንቋ",
+            placeholder: "ለመቀጠል አንዱን ይምረጡ…"
+        },
+        om: {
+            play: "🎮 Taphadhu", register: "📝 Galmaa'i", balance: "💰 Baalansii",
+            deposit: "➕ Maallaqa galchi", withdraw: "💸 Maallaqa baasi", history: "📜 Seenaa taphaa",
+            invite: "👥 Hiriyoota affeeri", language: "🌍 Afaan",
+            placeholder: "Itti fufuuf filannoo tokko filadhaa…"
+        },
+        ti: {
+            play: "🎮 ተጻወት", register: "📝 ተመዝገብ", balance: "💰 ቀሪ ሕሳብ",
+            deposit: "➕ ገንዘብ ኣእቱ", withdraw: "💸 ገንዘብ ኣውጽእ", history: "📜 ታሪኽ ጸወታ",
+            invite: "👥 ኣዕሩኽ ዓድም", language: "🌍 ቋንቋ",
+            placeholder: "ንምቕጻል ሓደ ምረጹ…"
+        }
+    }[language];
     const keyboard = [
         [
-            // Use a normal command button here. The /play handler replies
-            // with a dedicated inline Web App button, which reliably carries
-            // Telegram initData into the Mini App.
-            { text: "🎮 Play" },
-            { text: "📝 Register" }
+            { text: labels.play },
+            { text: labels.register }
+        ],
+        [{ text: labels.balance }],
+        [
+            { text: labels.deposit },
+            { text: labels.withdraw }
         ],
         [
-            { text: "💰 Balance" }
+            { text: labels.history },
+            { text: labels.invite }
         ],
-        [
-            { text: "➕ Deposit" },
-            { text: "💸 Withdraw" }
-        ],
-        [
-            { text: "📜 Game History" },
-            { text: "👥 Invite Friends" }
-        ],
-        [ { text: "🌍 Language / ቋንቋ" } ]
+        [{ text: labels.language }]
     ];
-
     return {
         keyboard,
         resize_keyboard: true,
         is_persistent: true,
         one_time_keyboard: false,
-        input_field_placeholder: "Choose an option to continue…"
+        input_field_placeholder: labels.placeholder
     };
 }
 
@@ -8283,7 +8304,7 @@ const pendingRegistrationReferrals = new Map();
 
 if (bot) {
 
-bot.onText(/^\/language(?:@\w+)?$|^🌍 Language \/ ቋንቋ$/, async msg => {
+bot.onText(/^\/language(?:@\w+)?$|^🌍 Language$|^🌍 ቋንቋ$|^🌍 Afaan$|^🌍 ቋንቋ$/, async msg => {
     const user = getUserByTelegramId(msg.from.id);
     if (!user) {
         await sendBotMessage(msg.chat.id, "Please register with /start first.");
@@ -8358,7 +8379,7 @@ Player: ${user.first_name || "Player"}
 🎮 Play Wallet: ${num(user.play_balance)} ETB
 
 Your account is registered. Choose an option below.`,
-                { reply_markup: buildPlayerReplyKeyboard() }
+                { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
             );
 
             if (startPayload === "play" && WEB_APP_URL) {
@@ -8431,7 +8452,7 @@ ${num(user.balance)} ETB
 
 🎮 Play Wallet:
 ${num(user.play_balance)} ETB`,
-                { reply_markup: buildPlayerReplyKeyboard() }
+                { reply_markup: buildPlayerReplyKeyboard(msg.from.id) }
             );  
 
         } catch (error) {  
@@ -9383,7 +9404,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             ti: "✅ ቋንቋ ናብ ትግርኛ ተቐይሩ።"
         };
         await bot.answerCallbackQuery(query.id, { text: messages[language] });
-        await sendBotMessage(chatId, messages[language], { reply_markup: buildPlayerReplyKeyboard() });
+        await sendBotMessage(chatId, messages[language], { reply_markup: buildPlayerReplyKeyboard(query.from.id) });
         return true;
     }
     if (data.startsWith("deposit_method:") || data.startsWith("withdraw_method:")) {
@@ -9438,7 +9459,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
 🎮 Play Wallet: ${num(user.play_balance)} ETB
 
 Choose an option below.`,
-                { reply_markup: buildPlayerReplyKeyboard() }
+                { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
             );
         } else if (data === "register") {
             user = user || getOrCreateUser(telegramUser);
