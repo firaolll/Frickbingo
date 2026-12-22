@@ -7938,6 +7938,24 @@ bot.setMyCommands([
     console.error("❌ Could not register Telegram commands:", error.message);
 });
 
+const localizedCommandSets = {
+    am: [
+        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጫወት"],["balance","💰 ዋሌት ቀሪ ሂሳብ"],["deposit","📥 ገንዘብ አስገባ"],["withdraw","📤 ገንዘብ አውጣ"],["spin","🍀 የዕድል ጎማ"],["history","📜 የጨዋታ ታሪክ"],["top","🏆 ከፍተኛ ተጫዋቾች"],["help","❓ እገዛ እና ድጋፍ"],["language","🌍 ቋንቋ ቀይር"]
+    ],
+    om: [
+        ["start","🚀 Frick Bingo jalqabi"],["play","🎮 Bingo taphadhu"],["balance","💰 Baalansii wallettii"],["deposit","📥 Maallaqa galchi"],["withdraw","📤 Maallaqa baasi"],["spin","🍀 Marsaa carraa"],["history","📜 Seenaa taphaa"],["top","🏆 Taphattoota olaanoo"],["help","❓ Gargaarsa"],["language","🌍 Afaan jijjiiri"]
+    ],
+    ti: [
+        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጻወት"],["balance","💰 ቀሪ ሕሳብ ዋሌት"],["deposit","📥 ገንዘብ ኣእቱ"],["withdraw","📤 ገንዘብ ኣውጽእ"],["spin","🍀 ዙር ዕድል"],["history","📜 ታሪኽ ጸወታ"],["top","🏆 ቀዳሞት ተጻወትቲ"],["help","❓ ሓገዝን ደገፍን"],["language","🌍 ቋንቋ ቀይር"]
+    ]
+};
+for (const [languageCode, commands] of Object.entries(localizedCommandSets)) {
+    bot.setMyCommands(
+        commands.map(([command, description]) => ({ command, description })),
+        { language_code: languageCode }
+    ).catch(error => console.error("Could not set localized Telegram commands:", languageCode, error.message));
+}
+
 bot.setChatMenuButton({
     menu_button: WEB_APP_URL
         ? {
