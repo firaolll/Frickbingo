@@ -14361,3 +14361,30 @@ document.addEventListener(
     left:11px !important;
 }
 </style>
+
+
+<style>
+/* Page 3 live cards: enforce real spacing between all five rows and columns.
+   Keep the card/grid dimensions and 5x5 layout unchanged. */
+#page3 .playing-cards .bingo-grid{
+    grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(5,minmax(0,1fr)) !important;
+    column-gap:3px !important;
+    row-gap:4px !important;
+    gap:4px 3px !important;
+    align-content:stretch !important;
+    justify-content:stretch !important;
+}
+#page3 .playing-cards .bingo-grid > .bingo-cell{
+    min-width:0 !important;
+    min-height:0 !important;
+    width:100% !important;
+    height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
+    align-self:stretch !important;
+    justify-self:stretch !important;
+    overflow:hidden !important;
+}
+</style>
