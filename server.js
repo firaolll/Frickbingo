@@ -7214,10 +7214,10 @@ async (req, res) => {
 try {  
 
         const rawAmount = Number(req.body.amount);
-        if (!Number.isFinite(rawAmount) || rawAmount < MIN_WITHDRAW || Math.round(rawAmount * 100) !== rawAmount * 100) {
+        if (!Number.isFinite(rawAmount) || rawAmount < MIN_WITHDRAW || rawAmount > 1000 || Math.round(rawAmount * 100) !== rawAmount * 100) {
             return res.status(400).json({
                 success: false,
-                error: `Minimum withdrawal is 50 ETB and amount must have no more than 2 decimal places.`
+                error: `Deposit must be between 50 and 1000 ETB with no more than 2 decimal places.`
             });
         }
         const amount = num(rawAmount);
@@ -7298,7 +7298,10 @@ try {
 🧾 Payment SMS / reference:
 ${reference}
 
-📌 Status: PENDING`,
+📌 Status: PENDING
+
+To verify the incoming Telebirr record, reply with:
+/verifydeposit ${depositId} <paste full transaction details>`,
                 {
                     reply_markup: {
                         inline_keyboard: [[
@@ -7425,6 +7428,7 @@ function approveDeposit(depositId, adminId = "admin") {
         if (!Number.isFinite(amount) || amount <= 0) throw new Error(`Invalid deposit amount: ${deposit.amount}`);
 
         const playerTransaction = parseTelebirrTransaction(deposit.reference);
+        if (!playerTransaction.reference) throw new Error("A valid Telebirr transaction number is required before approval.");
         if (playerTransaction.reference) {
             const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
                 .get(playerTransaction.reference);
