@@ -7301,8 +7301,7 @@ ${reference}
 
 📌 Status: PENDING
 
-To verify the incoming Telebirr record, reply with:
-/verifydeposit ${depositId} <paste full transaction details>`,
+Admin action: Check the payment in the official Telebirr account history, then use the Approve or Reject buttons below. Approval is manual only.`,
                 {
                     reply_markup: {
                         inline_keyboard: [[
@@ -7428,16 +7427,18 @@ function approveDeposit(depositId, adminId = "admin") {
         const amount = Number(deposit.amount);
         if (!Number.isFinite(amount) || amount <= 0) throw new Error(`Invalid deposit amount: ${deposit.amount}`);
 
-        const playerTransaction = parseTelebirrTransaction(deposit.reference);
-        if (!playerTransaction.reference) throw new Error("A valid Telebirr transaction number is required before approval.");
-        if (playerTransaction.reference) {
+        // Admin manually checks the genuine Telebirr receipt before pressing Approve.
+        // Extract a transaction number only for duplicate protection; do not auto-validate payment direction or amount.
+        const referenceMatch = String(deposit.reference || "").match(/Transaction\\s+No\\.?\\s*([A-Z0-9]{6,30})/i);
+        const transactionReference = referenceMatch ? referenceMatch[1].toUpperCase() : null;
+        if (transactionReference) {
             const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
-                .get(playerTransaction.reference);
+                .get(transactionReference);
             if (used) throw new Error("This Telebirr transaction reference has already been credited.");
         }
 
         db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin', verified_transaction_ref = ? WHERE id = ?")
-            .run(String(adminId), playerTransaction.reference || null, depositId);
+            .run(String(adminId), transactionReference, depositId);
         const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
             .run(amount, deposit.user_id);
         if (wallet.changes !== 1) throw new Error("User wallet was not updated");
@@ -7445,9 +7446,7 @@ function approveDeposit(depositId, adminId = "admin") {
         db.prepare(`INSERT INTO deposit_verification_logs
             (deposit_id, action, transaction_ref, player_amount, admin_id, details)
             VALUES (?, 'MANUAL_APPROVED', ?, ?, ?, ?)`)
-            .run(depositId, playerTransaction.reference || null,
-                Number.isFinite(playerTransaction.amount) ? playerTransaction.amount : null,
-                String(adminId), "Admin manually approved the deposit.");
+            .run(depositId, transactionReference, null, String(adminId), "Admin manually approved the deposit.");
         return deposit;
     });
     return transaction();
@@ -7508,73 +7507,6 @@ function parseTelebirrTransaction(record) {
         valid: Boolean(refMatch && amountMatch && statusMatch && statusMatch[1].trim().toLowerCase() === "completed")
     };
 }
-
-function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
-    const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
-    if (!deposit) throw new Error("Deposit request not found.");
-    if (String(deposit.status).toLowerCase() !== "pending") throw new Error("Deposit is no longer pending.");
-
-    const playerRecord = parseTelebirrTransaction(deposit.reference);
-    const adminRecord = parseTelebirrTransaction(adminRecordText);
-    const problems = [];
-    if (!playerRecord.valid) problems.push("Player transaction details are incomplete.");
-    if (playerRecord.direction !== "outgoing" || !playerRecord.to) problems.push("Player record must show a sent payment: negative amount and Transaction To.");
-    if (!adminRecord.valid) problems.push("Admin transaction details are incomplete or not Completed.");
-    if (adminRecord.direction !== "incoming" || !adminRecord.from) problems.push("Admin record must show the received payment: positive amount and Transaction From.");
-    if (playerRecord.reference && adminRecord.reference && playerRecord.reference !== adminRecord.reference) problems.push("Transaction reference does not match.");
-    if (Number.isFinite(playerRecord.amount) && Number.isFinite(adminRecord.amount) && Math.round(playerRecord.amount * 100) !== Math.round(adminRecord.amount * 100)) problems.push("Player and admin transaction amounts do not match.");
-    if (Number.isFinite(adminRecord.amount) && Math.round(adminRecord.amount * 100) !== Math.round(Number(deposit.amount) * 100)) problems.push("Received amount does not match the requested deposit amount.");
-
-    if (problems.length) {
-        db.prepare(`INSERT INTO deposit_verification_logs
-            (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
-            VALUES (?, 'MANUAL_REVIEW', ?, ?, ?, ?, ?)`)
-            .run(depositId, adminRecord.reference || null,
-                Number.isFinite(playerRecord.amount) ? playerRecord.amount : null,
-                Number.isFinite(adminRecord.amount) ? adminRecord.amount : null,
-                String(adminId), problems.join(" "));
-        db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ?, verification_sms = ? WHERE id = ?")
-            .run(String(adminId), problems.join(" "), String(adminRecordText), depositId);
-        return { approved: false, problems };
-    }
-
-    const duplicate = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
-        .get(adminRecord.reference);
-    if (duplicate) {
-        const reason = "Transaction reference has already been used.";
-        db.prepare(`INSERT INTO deposit_verification_logs
-            (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
-            VALUES (?, 'DUPLICATE_BLOCKED', ?, ?, ?, ?, ?)`)
-            .run(depositId, adminRecord.reference, playerRecord.amount, adminRecord.amount, String(adminId), reason);
-        db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ? WHERE id = ?")
-            .run(String(adminId), reason, depositId);
-        return { approved: false, problems: [reason] };
-    }
-
-    const apply = db.transaction(() => {
-        const current = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
-        if (!current || String(current.status).toLowerCase() !== "pending") throw new Error("Deposit is no longer pending.");
-        const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ?").get(adminRecord.reference);
-        if (used) throw new Error("Transaction reference has already been used.");
-        db.prepare(`UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP,
-            verified_transaction_ref = ?, verification_sms = ?, reviewed_by = ?,
-            review_note = 'Exact amount and reference matched'
-            WHERE id = ? AND LOWER(status) = 'pending'`)
-            .run(adminRecord.reference, String(adminRecordText), String(adminId), depositId);
-        const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
-            .run(Number(current.amount), current.user_id);
-        if (wallet.changes !== 1) throw new Error("Could not credit the player's Play Balance.");
-        db.prepare(`INSERT INTO deposit_verification_logs
-            (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
-            VALUES (?, 'AUTO_APPROVED', ?, ?, ?, ?, ?)`)
-            .run(depositId, adminRecord.reference, playerRecord.amount, adminRecord.amount, String(adminId), "Exact amount and reference matched; completed incoming record.");
-        return current;
-    });
-    return { approved: true, deposit: apply(), reference: adminRecord.reference };
-}
-
-
-
 
 // ======================================================
 // CREATE WITHDRAWAL
@@ -8044,96 +7976,6 @@ bot =
             polling: true  
         }  
     );  
-
-const depositVerificationSessions = new Map();
-
-async function runTelebirrDepositVerification(chatId, adminId, depositId, recordText) {
-    try {
-        const result = verifyTelebirrDeposit(Number(depositId), recordText, adminId);
-        if (result.approved) {
-            await sendBotMessage(chatId, `✅ Deposit #${depositId} automatically approved. ${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: ${result.reference}`);
-        } else {
-            await sendBotMessage(chatId, `⚠️ Deposit #${depositId} was NOT credited. Manual review required:\n• ${result.problems.join("\n• ")}\n\nNo wallet credit was made. Check the genuine Telebirr account record before using the manual review buttons.`);
-        }
-    } catch (error) {
-        await sendBotMessage(chatId, `❌ Verification failed: ${error.message}`);
-    }
-}
-
-// Supports all three flows:
-// /verifydeposit -> ask for request ID, then ask for the Telebirr record
-// /verifydeposit 123 -> ask for the Telebirr record
-// /verifydeposit 123 <record> -> verify immediately
-bot.onText(/^\/verifydeposit(?:@\w+)?(?:\s+(\d+))?(?:\s+([\s\S]+))?$/i, async (msg, match) => {
-    if (!isAdmin(msg.chat.id)) {
-        await sendBotMessage(msg.chat.id, "❌ Not authorized.");
-        return;
-    }
-
-    const depositId = match[1];
-    const recordText = match[2];
-
-    if (!depositId) {
-        depositVerificationSessions.set(String(msg.chat.id), {
-            step: "request_id",
-            adminId: msg.from.id
-        });
-        await sendBotMessage(msg.chat.id, "🔎 Deposit verification\n\nPlease send the Frick Bingo deposit Request ID.");
-        return;
-    }
-
-    if (!recordText) {
-        depositVerificationSessions.set(String(msg.chat.id), {
-            step: "transaction_record",
-            depositId,
-            adminId: msg.from.id
-        });
-        await sendBotMessage(msg.chat.id, `📥 Request #${depositId} selected.\n\nNow paste the FULL Telebirr transaction record in your next message.\n\nOnly a completed incoming record (positive amount and "Transaction From") can be accepted. Send /cancel to stop.`);
-        return;
-    }
-
-    await runTelebirrDepositVerification(msg.chat.id, msg.from.id, depositId, recordText);
-});
-
-bot.on("message", async msg => {
-    if (!msg.text || !msg.chat || !msg.from) return;
-    const chatKey = String(msg.chat.id);
-    const session = depositVerificationSessions.get(chatKey);
-    if (!session) return;
-
-    const text = msg.text.trim();
-    if (/^\/cancel(?:@\w+)?$/i.test(text)) {
-        depositVerificationSessions.delete(chatKey);
-        await sendBotMessage(msg.chat.id, "Deposit verification cancelled.");
-        return;
-    }
-    if (text.startsWith("/")) return;
-
-    if (!isAdmin(msg.chat.id) || Number(session.adminId) !== Number(msg.from.id)) {
-        depositVerificationSessions.delete(chatKey);
-        await sendBotMessage(msg.chat.id, "❌ Verification session expired or not authorized. Start again with /verifydeposit.");
-        return;
-    }
-
-    if (session.step === "request_id") {
-        if (!/^\d+$/.test(text)) {
-            await sendBotMessage(msg.chat.id, "Please send only the numeric deposit Request ID, or /cancel.");
-            return;
-        }
-        depositVerificationSessions.set(chatKey, {
-            step: "transaction_record",
-            depositId: text,
-            adminId: msg.from.id
-        });
-        await sendBotMessage(msg.chat.id, `✅ Request #${text} selected. Now paste the FULL Telebirr transaction record in your next message.`);
-        return;
-    }
-
-    if (session.step === "transaction_record") {
-        depositVerificationSessions.delete(chatKey);
-        await runTelebirrDepositVerification(msg.chat.id, msg.from.id, session.depositId, text);
-    }
-});
 
 console.log(  
     "✅ Telegram bot polling started"  
