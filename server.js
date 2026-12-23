@@ -950,14 +950,113 @@ function processPlayingMatches(){
             if(available.length === 0){
 
                 console.warn(
-                    "⚠️ ALL 75 BALLS CALLED:",
+                    "⚠️ ALL 75 BALLS CALLED — CANCELLING UNFINISHED MATCH AND REFUNDING STAKES:",
                     {
                         matchId,
-                        calledCount:
-                            calledBalls.length
+                        calledCount: calledBalls.length
                     }
                 );
 
+                // No winning card was found after all 75 numbers were called.
+                // Cancel the abandoned round and return each player's exact
+                // wallet contributions. The transaction and status guards make
+                // this refund idempotent, even if this processor runs again.
+                const refundUnfinishedMatch = db.transaction(() => {
+                    const currentMatch = db.prepare(`
+                        SELECT status, paid
+                        FROM matches
+                        WHERE id = ?
+                    `).get(matchId);
+
+                    if (
+                        !currentMatch ||
+                        currentMatch.status !== "PLAYING" ||
+                        Number(currentMatch.paid) === 1
+                    ) {
+                        return { cancelled: false, refundedPlayers: 0, totalRefund: 0 };
+                    }
+
+                    const games = db.prepare(`
+                        SELECT id, user_id, play_spent, main_spent
+                        FROM games
+                        WHERE match_id = ?
+                    `).all(matchId);
+
+                    let refundedPlayers = 0;
+                    let totalRefund = 0;
+
+                    for (const game of games) {
+                        const playRefund = num(Math.max(0, Number(game.play_spent || 0)));
+                        const mainRefund = num(Math.max(0, Number(game.main_spent || 0)));
+                        const refundTotal = num(playRefund + mainRefund);
+
+                        if (refundTotal > 0) {
+                            const credit = db.prepare(`
+                                UPDATE users
+                                SET
+                                    play_balance = COALESCE(play_balance, 0) + ?,
+                                    balance = COALESCE(balance, 0) + ?
+                                WHERE id = ?
+                            `).run(playRefund, mainRefund, game.user_id);
+
+                            if (credit.changes !== 1) {
+                                throw new Error(`Could not refund game ${game.id} to user ${game.user_id}`);
+                            }
+
+                            refundedPlayers += 1;
+                            totalRefund = num(totalRefund + refundTotal);
+                        }
+
+                        db.prepare(`
+                            UPDATE games
+                            SET
+                                status = 'REFUNDED',
+                                result = 'REFUNDED',
+                                prize = 0,
+                                play_spent = 0,
+                                main_spent = 0,
+                                finished_at = CURRENT_TIMESTAMP
+                            WHERE id = ?
+                              AND match_id = ?
+                              AND status NOT IN ('PAID', 'WIN', 'REFUNDED')
+                        `).run(game.id, matchId);
+                    }
+
+                    const cancelled = db.prepare(`
+                        UPDATE matches
+                        SET
+                            status = 'CANCELLED',
+                            paid = 1,
+                            winner_count = 0,
+                            prize_pool = 0,
+                            finished_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                          AND status = 'PLAYING'
+                          AND paid = 0
+                    `).run(matchId);
+
+                    if (cancelled.changes !== 1) {
+                        throw new Error(`Could not safely cancel unfinished match ${matchId}`);
+                    }
+
+                    return { cancelled: true, refundedPlayers, totalRefund };
+                });
+
+                try {
+                    const refundResult = refundUnfinishedMatch();
+                    console.log("💸 UNFINISHED MATCH REFUND RESULT:", {
+                        matchId,
+                        ...refundResult
+                    });
+                } catch (refundError) {
+                    console.error("❌ UNFINISHED MATCH REFUND FAILED:", {
+                        matchId,
+                        error: refundError.message
+                    });
+                }
+
+                // A cancelled match is no longer active. When players return
+                // and start again, the normal flow creates a fresh match.
                 continue;
 
             }
