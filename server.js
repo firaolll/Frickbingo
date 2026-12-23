@@ -387,6 +387,8 @@ addColumnIfMissing("deposits", "verified_transaction_ref", "TEXT");
 addColumnIfMissing("deposits", "verification_sms", "TEXT");
 addColumnIfMissing("deposits", "reviewed_by", "TEXT");
 addColumnIfMissing("deposits", "review_note", "TEXT");
+addColumnIfMissing("daily_bonus_claims", "expired_at", "DATETIME");
+addColumnIfMissing("daily_bonus_claims", "expire_if_unplayed", "INTEGER NOT NULL DEFAULT 0");
 
 db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_deposits_verified_transaction_ref
@@ -1905,9 +1907,48 @@ function claimEightHourBonus(user, roundKey, now = Date.now()) {
     return { ...result, round };
 }
 
+// Expire only new daily 10 ETB claims that were not used to play on their claim date.
+// Game timestamps are stored in UTC, so +3 hours converts them to Ethiopia calendar time.
+function expireUnusedDailyBonuses() {
+    const today = getEthiopiaDateKey();
+    const pending = db.prepare(`
+        SELECT c.id, c.user_id, c.amount
+        FROM daily_bonus_claims c
+        WHERE c.expire_if_unplayed = 1
+          AND c.expired_at IS NULL
+          AND c.claim_date < ?
+          AND NOT EXISTS (
+              SELECT 1 FROM games g
+              WHERE g.user_id = c.user_id
+                AND date(g.created_at, '+3 hours') = c.claim_date
+          )
+    `).all(today);
+    if (!pending.length) return 0;
+    return db.transaction(() => {
+        const markExpired = db.prepare("UPDATE daily_bonus_claims SET expired_at = CURRENT_TIMESTAMP WHERE id = ? AND expired_at IS NULL");
+        const deduct = db.prepare("UPDATE users SET play_balance = MAX(0, COALESCE(play_balance, 0) - ?) WHERE id = ?");
+        let expired = 0;
+        for (const claim of pending) {
+            const marked = markExpired.run(claim.id);
+            if (marked.changes === 1) {
+                deduct.run(Number(claim.amount) || DAILY_LOGIN_BONUS, claim.user_id);
+                expired++;
+            }
+        }
+        return expired;
+    })();
+}
+
+// Check once per minute so unused daily claims expire shortly after Ethiopia midnight.
+setInterval(() => {
+    try { expireUnusedDailyBonuses(); }
+    catch (error) { console.error("DAILY BONUS EXPIRY ERROR:", error); }
+}, 60 * 1000);
+
 // DAILY LOGIN BONUS: one claim per Ethiopia calendar day.
 app.get("/api/daily-bonus/status", auth, (req, res) => {
     try {
+        expireUnusedDailyBonuses();
         const today = getEthiopiaDateKey();
         const claim = db.prepare("SELECT amount, created_at FROM daily_bonus_claims WHERE user_id = ? AND claim_date = ?")
             .get(req.user.id, today);
@@ -1921,11 +1962,12 @@ app.get("/api/daily-bonus/status", auth, (req, res) => {
 
 app.post("/api/daily-bonus/claim", auth, (req, res) => {
     try {
+        expireUnusedDailyBonuses();
         const today = getEthiopiaDateKey();
         const result = db.transaction(() => {
             const inserted = db.prepare(`
-                INSERT OR IGNORE INTO daily_bonus_claims (user_id, claim_date, amount)
-                VALUES (?, ?, ?)
+                INSERT OR IGNORE INTO daily_bonus_claims (user_id, claim_date, amount, expire_if_unplayed)
+                VALUES (?, ?, ?, 1)
             `).run(req.user.id, today, DAILY_LOGIN_BONUS);
             if (inserted.changes !== 1) return { claimed: false, reason: "already" };
             db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
