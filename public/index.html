@@ -14316,3 +14316,48 @@ document.addEventListener(
 }
 
 </style>
+
+
+<style>
+/* Page 3: shorten only the Game Controls panel; preserve the 5x5 Bingo card cells. */
+#page3 .controls-card{
+    min-height:0 !important;
+    height:auto !important;
+    padding:4px !important;
+    gap:3px !important;
+    align-content:start !important;
+}
+#page3 .controls-card .control-title{
+    margin:0 !important;
+    line-height:10px !important;
+    font-size:8px !important;
+}
+#page3 .controls-card .game-control-row{
+    min-height:25px !important;
+    height:25px !important;
+    padding:2px 4px !important;
+    gap:4px !important;
+}
+#page3 .controls-card .control-icon{
+    font-size:10px !important;
+    line-height:1 !important;
+}
+#page3 .controls-card .control-text strong{
+    font-size:8px !important;
+    line-height:1 !important;
+}
+#page3 .controls-card .switch{
+    width:21px !important;
+    height:12px !important;
+    flex-basis:21px !important;
+}
+#page3 .controls-card .switch::after{
+    width:8px !important;
+    height:8px !important;
+    top:2px !important;
+    left:2px !important;
+}
+#page3 .controls-card .switch.on::after{
+    left:11px !important;
+}
+</style>
