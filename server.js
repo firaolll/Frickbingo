@@ -9123,7 +9123,7 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 🚀 /start — Start or open your player account.
 🎮 /play — Open the Bingo game.
 💰 /balance — Check Main and Play Wallet.
-📥 /deposit — Deposit using Telebirr or CBEbirr.
+📥 /deposit — Deposit using Telebirr.
 📤 /withdraw — Request a withdrawal.
 🍀 /spin — Check the Lucky Spin round.
 📜 /history — View your previous games.
@@ -9155,7 +9155,7 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 🚀 /start — የተጫዋች አካውንትዎን ይጀምሩ ወይም ይክፈቱ።
 🎮 /play — የቢንጎ ጨዋታን ይክፈቱ።
 💰 /balance — የMain እና Play Wallet ቀሪ ሂሳብ ይመልከቱ።
-📥 /deposit — በTelebirr ወይም CBEbirr ገንዘብ ያስገቡ።
+📥 /deposit — በTelebirr ገንዘብ ያስገቡ።
 📤 /withdraw — የገንዘብ ማውጣት ጥያቄ ያቅርቡ።
 🍀 /spin — የዕድል ጎማውን ይመልከቱ።
 📜 /history — ያለፉትን ጨዋታዎች ይመልከቱ።
@@ -9187,7 +9187,7 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 🚀 /start — Herrega taphataa keessanii jalqabaa ykn banuu.
 🎮 /play — Tapha Bingo banuu.
 💰 /balance — Baalansii Main fi Play Wallet ilaalaa.
-📥 /deposit — Telebirr ykn CBEbirr fayyadamuun maallaqa galchaa.
+📥 /deposit — Telebirr fayyadamuun maallaqa galchaa.
 📤 /withdraw — Maallaqa baasuuf gaaffii dhiyeessaa.
 🍀 /spin — Marsaa Lucky Spin ilaalaa.
 📜 /history — Taphoota darban ilaalaa.
@@ -9219,7 +9219,7 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 🚀 /start — ኣካውንት ተጻዋታይኩም ጀምሩ ወይ ክፈቱ።
 🎮 /play — ጸወታ ቢንጎ ክፈቱ።
 💰 /balance — ቀሪ ሕሳብ Main ከምኡውን Play Wallet ርአዩ።
-📥 /deposit — ብTelebirr ወይ CBEbirr ገንዘብ ኣእትዉ።
+📥 /deposit — ብTelebirr ገንዘብ ኣእትዉ።
 📤 /withdraw — ገንዘብ ንምውጻእ ሕቶ ኣቕርቡ።
 🍀 /spin — ዙር Lucky Spin ርአዩ።
 📜 /history — ዝሓለፉ ጸወታታት ርአዩ።
@@ -9263,8 +9263,7 @@ bot.onText(
         userState[chatId] = { step: "deposit_method" };
         await sendBotMessage(chatId, playerText(msg.from.id, "depositChoose"), {
             reply_markup: { inline_keyboard: [[
-                { text: "Telebirr", callback_data: "deposit_method:telebirr" },
-                { text: "CBEbirr", callback_data: "deposit_method:cbebirr" }
+                { text: "Telebirr", callback_data: "deposit_method:telebirr" }
             ]] }
         });
     }
@@ -9754,8 +9753,7 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
         } else if (data === "deposit") {
             userState[chatId] = { step: "deposit_method" };
             await sendBotMessage(chatId, "Choose your deposit payment method:", { reply_markup: { inline_keyboard: [[
-                { text: "Telebirr", callback_data: "deposit_method:telebirr" },
-                { text: "CBEbirr", callback_data: "deposit_method:cbebirr" }
+                { text: "Telebirr", callback_data: "deposit_method:telebirr" }
             ]] } });
         } else if (data === "withdraw") {
             userState[chatId] = { step: "withdraw_method" };
