@@ -9553,8 +9553,7 @@ bot.onText(/^\/withdraw$|^💸 Withdraw$|^💸 ገንዘብ አውጣ$|^💸 Maa
         userState[chatId] = { step: "withdraw_method" };
         await sendBotMessage(chatId, `💸 Withdrawal\n\nMinimum: ${MIN_WITHDRAW} ETB\nChoose your payment method:`, {
             reply_markup: { inline_keyboard: [[
-                { text: "Telebirr", callback_data: "withdraw_method:telebirr" },
-                { text: "CBEbirr", callback_data: "withdraw_method:cbebirr" }
+                { text: "Telebirr", callback_data: "withdraw_method:telebirr" }
             ]] }
         });
     } catch (error) {
@@ -9592,7 +9591,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
     }
     if (data.startsWith("deposit_method:") || data.startsWith("withdraw_method:")) {
         const [flow, methodRaw] = data.split(":");
-        const method = methodRaw === "cbebirr" ? "CBEbirr" : "Telebirr";
+        const method = "Telebirr";
         if (flow === "deposit_method") {
             userState[chatId] = { step: "deposit_amount", paymentMethod: method };
             await sendBotMessage(chatId, playerText(query.from.id, "depositSend", { method, min: MIN_DEPOSIT }));
@@ -9676,8 +9675,7 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
         } else if (data === "withdraw") {
             userState[chatId] = { step: "withdraw_method" };
             await sendBotMessage(chatId, "Choose your withdrawal payment method:", { reply_markup: { inline_keyboard: [[
-                { text: "Telebirr", callback_data: "withdraw_method:telebirr" },
-                { text: "CBEbirr", callback_data: "withdraw_method:cbebirr" }
+                { text: "Telebirr", callback_data: "withdraw_method:telebirr" }
             ]] } });
         } else if (data === "history") {
             if (!user) {
