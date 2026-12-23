@@ -7429,7 +7429,7 @@ function approveDeposit(depositId, adminId = "admin") {
 
         // Admin manually checks the genuine Telebirr receipt before pressing Approve.
         // Extract a transaction number only for duplicate protection; do not auto-validate payment direction or amount.
-        const referenceMatch = String(deposit.reference || "").match(/Transaction\\s+No\\.?\\s*([A-Z0-9]{6,30})/i);
+        const referenceMatch = String(deposit.reference || "").match(/Transaction\s+No\.?\s*([A-Z0-9]{6,30})/i);
         const transactionReference = referenceMatch ? referenceMatch[1].toUpperCase() : null;
         if (transactionReference) {
             const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
