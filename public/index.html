@@ -6126,11 +6126,11 @@ html,body{
 <div class="content-panel profile-action-panel" id="profileWithdrawPanel">
     <div class="content-title">💸 Withdrawal Request</div>
     <p class="profile-form-hint">Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.</p>
-    <label class="profile-form-label" for="profileWithdrawMethod">Payment method</label>
-    <select id="profileWithdrawMethod">
-        <option value="Telebirr">Telebirr</option>
-        <option value="CBEbirr">CBEbirr</option>
-    </select>
+    <div class="profile-form-label">Payment method</div>
+    <div class="profile-form-hint" style="display:flex;align-items:center;gap:10px;margin:8px 0 14px;">
+        <span style="font-weight:700;color:#28c76f;">● Telebirr</span>
+        <span>Withdraw to your Telebirr account</span>
+    </div>
     <label class="profile-form-label" for="profileWithdrawPhone">Phone number</label>
     <input id="profileWithdrawPhone" type="tel" inputmode="tel" maxlength="16" placeholder="09XXXXXXXX or +2519XXXXXXXX">
     <label class="profile-form-label" for="profileWithdrawAmount">Withdrawal amount (ETB)</label>
@@ -13465,12 +13465,12 @@ async function submitProfileDeposit() {
 }
 
 async function submitProfileWithdrawal() {
-    const method = String(document.getElementById("profileWithdrawMethod")?.value || "Telebirr");
+    const method = "Telebirr";
     const phone = String(document.getElementById("profileWithdrawPhone")?.value || "").trim().replace(/[\s-]/g, "");
     const amount = Number(document.getElementById("profileWithdrawAmount")?.value);
 
     if (!/^(09|07)\d{8}$|^\+251[97]\d{8}$/.test(phone)) {
-        showToast("Enter a valid Telebirr/CBEbirr phone number.");
+        showToast("Enter a valid Telebirr phone number.");
         return;
     }
     if (!Number.isFinite(amount) || amount < 50 || Math.round(amount * 100) !== amount * 100) {
