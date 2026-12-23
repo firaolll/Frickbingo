@@ -56,7 +56,8 @@ const PAYMENT_ADDRESS = String(process.env.PAYMENT_ADDRESS || "").trim();
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
 
-const MIN_DEPOSIT = 10;
+const MIN_DEPOSIT = 50;
+const MAX_DEPOSIT = 1000;
 const MIN_WITHDRAW = 50;
 const REFERRAL_PLAY_BONUS = 5;
 const NEW_PLAYER_PLAY_BONUS = 10;
@@ -7214,10 +7215,10 @@ async (req, res) => {
 try {  
 
         const rawAmount = Number(req.body.amount);
-        if (!Number.isFinite(rawAmount) || rawAmount < MIN_WITHDRAW || rawAmount > 1000 || Math.round(rawAmount * 100) !== rawAmount * 100) {
+        if (!Number.isFinite(rawAmount) || rawAmount < MIN_DEPOSIT || rawAmount > MAX_DEPOSIT || Math.round(rawAmount * 100) !== rawAmount * 100) {
             return res.status(400).json({
                 success: false,
-                error: `Deposit must be between 50 and 1000 ETB with no more than 2 decimal places.`
+                error: `Deposit must be between ${MIN_DEPOSIT} and ${MAX_DEPOSIT} ETB with no more than 2 decimal places.`
             });
         }
         const amount = num(rawAmount);
@@ -9489,7 +9490,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
             if (
                 !Number.isFinite(amount) ||
-                amount < 10
+                amount < MIN_DEPOSIT || amount > MAX_DEPOSIT
             ) {
 
                 await sendBotMessage(
