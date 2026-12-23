@@ -6109,17 +6109,12 @@ html,body{
 </div>
 
 <div class="content-panel profile-action-panel" id="profileDepositPanel">
-    <div class="content-title">💳 Deposit Request</div>
-    <p class="profile-form-hint">Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.</p>
-    <label class="profile-form-label" for="profileDepositMethod">Payment method</label>
-    <select id="profileDepositMethod">
-        <option value="Telebirr">Telebirr</option>
-        <option value="CBEbirr">CBEbirr</option>
-    </select>
+    <div class="content-title">💳 Telebirr Deposit Request</div>
+    <p class="profile-form-hint">Enter the transferred amount and paste your Telebirr transaction details. The admin will compare your record with the incoming transaction in the Frick Bingo account. Exact matches can be approved automatically.</p>
     <label class="profile-form-label" for="profileDepositAmount">Deposit amount (ETB)</label>
-    <input id="profileDepositAmount" type="number" min="10" step="0.01" inputmode="decimal" placeholder="Enter deposit amount">
-    <label class="profile-form-label" for="profileDepositSms">Payment SMS / confirmation</label>
-    <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste the full payment SMS / confirmation here"></textarea>
+    <input id="profileDepositAmount" type="number" min="50" step="0.01" inputmode="decimal" placeholder="Enter deposit amount">
+    <label class="profile-form-label" for="profileDepositSms">Your Telebirr transaction details</label>
+    <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste the full Telebirr transaction details here"></textarea>
     <button id="profileDepositSubmit" type="button" class="profile-submit-btn" onclick="submitProfileDeposit()">📤 Submit Deposit</button>
 </div>
 
@@ -13426,7 +13421,6 @@ async function renderScore() {
 ===================================================== */  
   
 async function submitProfileDeposit() {
-    const method = String(document.getElementById("profileDepositMethod")?.value || "Telebirr");
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
     const sms = String(document.getElementById("profileDepositSms")?.value || "").trim();
 
@@ -13447,13 +13441,13 @@ async function submitProfileDeposit() {
             method: "POST",
             body: JSON.stringify({
                 amount,
-                reference: "[Mini App] [" + method + "] " + sms
+                reference: "[Mini App] [Telebirr] " + sms
             })
         });
         document.getElementById("profileDepositAmount").value = "";
         document.getElementById("profileDepositSms").value = "";
         showToast(result.adminNotified
-            ? "Deposit request sent to the admin successfully."
+            ? "Telebirr deposit submitted. Admin will verify your transaction."
             : "Deposit saved, but admin Telegram delivery failed. Please contact support.");
         haptic("success");
     } catch (error) {
