@@ -7481,7 +7481,7 @@ function approveDeposit(depositId, adminId = "admin") {
         }
 
         // 20% promotional bonus applies only when the manually approved deposit is strictly above 200 ETB.
-        const bonusAmount = amount > 200 ? Math.round(amount * 0.20 * 100) / 100 : 0;
+        const bonusAmount = amount >= 200 ? Math.round(amount * 0.20 * 100) / 100 : 0;
         const totalCredit = amount + bonusAmount;
         db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin', verified_transaction_ref = ?, bonus_amount = ? WHERE id = ?")
             .run(String(adminId), transactionReference, bonusAmount, depositId);
@@ -8209,10 +8209,10 @@ const CHANNEL_BROADCAST_INTERVAL_MS = 3 * 60 * 60 * 1000;
 const PLAYER_BROADCAST_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const DEPOSIT_PROMO_BROADCAST_INTERVAL_MS = 2 * 60 * 60 * 1000;
 const AMHARIC_DEPOSIT_PROMO_MESSAGES = [
-    "🎁 <b>የFrick Bingo ልዩ የተቀማጭ ጉርሻ!</b>\n\nከ <b>200 ብር በላይ</b> በTelebirr ያስገቡ፤ ከተቀማጭዎ <b>20% ተጨማሪ ጉርሻ</b> ያግኙ!\n\nምሳሌ፦ 250 ብር ሲያስገቡ 50 ብር ጉርሻ ያገኛሉ። ጉርሻው ወደ Play Wallet ይጨመራል።\n\n✅ ክፍያው በአስተዳዳሪ ከተረጋገጠ በኋላ ይጨመራል።",
-    "💰 <b>ተጨማሪ 20% ጉርሻ ያግኙ!</b>\n\nከ200 ብር በላይ ያስገቡና 20% ተጨማሪ ያግኙ። የተጨመረው ጉርሻ በቀጥታ ወደ Play Wallet ይገባል።\n\n🎮 ለምሳሌ 500 ብር ተቀማጭ = 100 ብር ጉርሻ!\n\n📌 ጉርሻው የሚሰጠው አስተዳዳሪው ክፍያውን ካጸደቀ በኋላ ብቻ ነው።",
-    "🔥 <b>የተቀማጭ ጉርሻ እድሉን አያምልጥዎ!</b>\n\nከ200 ETB በላይ በTelebirr ሲያስገቡ <b>20% ቦነስ</b> ያገኛሉ። ይህ ጉርሻ ከተቀማጭዎ ጋር ተደምሮ ወደ Play Wallet ይገባል።\n\n🎁 300 ብር ያስገቡ = 60 ብር ተጨማሪ!\n\nክፍያው በአስተዳዳሪ ከተፈቀደ በኋላ ጉርሻው ይጨመራል።",
-    "🎱 <b>Frick Bingo የ20% ጉርሻ ያቀርብልዎታል!</b>\n\nከ200 ብር በላይ የሆነ ተቀማጭ ያድርጉና 20% ተጨማሪ ብር ያግኙ።\n\nምሳሌ፦ 1,000 ብር ተቀማጭ ሲያደርጉ 200 ብር ጉርሻ ያገኛሉ።\n\n💳 ጉርሻው ወደ Play Wallet ይጨመራል፤ ክፍያው በአስተዳዳሪ መጽደቅ አለበት።"
+    "🎁 <b>የFrick Bingo ልዩ የተቀማጭ ጉርሻ!</b>\n\n<b>200 ብር እና ከዚያ በላይ</b> በTelebirr ያስገቡ፤ ከተቀማጭዎ <b>20% ተጨማሪ ጉርሻ</b> ያግኙ!\n\nምሳሌ፦ 250 ብር ሲያስገቡ 50 ብር ጉርሻ ያገኛሉ። ጉርሻው ወደ Play Wallet ይጨመራል።\n\n✅ ክፍያው በአስተዳዳሪ ከተረጋገጠ በኋላ ይጨመራል።",
+    "💰 <b>ተጨማሪ 20% ጉርሻ ያግኙ!</b>\n\n200 ብር እና ከዚያ በላይ ያስገቡና 20% ተጨማሪ ያግኙ። የተጨመረው ጉርሻ በቀጥታ ወደ Play Wallet ይገባል።\n\n🎮 ለምሳሌ 500 ብር ተቀማጭ = 100 ብር ጉርሻ!\n\n📌 ጉርሻው የሚሰጠው አስተዳዳሪው ክፍያውን ካጸደቀ በኋላ ብቻ ነው።",
+    "🔥 <b>የተቀማጭ ጉርሻ እድሉን አያምልጥዎ!</b>\n\n200 ETB እና ከዚያ በላይ በTelebirr ሲያስገቡ <b>20% ቦነስ</b> ያገኛሉ። ይህ ጉርሻ ከተቀማጭዎ ጋር ተደምሮ ወደ Play Wallet ይገባል።\n\n🎁 300 ብር ያስገቡ = 60 ብር ተጨማሪ!\n\nክፍያው በአስተዳዳሪ ከተፈቀደ በኋላ ጉርሻው ይጨመራል።",
+    "🎱 <b>Frick Bingo የ20% ጉርሻ ያቀርብልዎታል!</b>\n\n200 ብር እና ከዚያ በላይ ተቀማጭ ያድርጉና 20% ተጨማሪ ብር ያግኙ።\n\nምሳሌ፦ 1,000 ብር ተቀማጭ ሲያደርጉ 200 ብር ጉርሻ ያገኛሉ።\n\n💳 ጉርሻው ወደ Play Wallet ይጨመራል፤ ክፍያው በአስተዳዳሪ መጽደቅ አለበት።"
 ];
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
 let broadcastSchedulerRunning = false;
