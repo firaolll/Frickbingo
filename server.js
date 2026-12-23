@@ -8045,20 +8045,93 @@ bot =
         }  
     );  
 
-bot.onText(new RegExp("^/verifydeposit(?:@\\w+)?\\s+(\\d+)\\s+([\\s\\S]+)$", "i"), async (msg, match) => {
-    if (!isAdmin(msg.chat.id)) {
-        await sendBotMessage(msg.chat.id, "Not authorized.");
-        return;
-    }
+const depositVerificationSessions = new Map();
+
+async function runTelebirrDepositVerification(chatId, adminId, depositId, recordText) {
     try {
-        const result = verifyTelebirrDeposit(Number(match[1]), match[2], msg.chat.id);
+        const result = verifyTelebirrDeposit(Number(depositId), recordText, adminId);
         if (result.approved) {
-            await sendBotMessage(msg.chat.id, `✅ Deposit #${match[1]} automatically approved. ${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: ${result.reference}`);
+            await sendBotMessage(chatId, `✅ Deposit #${depositId} automatically approved. ${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: ${result.reference}`);
         } else {
-            await sendBotMessage(msg.chat.id, `⚠️ Deposit #${match[1]} was NOT credited. Manual review required:\n• ${result.problems.join("\n• ")}\n\nUse the existing admin review buttons only after checking the Telebirr account record.`);
+            await sendBotMessage(chatId, `⚠️ Deposit #${depositId} was NOT credited. Manual review required:\n• ${result.problems.join("\n• ")}\n\nNo wallet credit was made. Check the genuine Telebirr account record before using the manual review buttons.`);
         }
     } catch (error) {
-        await sendBotMessage(msg.chat.id, `❌ Verification failed: ${error.message}`);
+        await sendBotMessage(chatId, `❌ Verification failed: ${error.message}`);
+    }
+}
+
+// Supports all three flows:
+// /verifydeposit -> ask for request ID, then ask for the Telebirr record
+// /verifydeposit 123 -> ask for the Telebirr record
+// /verifydeposit 123 <record> -> verify immediately
+bot.onText(/^\\/verifydeposit(?:@\\w+)?(?:\\s+(\\d+))?(?:\\s+([\\s\\S]+))?$/i, async (msg, match) => {
+    if (!isAdmin(msg.chat.id)) {
+        await sendBotMessage(msg.chat.id, "❌ Not authorized.");
+        return;
+    }
+
+    const depositId = match[1];
+    const recordText = match[2];
+
+    if (!depositId) {
+        depositVerificationSessions.set(String(msg.chat.id), {
+            step: "request_id",
+            adminId: msg.from.id
+        });
+        await sendBotMessage(msg.chat.id, "🔎 Deposit verification\n\nPlease send the Frick Bingo deposit Request ID.");
+        return;
+    }
+
+    if (!recordText) {
+        depositVerificationSessions.set(String(msg.chat.id), {
+            step: "transaction_record",
+            depositId,
+            adminId: msg.from.id
+        });
+        await sendBotMessage(msg.chat.id, `📥 Request #${depositId} selected.\n\nNow paste the FULL Telebirr transaction record in your next message.\n\nOnly a completed incoming record (positive amount and "Transaction From") can be accepted. Send /cancel to stop.`);
+        return;
+    }
+
+    await runTelebirrDepositVerification(msg.chat.id, msg.from.id, depositId, recordText);
+});
+
+bot.on("message", async msg => {
+    if (!msg.text || !msg.chat || !msg.from) return;
+    const chatKey = String(msg.chat.id);
+    const session = depositVerificationSessions.get(chatKey);
+    if (!session) return;
+
+    const text = msg.text.trim();
+    if (/^\\/cancel(?:@\\w+)?$/i.test(text)) {
+        depositVerificationSessions.delete(chatKey);
+        await sendBotMessage(msg.chat.id, "Deposit verification cancelled.");
+        return;
+    }
+    if (text.startsWith("/")) return;
+
+    if (!isAdmin(msg.chat.id) || Number(session.adminId) !== Number(msg.from.id)) {
+        depositVerificationSessions.delete(chatKey);
+        await sendBotMessage(msg.chat.id, "❌ Verification session expired or not authorized. Start again with /verifydeposit.");
+        return;
+    }
+
+    if (session.step === "request_id") {
+        if (!/^\\d+$/.test(text)) {
+            await sendBotMessage(msg.chat.id, "Please send only the numeric deposit Request ID, or /cancel.");
+            return;
+        }
+        depositVerificationSessions.set(chatKey, {
+            step: "transaction_record",
+            depositId: text,
+            adminId: msg.from.id
+        });
+        await sendBotMessage(msg.chat.id, `✅ Request #${text} selected. Now paste the FULL Telebirr transaction record in your next message.`);
+        return;
+    }
+
+    if (session.step === "transaction_record") {
+        depositVerificationSessions.delete(chatKey);
+        await runTelebirrDepositVerification(msg.chat.id, msg.from.id, session.depositId, text);
     }
 });
 
