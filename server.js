@@ -7573,22 +7573,7 @@ function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
     return { approved: true, deposit: apply(), reference: adminRecord.reference };
 }
 
-bot.onText(new RegExp("^/verifydeposit(?:@\\w+)?\\s+(\\d+)\\s+([\\s\\S]+)$", "i"), async (msg, match) => {
-    if (!isAdmin(msg.chat.id)) {
-        await sendBotMessage(msg.chat.id, "Not authorized.");
-        return;
-    }
-    try {
-        const result = verifyTelebirrDeposit(Number(match[1]), match[2], msg.chat.id);
-        if (result.approved) {
-            await sendBotMessage(msg.chat.id, `✅ Deposit #${match[1]} automatically approved. ${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: ${result.reference}`);
-        } else {
-            await sendBotMessage(msg.chat.id, `⚠️ Deposit #${match[1]} was NOT credited. Manual review required:\n• ${result.problems.join("\n• ")}\n\nUse the existing admin review buttons only after checking the Telebirr account record.`);
-        }
-    } catch (error) {
-        await sendBotMessage(msg.chat.id, `❌ Verification failed: ${error.message}`);
-    }
-});
+
 
 
 // ======================================================
@@ -8059,6 +8044,23 @@ bot =
             polling: true  
         }  
     );  
+
+bot.onText(new RegExp("^/verifydeposit(?:@\\w+)?\\s+(\\d+)\\s+([\\s\\S]+)$", "i"), async (msg, match) => {
+    if (!isAdmin(msg.chat.id)) {
+        await sendBotMessage(msg.chat.id, "Not authorized.");
+        return;
+    }
+    try {
+        const result = verifyTelebirrDeposit(Number(match[1]), match[2], msg.chat.id);
+        if (result.approved) {
+            await sendBotMessage(msg.chat.id, `✅ Deposit #${match[1]} automatically approved. ${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: ${result.reference}`);
+        } else {
+            await sendBotMessage(msg.chat.id, `⚠️ Deposit #${match[1]} was NOT credited. Manual review required:\n• ${result.problems.join("\n• ")}\n\nUse the existing admin review buttons only after checking the Telebirr account record.`);
+        }
+    } catch (error) {
+        await sendBotMessage(msg.chat.id, `❌ Verification failed: ${error.message}`);
+    }
+});
 
 console.log(  
     "✅ Telegram bot polling started"  
