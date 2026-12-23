@@ -382,6 +382,30 @@ addColumnIfMissing(
 "TEXT"
 );
 
+addColumnIfMissing("deposits", "verified_transaction_ref", "TEXT");
+addColumnIfMissing("deposits", "verification_sms", "TEXT");
+addColumnIfMissing("deposits", "reviewed_by", "TEXT");
+addColumnIfMissing("deposits", "review_note", "TEXT");
+
+db.exec(\`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_deposits_verified_transaction_ref
+    ON deposits(verified_transaction_ref)
+    WHERE verified_transaction_ref IS NOT NULL AND verified_transaction_ref != '';
+    CREATE TABLE IF NOT EXISTS deposit_verification_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        deposit_id INTEGER NOT NULL,
+        action TEXT NOT NULL,
+        transaction_ref TEXT,
+        player_amount REAL,
+        admin_amount REAL,
+        admin_id TEXT,
+        details TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(deposit_id) REFERENCES deposits(id)
+    );
+\`);
+
+
 addColumnIfMissing(
 "withdrawals",
 "account_details",
@@ -7507,6 +7531,113 @@ db.prepare(`
 return deposit;
 
 }
+
+
+// ======================================================
+// TELEBIRR DEPOSIT VERIFICATION
+// Admin pastes the incoming transaction record:
+// /verifydeposit <request-id> <full Telebirr transaction record>
+// ======================================================
+
+function parseTelebirrTransaction(record) {
+    const value = String(record || "");
+    const refMatch = value.match(/Transaction\s+No\.?\s*([A-Z0-9]{6,30})/i);
+    const amountMatch = value.match(/Transaction\s+Amount\s*([+-])\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i);
+    const fromMatch = value.match(/Transaction\s+From\s*([^\r\n]+)/i);
+    const toMatch = value.match(/Transaction\s+To\s*([^\r\n]+)/i);
+    const statusMatch = value.match(/Transaction\s+Status\s*([^\r\n]+)/i);
+    return {
+        reference: refMatch ? refMatch[1].toUpperCase() : "",
+        amount: amountMatch ? Number(amountMatch[2].replace(/,/g, "")) : NaN,
+        direction: amountMatch ? (amountMatch[1] === "+" ? "incoming" : "outgoing") : "unknown",
+        from: fromMatch ? fromMatch[1].trim() : "",
+        to: toMatch ? toMatch[1].trim() : "",
+        status: statusMatch ? statusMatch[1].trim().toLowerCase() : "",
+        valid: Boolean(refMatch && amountMatch && statusMatch && statusMatch[1].trim().toLowerCase() === "completed")
+    };
+}
+
+function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
+    const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
+    if (!deposit) throw new Error("Deposit request not found.");
+    if (String(deposit.status).toLowerCase() !== "pending") throw new Error("Deposit is no longer pending.");
+
+    const playerRecord = parseTelebirrTransaction(deposit.reference);
+    const adminRecord = parseTelebirrTransaction(adminRecordText);
+    const problems = [];
+    if (!playerRecord.valid) problems.push("Player transaction details are incomplete.");
+    if (playerRecord.direction !== "outgoing" || !playerRecord.to) problems.push("Player record must show a sent payment: negative amount and Transaction To.");
+    if (!adminRecord.valid) problems.push("Admin transaction details are incomplete or not Completed.");
+    if (adminRecord.direction !== "incoming" || !adminRecord.from) problems.push("Admin record must show the received payment: positive amount and Transaction From.");
+    if (playerRecord.reference && adminRecord.reference && playerRecord.reference !== adminRecord.reference) problems.push("Transaction reference does not match.");
+    if (Number.isFinite(playerRecord.amount) && Number.isFinite(adminRecord.amount) && Math.round(playerRecord.amount * 100) !== Math.round(adminRecord.amount * 100)) problems.push("Player and admin transaction amounts do not match.");
+    if (Number.isFinite(adminRecord.amount) && Math.round(adminRecord.amount * 100) !== Math.round(Number(deposit.amount) * 100)) problems.push("Received amount does not match the requested deposit amount.");
+
+    if (problems.length) {
+        db.prepare(\`INSERT INTO deposit_verification_logs
+            (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
+            VALUES (?, 'MANUAL_REVIEW', ?, ?, ?, ?, ?)\`)
+            .run(depositId, adminRecord.reference || null,
+                Number.isFinite(playerRecord.amount) ? playerRecord.amount : null,
+                Number.isFinite(adminRecord.amount) ? adminRecord.amount : null,
+                String(adminId), problems.join(" "));
+        db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ? WHERE id = ?")
+            .run(String(adminId), problems.join(" "), depositId);
+        return { approved: false, problems };
+    }
+
+    const duplicate = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
+        .get(adminRecord.reference);
+    if (duplicate) {
+        const reason = "Transaction reference has already been used.";
+        db.prepare(\`INSERT INTO deposit_verification_logs
+            (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
+            VALUES (?, 'DUPLICATE_BLOCKED', ?, ?, ?, ?, ?)\`)
+            .run(depositId, adminRecord.reference, playerRecord.amount, adminRecord.amount, String(adminId), reason);
+        db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ? WHERE id = ?")
+            .run(String(adminId), reason, depositId);
+        return { approved: false, problems: [reason] };
+    }
+
+    const apply = db.transaction(() => {
+        const current = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
+        if (!current || String(current.status).toLowerCase() !== "pending") throw new Error("Deposit is no longer pending.");
+        const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ?").get(adminRecord.reference);
+        if (used) throw new Error("Transaction reference has already been used.");
+        db.prepare(\`UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP,
+            verified_transaction_ref = ?, verification_sms = ?, reviewed_by = ?,
+            review_note = 'Exact amount and reference matched'
+            WHERE id = ? AND LOWER(status) = 'pending'\`)
+            .run(adminRecord.reference, String(adminRecordText), String(adminId), depositId);
+        const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
+            .run(Number(current.amount), current.user_id);
+        if (wallet.changes !== 1) throw new Error("Could not credit the player's Play Balance.");
+        db.prepare(\`INSERT INTO deposit_verification_logs
+            (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
+            VALUES (?, 'AUTO_APPROVED', ?, ?, ?, ?, ?)\`)
+            .run(depositId, adminRecord.reference, playerRecord.amount, adminRecord.amount, String(adminId), "Exact amount and reference matched; completed incoming record.");
+        return current;
+    });
+    return { approved: true, deposit: apply(), reference: adminRecord.reference };
+}
+
+bot.onText(new RegExp("^/verifydeposit(?:@\\\\w+)?\\\\s+(\\\\d+)\\\\s+([\\\\s\\\\S]+)$", "i"), async (msg, match) => {
+    if (!isAdmin(msg.chat.id)) {
+        await sendBotMessage(msg.chat.id, "Not authorized.");
+        return;
+    }
+    try {
+        const result = verifyTelebirrDeposit(Number(match[1]), match[2], msg.chat.id);
+        if (result.approved) {
+            await sendBotMessage(msg.chat.id, \`✅ Deposit #\${match[1]} automatically approved. \${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: \${result.reference}\`);
+        } else {
+            await sendBotMessage(msg.chat.id, \`⚠️ Deposit #\${match[1]} was NOT credited. Manual review required:\n• \${result.problems.join("\n• ")}\n\nUse the existing admin review buttons only after checking the Telebirr account record.\`);
+        }
+    } catch (error) {
+        await sendBotMessage(msg.chat.id, \`❌ Verification failed: \${error.message}\`);
+    }
+});
+
 
 // ======================================================
 // CREATE WITHDRAWAL
