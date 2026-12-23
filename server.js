@@ -7414,64 +7414,37 @@ function isAdmin(chatId) {
 // Adds money to PLAY WALLET.
 // ======================================================
 
-function approveDeposit(depositId) {
-
+function approveDeposit(depositId, adminId = "admin") {
     const transaction = db.transaction(() => {
-
-        const deposit = db.prepare(`
-            SELECT *
-            FROM deposits
-            WHERE id = ?
-        `).get(depositId);
-
-        if (!deposit) {
-            throw new Error("Deposit not found");
+        const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
+        if (!deposit) throw new Error("Deposit not found");
+        if (String(deposit.status).toLowerCase() !== "pending") {
+            throw new Error(`Deposit is already ${deposit.status}`);
         }
-
-        if (deposit.status !== "pending") {
-            throw new Error(
-                `Deposit is already ${deposit.status}`
-            );
-        }
-
         const amount = Number(deposit.amount);
+        if (!Number.isFinite(amount) || amount <= 0) throw new Error(`Invalid deposit amount: ${deposit.amount}`);
 
-        if (!Number.isFinite(amount) || amount <= 0) {
-            throw new Error(
-                `Invalid deposit amount: ${deposit.amount}`
-            );
+        const playerTransaction = parseTelebirrTransaction(deposit.reference);
+        if (playerTransaction.reference) {
+            const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
+                .get(playerTransaction.reference);
+            if (used) throw new Error("This Telebirr transaction reference has already been credited.");
         }
 
-        // Approve deposit
-        db.prepare(`
-            UPDATE deposits
-            SET
-                status = 'approved',
-                approved_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-        `).run(depositId);
+        db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin' WHERE id = ?")
+            .run(String(adminId), depositId);
+        const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
+            .run(amount, deposit.user_id);
+        if (wallet.changes !== 1) throw new Error("User wallet was not updated");
 
-        // Add money to Play Wallet
-        const result = db.prepare(`
-            UPDATE users
-            SET
-                play_balance =
-                    COALESCE(play_balance, 0) + ?
-            WHERE id = ?
-        `).run(
-            amount,
-            deposit.user_id
-        );
-
-        if (result.changes !== 1) {
-            throw new Error(
-                "User wallet was not updated"
-            );
-        }
-
+        db.prepare(`INSERT INTO deposit_verification_logs
+            (deposit_id, action, transaction_ref, player_amount, admin_id, details)
+            VALUES (?, 'MANUAL_APPROVED', ?, ?, ?, ?)`)
+            .run(depositId, playerTransaction.reference || null,
+                Number.isFinite(playerTransaction.amount) ? playerTransaction.amount : null,
+                String(adminId), "Admin manually approved the deposit.");
         return deposit;
     });
-
     return transaction();
 }
 
@@ -7485,51 +7458,25 @@ function approveDeposit(depositId) {
 // Money is NOT added to Play Wallet.
 // ======================================================
 
-function rejectDeposit(
-depositId
-) {
-
-const deposit =  
-    db.prepare(`  
-        SELECT *  
-        FROM deposits  
-        WHERE id = ?  
-    `).get(  
-        depositId  
-    );  
-
-if (!deposit) {  
-
-    throw new Error(  
-        "Deposit not found"  
-    );  
-
-}  
-
-if (  
-    deposit.status !==  
-    "pending"  
-) {  
-
-    throw new Error(  
-        `Deposit is already ${deposit.status}`  
-    );  
-
-}  
-
-db.prepare(`  
-    UPDATE deposits  
-
-    SET  
-        status = 'rejected'  
-
-    WHERE id = ?  
-`).run(  
-    depositId  
-);  
-
-return deposit;
-
+function rejectDeposit(depositId, adminId = "admin") {
+    const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
+    if (!deposit) throw new Error("Deposit not found");
+    if (String(deposit.status).toLowerCase() !== "pending") {
+        throw new Error(`Deposit is already ${deposit.status}`);
+    }
+    const playerTransaction = parseTelebirrTransaction(deposit.reference);
+    const transaction = db.transaction(() => {
+        db.prepare("UPDATE deposits SET status = 'rejected', reviewed_by = ?, review_note = 'Rejected by admin' WHERE id = ? AND LOWER(status) = 'pending'")
+            .run(String(adminId), depositId);
+        db.prepare(`INSERT INTO deposit_verification_logs
+            (deposit_id, action, transaction_ref, player_amount, admin_id, details)
+            VALUES (?, 'MANUAL_REJECTED', ?, ?, ?, ?)`)
+            .run(depositId, playerTransaction.reference || null,
+                Number.isFinite(playerTransaction.amount) ? playerTransaction.amount : null,
+                String(adminId), "Admin rejected the deposit.");
+    });
+    transaction();
+    return deposit;
 }
 
 
@@ -7621,7 +7568,7 @@ function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
     return { approved: true, deposit: apply(), reference: adminRecord.reference };
 }
 
-bot.onText(new RegExp("^/verifydeposit(?:@\\\\w+)?\\\\s+(\\\\d+)\\\\s+([\\\\s\\\\S]+)$", "i"), async (msg, match) => {
+bot.onText(new RegExp("^/verifydeposit(?:@\\w+)?\\s+(\\d+)\\s+([\\s\\S]+)$", "i"), async (msg, match) => {
     if (!isAdmin(msg.chat.id)) {
         await sendBotMessage(msg.chat.id, "Not authorized.");
         return;
@@ -9940,7 +9887,7 @@ bot.on(
                 }  
 
                 const deposit =  
-                    approveDeposit(id);  
+                    approveDeposit(id, chatId);  
 
                 // ----------------------------------------  
                 // GET USER AFTER APPROVAL  
@@ -10052,7 +9999,7 @@ ${num(user.play_balance)} ETB`
                 }  
 
                 const deposit =  
-                    rejectDeposit(id);  
+                    rejectDeposit(id, chatId);  
 
                 // ----------------------------------------  
                 // GET USER  
