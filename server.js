@@ -8064,7 +8064,7 @@ async function runTelebirrDepositVerification(chatId, adminId, depositId, record
 // /verifydeposit -> ask for request ID, then ask for the Telebirr record
 // /verifydeposit 123 -> ask for the Telebirr record
 // /verifydeposit 123 <record> -> verify immediately
-bot.onText(/^\\/verifydeposit(?:@\\w+)?(?:\\s+(\\d+))?(?:\\s+([\\s\\S]+))?$/i, async (msg, match) => {
+bot.onText(/^\/verifydeposit(?:@\w+)?(?:\s+(\d+))?(?:\s+([\s\S]+))?$/i, async (msg, match) => {
     if (!isAdmin(msg.chat.id)) {
         await sendBotMessage(msg.chat.id, "❌ Not authorized.");
         return;
@@ -8102,7 +8102,7 @@ bot.on("message", async msg => {
     if (!session) return;
 
     const text = msg.text.trim();
-    if (/^\\/cancel(?:@\\w+)?$/i.test(text)) {
+    if (/^\/cancel(?:@\w+)?$/i.test(text)) {
         depositVerificationSessions.delete(chatKey);
         await sendBotMessage(msg.chat.id, "Deposit verification cancelled.");
         return;
@@ -8116,7 +8116,7 @@ bot.on("message", async msg => {
     }
 
     if (session.step === "request_id") {
-        if (!/^\\d+$/.test(text)) {
+        if (!/^\d+$/.test(text)) {
             await sendBotMessage(msg.chat.id, "Please send only the numeric deposit Request ID, or /cancel.");
             return;
         }
