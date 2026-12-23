@@ -7485,9 +7485,9 @@ function rejectDeposit(depositId, adminId = "admin") {
 
 
 // ======================================================
-// TELEBIRR DEPOSIT VERIFICATION
-// Admin pastes the incoming transaction record:
-// /verifydeposit <request-id> <full Telebirr transaction record>
+// TELEBIRR REFERENCE EXTRACTION
+// Used only to prevent the same submitted transaction reference being credited twice.
+// Admin approval itself is always manual.
 // ======================================================
 
 function parseTelebirrTransaction(record) {
