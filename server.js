@@ -387,7 +387,7 @@ addColumnIfMissing("deposits", "verification_sms", "TEXT");
 addColumnIfMissing("deposits", "reviewed_by", "TEXT");
 addColumnIfMissing("deposits", "review_note", "TEXT");
 
-db.exec(\`
+db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_deposits_verified_transaction_ref
     ON deposits(verified_transaction_ref)
     WHERE verified_transaction_ref IS NOT NULL AND verified_transaction_ref != '';
@@ -403,7 +403,7 @@ db.exec(\`
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY(deposit_id) REFERENCES deposits(id)
     );
-\`);
+`);
 
 
 addColumnIfMissing(
@@ -7431,8 +7431,8 @@ function approveDeposit(depositId, adminId = "admin") {
             if (used) throw new Error("This Telebirr transaction reference has already been credited.");
         }
 
-        db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin' WHERE id = ?")
-            .run(String(adminId), depositId);
+        db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin', verified_transaction_ref = ? WHERE id = ?")
+            .run(String(adminId), playerTransaction.reference || null, depositId);
         const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
             .run(amount, deposit.user_id);
         if (wallet.changes !== 1) throw new Error("User wallet was not updated");
@@ -7521,15 +7521,15 @@ function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
     if (Number.isFinite(adminRecord.amount) && Math.round(adminRecord.amount * 100) !== Math.round(Number(deposit.amount) * 100)) problems.push("Received amount does not match the requested deposit amount.");
 
     if (problems.length) {
-        db.prepare(\`INSERT INTO deposit_verification_logs
+        db.prepare(`INSERT INTO deposit_verification_logs
             (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
-            VALUES (?, 'MANUAL_REVIEW', ?, ?, ?, ?, ?)\`)
+            VALUES (?, 'MANUAL_REVIEW', ?, ?, ?, ?, ?)`)
             .run(depositId, adminRecord.reference || null,
                 Number.isFinite(playerRecord.amount) ? playerRecord.amount : null,
                 Number.isFinite(adminRecord.amount) ? adminRecord.amount : null,
                 String(adminId), problems.join(" "));
-        db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ? WHERE id = ?")
-            .run(String(adminId), problems.join(" "), depositId);
+        db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ?, verification_sms = ? WHERE id = ?")
+            .run(String(adminId), problems.join(" "), String(adminRecordText), depositId);
         return { approved: false, problems };
     }
 
@@ -7537,9 +7537,9 @@ function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
         .get(adminRecord.reference);
     if (duplicate) {
         const reason = "Transaction reference has already been used.";
-        db.prepare(\`INSERT INTO deposit_verification_logs
+        db.prepare(`INSERT INTO deposit_verification_logs
             (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
-            VALUES (?, 'DUPLICATE_BLOCKED', ?, ?, ?, ?, ?)\`)
+            VALUES (?, 'DUPLICATE_BLOCKED', ?, ?, ?, ?, ?)`)
             .run(depositId, adminRecord.reference, playerRecord.amount, adminRecord.amount, String(adminId), reason);
         db.prepare("UPDATE deposits SET reviewed_by = ?, review_note = ? WHERE id = ?")
             .run(String(adminId), reason, depositId);
@@ -7551,17 +7551,17 @@ function verifyTelebirrDeposit(depositId, adminRecordText, adminId) {
         if (!current || String(current.status).toLowerCase() !== "pending") throw new Error("Deposit is no longer pending.");
         const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ?").get(adminRecord.reference);
         if (used) throw new Error("Transaction reference has already been used.");
-        db.prepare(\`UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP,
+        db.prepare(`UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP,
             verified_transaction_ref = ?, verification_sms = ?, reviewed_by = ?,
             review_note = 'Exact amount and reference matched'
-            WHERE id = ? AND LOWER(status) = 'pending'\`)
+            WHERE id = ? AND LOWER(status) = 'pending'`)
             .run(adminRecord.reference, String(adminRecordText), String(adminId), depositId);
         const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
             .run(Number(current.amount), current.user_id);
         if (wallet.changes !== 1) throw new Error("Could not credit the player's Play Balance.");
-        db.prepare(\`INSERT INTO deposit_verification_logs
+        db.prepare(`INSERT INTO deposit_verification_logs
             (deposit_id, action, transaction_ref, player_amount, admin_amount, admin_id, details)
-            VALUES (?, 'AUTO_APPROVED', ?, ?, ?, ?, ?)\`)
+            VALUES (?, 'AUTO_APPROVED', ?, ?, ?, ?, ?)`)
             .run(depositId, adminRecord.reference, playerRecord.amount, adminRecord.amount, String(adminId), "Exact amount and reference matched; completed incoming record.");
         return current;
     });
@@ -7576,12 +7576,12 @@ bot.onText(new RegExp("^/verifydeposit(?:@\\w+)?\\s+(\\d+)\\s+([\\s\\S]+)$", "i"
     try {
         const result = verifyTelebirrDeposit(Number(match[1]), match[2], msg.chat.id);
         if (result.approved) {
-            await sendBotMessage(msg.chat.id, \`✅ Deposit #\${match[1]} automatically approved. \${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: \${result.reference}\`);
+            await sendBotMessage(msg.chat.id, `✅ Deposit #\${match[1]} automatically approved. \${num(result.deposit.amount)} ETB credited to the player's Play Balance. Reference: \${result.reference}`);
         } else {
-            await sendBotMessage(msg.chat.id, \`⚠️ Deposit #\${match[1]} was NOT credited. Manual review required:\n• \${result.problems.join("\n• ")}\n\nUse the existing admin review buttons only after checking the Telebirr account record.\`);
+            await sendBotMessage(msg.chat.id, `⚠️ Deposit #\${match[1]} was NOT credited. Manual review required:\n• \${result.problems.join("\n• ")}\n\nUse the existing admin review buttons only after checking the Telebirr account record.`);
         }
     } catch (error) {
-        await sendBotMessage(msg.chat.id, \`❌ Verification failed: \${error.message}\`);
+        await sendBotMessage(msg.chat.id, `❌ Verification failed: \${error.message}`);
     }
 });
 
