@@ -387,6 +387,7 @@ addColumnIfMissing("deposits", "verified_transaction_ref", "TEXT");
 addColumnIfMissing("deposits", "verification_sms", "TEXT");
 addColumnIfMissing("deposits", "reviewed_by", "TEXT");
 addColumnIfMissing("deposits", "review_note", "TEXT");
+addColumnIfMissing("deposits", "bonus_amount", "REAL NOT NULL DEFAULT 0");
 addColumnIfMissing("daily_bonus_claims", "expired_at", "DATETIME");
 addColumnIfMissing("daily_bonus_claims", "expire_if_unplayed", "INTEGER NOT NULL DEFAULT 0");
 
@@ -7479,17 +7480,21 @@ function approveDeposit(depositId, adminId = "admin") {
             if (used) throw new Error("This Telebirr transaction reference has already been credited.");
         }
 
-        db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin', verified_transaction_ref = ? WHERE id = ?")
-            .run(String(adminId), transactionReference, depositId);
+        // 20% promotional bonus applies only when the manually approved deposit is strictly above 200 ETB.
+        const bonusAmount = amount > 200 ? Math.round(amount * 0.20 * 100) / 100 : 0;
+        const totalCredit = amount + bonusAmount;
+        db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin', verified_transaction_ref = ?, bonus_amount = ? WHERE id = ?")
+            .run(String(adminId), transactionReference, bonusAmount, depositId);
         const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
-            .run(amount, deposit.user_id);
+            .run(totalCredit, deposit.user_id);
         if (wallet.changes !== 1) throw new Error("User wallet was not updated");
 
         db.prepare(`INSERT INTO deposit_verification_logs
             (deposit_id, action, transaction_ref, player_amount, admin_id, details)
             VALUES (?, 'MANUAL_APPROVED', ?, ?, ?, ?)`)
-            .run(depositId, transactionReference, null, String(adminId), "Admin manually approved the deposit.");
-        return deposit;
+            .run(depositId, transactionReference, null, String(adminId),
+                `Admin manually approved deposit. Base credit: ${amount} ETB; 20% bonus: ${bonusAmount} ETB; total Play Wallet credit: ${totalCredit} ETB.`);
+        return { ...deposit, bonus_amount: bonusAmount, total_credit: totalCredit };
     });
     return transaction();
 }
@@ -8202,6 +8207,13 @@ setInterval(() => announceWeeklyCompetition().catch(error => console.error("WEEK
 
 const CHANNEL_BROADCAST_INTERVAL_MS = 3 * 60 * 60 * 1000;
 const PLAYER_BROADCAST_INTERVAL_MS = 12 * 60 * 60 * 1000;
+const DEPOSIT_PROMO_BROADCAST_INTERVAL_MS = 2 * 60 * 60 * 1000;
+const AMHARIC_DEPOSIT_PROMO_MESSAGES = [
+    "🎁 <b>የFrick Bingo ልዩ የተቀማጭ ጉርሻ!</b>\n\nከ <b>200 ብር በላይ</b> በTelebirr ያስገቡ፤ ከተቀማጭዎ <b>20% ተጨማሪ ጉርሻ</b> ያግኙ!\n\nምሳሌ፦ 250 ብር ሲያስገቡ 50 ብር ጉርሻ ያገኛሉ። ጉርሻው ወደ Play Wallet ይጨመራል።\n\n✅ ክፍያው በአስተዳዳሪ ከተረጋገጠ በኋላ ይጨመራል።",
+    "💰 <b>ተጨማሪ 20% ጉርሻ ያግኙ!</b>\n\nከ200 ብር በላይ ያስገቡና 20% ተጨማሪ ያግኙ። የተጨመረው ጉርሻ በቀጥታ ወደ Play Wallet ይገባል።\n\n🎮 ለምሳሌ 500 ብር ተቀማጭ = 100 ብር ጉርሻ!\n\n📌 ጉርሻው የሚሰጠው አስተዳዳሪው ክፍያውን ካጸደቀ በኋላ ብቻ ነው።",
+    "🔥 <b>የተቀማጭ ጉርሻ እድሉን አያምልጥዎ!</b>\n\nከ200 ETB በላይ በTelebirr ሲያስገቡ <b>20% ቦነስ</b> ያገኛሉ። ይህ ጉርሻ ከተቀማጭዎ ጋር ተደምሮ ወደ Play Wallet ይገባል።\n\n🎁 300 ብር ያስገቡ = 60 ብር ተጨማሪ!\n\nክፍያው በአስተዳዳሪ ከተፈቀደ በኋላ ጉርሻው ይጨመራል።",
+    "🎱 <b>Frick Bingo የ20% ጉርሻ ያቀርብልዎታል!</b>\n\nከ200 ብር በላይ የሆነ ተቀማጭ ያድርጉና 20% ተጨማሪ ብር ያግኙ።\n\nምሳሌ፦ 1,000 ብር ተቀማጭ ሲያደርጉ 200 ብር ጉርሻ ያገኛሉ።\n\n💳 ጉርሻው ወደ Play Wallet ይጨመራል፤ ክፍያው በአስተዳዳሪ መጽደቅ አለበት።"
+];
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
 let broadcastSchedulerRunning = false;
 
@@ -8342,6 +8354,8 @@ async function runScheduledTelegramBroadcasts() {
         const now = Date.now();
         const channelSlot = currentBroadcastSlot(CHANNEL_BROADCAST_INTERVAL_MS);
         const playerSlot = currentBroadcastSlot(PLAYER_BROADCAST_INTERVAL_MS);
+        const depositPromoSlot = currentBroadcastSlot(DEPOSIT_PROMO_BROADCAST_INTERVAL_MS);
+        const depositPromoText = AMHARIC_DEPOSIT_PROMO_MESSAGES[Number(depositPromoSlot) % AMHARIC_DEPOSIT_PROMO_MESSAGES.length];
         const channelVariants = AMHARIC_CHANNEL_INVITATIONS;
         const playerVariants = AMHARIC_PLAYER_INVITATIONS;
         const channelText = channelVariants[Number(channelSlot) % channelVariants.length];
@@ -8394,6 +8408,38 @@ async function runScheduledTelegramBroadcasts() {
             console.log("📨 Registered-player bingo invitations processed", {
                 count: registeredPlayers.length,
                 slot: playerSlot,
+                at: new Date(now).toISOString()
+            });
+        }
+
+        // Send a rotating Amharic deposit-bonus reminder to each registered player every 2 hours.
+        const promoPlayers = db.prepare(`
+            SELECT u.telegram_id
+            FROM users u
+            WHERE u.telegram_id IS NOT NULL
+              AND TRIM(u.telegram_id) != ''
+              AND NOT EXISTS (
+                  SELECT 1 FROM telegram_broadcast_deliveries d
+                  WHERE d.audience = 'deposit_promo'
+                    AND d.slot_key = ?
+                    AND d.recipient_id = u.telegram_id
+              )
+            ORDER BY u.id ASC
+        `).all(depositPromoSlot);
+        for (const player of promoPlayers) {
+            await deliverScheduledBroadcast(
+                "deposit_promo",
+                depositPromoSlot,
+                player.telegram_id,
+                depositPromoText,
+                buildBroadcastMarkup("players", username)
+            );
+            await new Promise(resolve => setTimeout(resolve, 45));
+        }
+        if (promoPlayers.length) {
+            console.log("🎁 Amharic deposit bonus reminders processed", {
+                count: promoPlayers.length,
+                slot: depositPromoSlot,
                 at: new Date(now).toISOString()
             });
         }
@@ -9877,10 +9923,13 @@ bot.on(
 
 `✅ Deposit Approved
 
-Amount:
+Deposit:
 ${num(deposit.amount)} ETB
+🎁 20% Bonus:
+${num(deposit.bonus_amount || 0)} ETB
 
-🎮 Added to Play Wallet.
+🎮 Total added to Play Wallet:
+${num(deposit.total_credit ?? (Number(deposit.amount) + Number(deposit.bonus_amount || 0)))} ETB
 
 Main Wallet:
 ${num(user.balance)} ETB
