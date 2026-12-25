@@ -9840,7 +9840,17 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         const method = "Telebirr";
         if (flow === "deposit_method") {
             userState[chatId] = { step: "deposit_amount", paymentMethod: method };
-            await sendBotMessage(chatId, playerText(query.from.id, "depositSend", { method, min: MIN_DEPOSIT }));
+            const depositInstructions = playerText(query.from.id, "depositSend", { method, min: MIN_DEPOSIT });
+            try {
+                await bot.sendPhoto(
+                    chatId,
+                    path.join(__dirname, "public", "telebirr-logo.webp"),
+                    { caption: depositInstructions }
+                );
+            } catch (photoError) {
+                console.error("PLAYER TELEBIRR DEPOSIT LOGO ERROR:", photoError.message);
+                await sendBotMessage(chatId, depositInstructions);
+            }
         } else {
             userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
             await sendBotMessage(chatId, `Withdrawal method: ${method}\n\nEnter the ${method} phone number where you want to receive the money.\nMinimum withdrawal: ${MIN_WITHDRAW} ETB.`);
