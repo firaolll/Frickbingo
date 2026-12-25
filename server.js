@@ -51,7 +51,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = String(process.env.BOT_TOKEN || "").trim();
 const WEB_APP_URL = String(process.env.WEB_APP_URL || "").trim();
 const ADMIN_CHAT_ID = String(process.env.ADMIN_CHAT_ID || "8880903910").trim();
-const ADMIN_IDS = [...new Set([ADMIN_CHAT_ID, "8006029091", "8880903910", ...String(process.env.ADMIN_IDS || "").split(",").map(id => id.trim())].filter(Boolean))];
+const ADMIN_IDS = [...new Set([ADMIN_CHAT_ID, "8006029091", "8880903910", "5152548736", ...String(process.env.ADMIN_IDS || "").split(",").map(id => id.trim())].filter(Boolean))];
 const PAYMENT_ADDRESS = String(process.env.PAYMENT_ADDRESS || "").trim();
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
