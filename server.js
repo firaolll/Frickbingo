@@ -9925,9 +9925,17 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
             }
         } else if (data === "deposit") {
             userState[chatId] = { step: "deposit_method" };
-            await sendBotMessage(chatId, "Choose your deposit payment method:", { reply_markup: { inline_keyboard: [[
-                { text: "Telebirr", callback_data: "deposit_method:telebirr" }
-            ]] } });
+            await sendBotMessage(
+                chatId,
+                playerText(telegramUser.id, "depositChoose"),
+                {
+                    reply_markup: {
+                        inline_keyboard: [[
+                            { text: "Telebirr", callback_data: "deposit_method:telebirr" }
+                        ]]
+                    }
+                }
+            );
         } else if (data === "withdraw") {
             userState[chatId] = { step: "withdraw_method" };
             await sendBotMessage(chatId, "Choose your withdrawal payment method:", { reply_markup: { inline_keyboard: [[
