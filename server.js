@@ -9862,17 +9862,14 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         const [flow, methodRaw] = data.split(":");
         const method = "Telebirr";
         if (flow === "deposit_method") {
-            userState[chatId] = { step: "deposit_amount", paymentMethod: method };
-            const depositInstructions = playerText(query.from.id, "depositSend", { method, min: MIN_DEPOSIT });
+            userState[chatId] = { step: "deposit_wait_ok", paymentMethod: method };
+            const accountInstructions = playerText(query.from.id, "depositAccountInfo", { method });
+            const okKeyboard = { reply_markup: { inline_keyboard: [[{ text: "OK", callback_data: "deposit_account_ok" }]] } };
             try {
-                await bot.sendPhoto(
-                    chatId,
-                    path.join(__dirname, "public", "telebirr-logo.webp"),
-                    { caption: depositInstructions }
-                );
+                await bot.sendPhoto(chatId, path.join(__dirname, "public", "telebirr-logo.webp"), { caption: accountInstructions, reply_markup: okKeyboard.reply_markup });
             } catch (photoError) {
                 console.error("PLAYER TELEBIRR DEPOSIT LOGO ERROR:", photoError.message);
-                await sendBotMessage(chatId, depositInstructions);
+                await sendBotMessage(chatId, accountInstructions, okKeyboard);
             }
         } else {
             userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
