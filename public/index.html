@@ -13484,7 +13484,7 @@ async function submitProfileDeposit() {
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
     const sms = String(document.getElementById("profileDepositSms")?.value || "").trim();
 
-    if (!Number.isFinite(amount) || amount < 50 || amount > 1000 || Math.round(amount * 100) !== amount * 100) {
+    if (!Number.isFinite(amount) || amount < 10 || amount > 1000 || Math.round(amount * 100) !== amount * 100) {
         showToast("Enter a valid deposit amount (10–1000 ETB).");
         return;
     }
