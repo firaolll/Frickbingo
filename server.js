@@ -8314,7 +8314,29 @@ const AMHARIC_DEPOSIT_PROMO_MESSAGES = [
     "🎱 <b>Frick Bingo የ20% ጉርሻ ያቀርብልዎታል!</b>\n\n200 ብር እና ከዚያ በላይ ተቀማጭ ያድርጉና 20% ተጨማሪ ብር ያግኙ።\n\nምሳሌ፦ 1,000 ብር ተቀማጭ ሲያደርጉ 200 ብር ጉርሻ ያገኛሉ።\n\n💳 ጉርሻው ወደ Play Wallet ይጨመራል፤ ክፍያው በአስተዳዳሪ መጽደቅ አለበት።"
 ];
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
+// Keep separate player-facing broadcast texts 30–60 minutes apart.
+// The timestamp is stored in SQLite so a Railway restart does not reset the gap.
+const PLAYER_TEXT_GAP_MIN_MS = 30 * 60 * 1000;
+const PLAYER_TEXT_GAP_MAX_MS = 60 * 60 * 1000;
 let broadcastSchedulerRunning = false;
+
+function getNextPlayerTextAt() {
+    const row = db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = 'next_player_text_at'").get();
+    return Number(row?.setting_value || 0);
+}
+
+function scheduleNextPlayerTextGap() {
+    const gapMs = PLAYER_TEXT_GAP_MIN_MS + Math.floor(Math.random() * (PLAYER_TEXT_GAP_MAX_MS - PLAYER_TEXT_GAP_MIN_MS + 1));
+    const nextAt = Date.now() + gapMs;
+    db.prepare(`
+        INSERT INTO bot_settings (setting_key, setting_value, updated_at)
+        VALUES ('next_player_text_at', ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(setting_key) DO UPDATE SET
+            setting_value = excluded.setting_value,
+            updated_at = CURRENT_TIMESTAMP
+    `).run(String(nextAt));
+    console.log("📨 Next player broadcast allowed after", new Date(nextAt).toISOString());
+}
 
 const AMHARIC_CHANNEL_INVITATIONS = [
     "🎮 <b>Frick Bingo</b> — አዲሱ እና አጓጊው የቢንጎ ጨዋታ በቴሌግራምዎ!\n\nዘና ይበሉ፣ ቁጥሮችን ያዛምዱ፣ እና ከጓደኞችዎ ጋር በመወዳደር እድልዎን ይሞክሩ። በቀላሉ ከስልክዎ ሆነው ያለምንም ተጨማሪ አፕሊኬሽን መጫወት ይጀምሩ!\n\n✨ ዛሬውኑ ይቀላቀሉን እና ዕድልዎን ይፈትሹ!",
@@ -8493,54 +8515,62 @@ async function runScheduledTelegramBroadcasts() {
             ORDER BY u.id ASC
         `).all(playerSlot);
 
-        for (const player of registeredPlayers) {
-            await deliverScheduledBroadcast(
-                "players",
-                playerSlot,
-                player.telegram_id,
-                playerText,
-                buildBroadcastMarkup("players", username)
-            );
-            await new Promise(resolve => setTimeout(resolve, 45));
-        }
-        if (registeredPlayers.length) {
-            console.log("📨 Registered-player bingo invitations processed", {
-                count: registeredPlayers.length,
-                slot: playerSlot,
-                at: new Date(now).toISOString()
-            });
+        // Deliver one complete text to the player audience, then wait 30–60 minutes
+        // before another player-facing text is allowed to start.
+        if (now >= getNextPlayerTextAt()) {
+            for (const player of registeredPlayers) {
+                await deliverScheduledBroadcast(
+                    "players",
+                    playerSlot,
+                    player.telegram_id,
+                    playerText,
+                    buildBroadcastMarkup("players", username)
+                );
+                await new Promise(resolve => setTimeout(resolve, 45));
+            }
+            if (registeredPlayers.length) {
+                scheduleNextPlayerTextGap();
+                console.log("📨 Registered-player bingo invitations processed", {
+                    count: registeredPlayers.length,
+                    slot: playerSlot,
+                    at: new Date(now).toISOString()
+                });
+            }
         }
 
-        // Send a rotating Amharic deposit-bonus reminder to each registered player every 2 hours.
-        const promoPlayers = db.prepare(`
-            SELECT u.telegram_id
-            FROM users u
-            WHERE u.telegram_id IS NOT NULL
-              AND TRIM(u.telegram_id) != ''
-              AND NOT EXISTS (
-                  SELECT 1 FROM telegram_broadcast_deliveries d
-                  WHERE d.audience = 'deposit_promo'
-                    AND d.slot_key = ?
-                    AND d.recipient_id = u.telegram_id
-              )
-            ORDER BY u.id ASC
-        `).all(depositPromoSlot);
-        for (const player of promoPlayers) {
-            await deliverScheduledBroadcast(
-                "deposit_promo",
-                depositPromoSlot,
-                player.telegram_id,
-                depositPromoText,
-                buildBroadcastMarkup("players", username)
-            );
-            await new Promise(resolve => setTimeout(resolve, 45));
-        }
-        if (promoPlayers.length) {
-            console.log("🎁 Amharic deposit bonus reminders processed", {
-                count: promoPlayers.length,
-                slot: depositPromoSlot,
-                at: new Date(now).toISOString()
-            });
+        // Deposit-promo text is a separate player broadcast and must respect the same 30–60 minute gap.
+        if (Date.now() >= getNextPlayerTextAt()) {
+            const promoPlayers = db.prepare(`
+                SELECT u.telegram_id
+                FROM users u
+                WHERE u.telegram_id IS NOT NULL
+                  AND TRIM(u.telegram_id) != ''
+                  AND NOT EXISTS (
+                      SELECT 1 FROM telegram_broadcast_deliveries d
+                      WHERE d.audience = 'deposit_promo'
+                        AND d.slot_key = ?
+                        AND d.recipient_id = u.telegram_id
+                  )
+                ORDER BY u.id ASC
+            `).all(depositPromoSlot);
+            for (const player of promoPlayers) {
+                await deliverScheduledBroadcast(
+                    "deposit_promo",
+                    depositPromoSlot,
+                    player.telegram_id,
+                    depositPromoText,
+                    buildBroadcastMarkup("players", username)
+                );
+                await new Promise(resolve => setTimeout(resolve, 45));
+            }
+            if (promoPlayers.length) {
+                scheduleNextPlayerTextGap();
+                console.log("🎁 Amharic deposit bonus reminders processed", {
+                    count: promoPlayers.length,
+                    slot: depositPromoSlot,
+                    at: new Date(now).toISOString()
+                });
+            }
         }
     } catch (error) {
         console.error("TELEGRAM BROADCAST SCHEDULER ERROR:", error.message);
