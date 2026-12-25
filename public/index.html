@@ -5443,8 +5443,6 @@ html,body{
 .telebirr-word{font-size:17px;font-weight:1000;letter-spacing:-.7px;color:#0877d5}
 .telebirr-guide-top>strong{font-size:clamp(14px,4vw,19px);text-align:right;color:#fff}
 .telebirr-guide-top>strong span{color:#ffd400}
-.telebirr-guide-language-label{display:block;margin:8px 0 5px;color:#d8c9f4;font-size:11px;font-weight:800}
-#profilePage #depositGuideLanguage{width:100%;min-height:36px;padding:7px 10px;border:1px solid #9b6bdb;border-radius:9px;background:#100a22;color:#fff;font:inherit;font-size:12px}
 .telebirr-guide-steps{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;margin-top:12px}
 .telebirr-guide-step{position:relative;display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;text-align:center;color:#f7efff;font-size:10px;font-weight:800;line-height:1.35}
 .telebirr-guide-step b{position:absolute;top:0;left:calc(50% + 16px);display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#087de0;color:white;font-size:11px}
@@ -6142,13 +6140,6 @@ html,body{
             </div>
             <strong id="depositGuideHeading">Deposit with <span>Telebirr</span></strong>
         </div>
-        <label class="telebirr-guide-language-label" for="depositGuideLanguage">🌐 Guide language</label>
-        <select id="depositGuideLanguage" onchange="changeDepositGuideLanguage(this.value)">
-            <option value="en">English</option>
-            <option value="am">አማርኛ</option>
-            <option value="om">Afaan Oromoo</option>
-            <option value="ti">ትግርኛ</option>
-        </select>
         <div class="telebirr-guide-steps">
             <div class="telebirr-guide-step"><span class="guide-step-icon">📱</span><b>1</b><span id="depositGuideStep1">Open Telebirr on your phone</span></div>
             <span class="telebirr-guide-arrow">➜</span>
@@ -6477,7 +6468,6 @@ if (tg) {
    SHARED MULTILINGUAL UI
 ================================================== */
 let appLanguage = "en";
-let depositGuideLanguage = null;
 const LANGUAGE_LABELS = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
 const APP_TEXT = {
     languageTitle: { en: "🌍 Language", am: "🌍 ቋንቋ", om: "🌍 Afaan", ti: "🌍 ቋንቋ" },
@@ -6781,7 +6771,7 @@ function applyAppLanguage(language) {
     setPlaceholder("#profileWithdrawAmount", formText.withdrawPlaceholder);
     const selector = document.getElementById("appLanguageSelect");
     if (selector) selector.value = appLanguage;
-    renderDepositGuideLanguage(depositGuideLanguage || appLanguage);
+    renderDepositGuideLanguage(appLanguage);
 }
 async function changeAppLanguage(language) {
     const selected = Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, language) ? language : "en";
@@ -13478,7 +13468,6 @@ const DEPOSIT_GUIDE_TEXT = {
 };
 function renderDepositGuideLanguage(language) {
     const selected = Object.prototype.hasOwnProperty.call(DEPOSIT_GUIDE_TEXT, language) ? language : "en";
-    depositGuideLanguage = selected;
     const guide = DEPOSIT_GUIDE_TEXT[selected];
     const heading = document.getElementById("depositGuideHeading");
     if (heading) heading.innerHTML = guide.heading.includes("Telebirr") && selected === "en" ? 'Deposit with <span>Telebirr</span>' : guide.heading;
@@ -13490,13 +13479,6 @@ function renderDepositGuideLanguage(language) {
     if (methodLabel) methodLabel.textContent = guide.method;
     const approval = document.getElementById("depositGuideApproval");
     if (approval) approval.textContent = guide.approval;
-    const label = document.querySelector(".telebirr-guide-language-label");
-    if (label) label.textContent = ({en:"🌐 Guide language",am:"🌐 የመመሪያ ቋንቋ",om:"🌐 Afaan qajeelfamaa",ti:"🌐 ቋንቋ መምርሒ"})[selected];
-    const selector = document.getElementById("depositGuideLanguage");
-    if (selector) selector.value = selected;
-}
-function changeDepositGuideLanguage(language) {
-    renderDepositGuideLanguage(language);
 }
 async function submitProfileDeposit() {
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
