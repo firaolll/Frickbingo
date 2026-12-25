@@ -56,7 +56,7 @@ const PAYMENT_ADDRESS = String(process.env.PAYMENT_ADDRESS || "").trim();
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
 
-const MIN_DEPOSIT = 50;
+const MIN_DEPOSIT = 10;
 const MAX_DEPOSIT = 1000;
 const MIN_WITHDRAW = 50;
 const REFERRAL_PLAY_BONUS = 5;
