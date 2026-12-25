@@ -9847,6 +9847,17 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         await sendBotMessage(chatId, messages[language], { reply_markup: buildPlayerReplyKeyboard(query.from.id) });
         return true;
     }
+    if (data === "deposit_account_ok") {
+        const state = userState[chatId];
+        if (!state || state.step !== "deposit_wait_ok") {
+            await bot.answerCallbackQuery(query.id, { text: "Please start a new deposit.", show_alert: true });
+            return true;
+        }
+        state.step = "deposit_amount";
+        await bot.answerCallbackQuery(query.id, { text: "OK" });
+        await sendBotMessage(chatId, playerText(query.from.id, "depositEnterAmount", { min: MIN_DEPOSIT }));
+        return true;
+    }
     if (data.startsWith("deposit_method:") || data.startsWith("withdraw_method:")) {
         const [flow, methodRaw] = data.split(":");
         const method = "Telebirr";
