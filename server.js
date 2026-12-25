@@ -7430,7 +7430,7 @@ try {
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
         let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
-            adminDelivery = await notifyAdmins(`💰 NEW DEPOSIT REQUEST (MINI APP)
+            adminDelivery = await notifyAdminsWithTelebirrLogo(`💰 NEW DEPOSIT REQUEST (MINI APP)
 
 🆔 Request ID: ${depositId}
 👤 Name: ${adminName}
@@ -7539,6 +7539,35 @@ async function notifyAdmins(message, options = {}) {
     const results = await Promise.all(ADMIN_IDS.map(adminId => sendBotMessage(adminId, message, options)));
     const delivered = results.filter(Boolean).length;
     console.log("ADMIN NOTIFICATION DELIVERY:", delivered + "/" + ADMIN_IDS.length);
+    return { delivered, total: ADMIN_IDS.length, success: delivered > 0 };
+}
+
+// Send deposit alerts with the official Telebirr logo. If Telegram cannot
+// send the image, fall back to the original text notification so no request is lost.
+async function notifyAdminsWithTelebirrLogo(message, options = {}) {
+    const logoPath = path.join(__dirname, "public", "telebirr-logo.webp");
+    const results = await Promise.all(ADMIN_IDS.map(async adminId => {
+        if (!bot) return false;
+        try {
+            if (message.length <= 950) {
+                await bot.sendPhoto(adminId, logoPath, {
+                    caption: message,
+                    ...options
+                });
+            } else {
+                await bot.sendPhoto(adminId, logoPath, {
+                    caption: "💙 TELEBIRR DEPOSIT NOTIFICATION"
+                });
+                await bot.sendMessage(adminId, message, options);
+            }
+            return true;
+        } catch (error) {
+            console.error("TELEBIRR DEPOSIT PHOTO NOTIFICATION ERROR for", adminId, ":", error.message);
+            return sendBotMessage(adminId, message, options);
+        }
+    }));
+    const delivered = results.filter(Boolean).length;
+    console.log("TELEBIRR DEPOSIT NOTIFICATION DELIVERY:", delivered + "/" + ADMIN_IDS.length);
     return { delivered, total: ADMIN_IDS.length, success: delivered > 0 };
 }
 
@@ -9721,7 +9750,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
 
             // Send deposit to admin
-            await notifyAdmins(`💰 NEW DEPOSIT
+            await notifyAdminsWithTelebirrLogo(`💰 NEW DEPOSIT
 
 👤 User: ${user.first_name || ""}
 🆔 Telegram ID: ${user.telegram_id}
