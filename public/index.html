@@ -5434,6 +5434,25 @@ html,body{
 }
 </style>
 
+<style>
+/* Telebirr deposit guide — visual-only; deposit submission and wallet logic stay unchanged. */
+.telebirr-guide{margin:12px 0 16px;padding:12px;border:1.5px solid #a855f7;border-radius:18px;background:linear-gradient(145deg,#130c2c,#09071a);box-shadow:0 0 15px rgba(168,85,247,.28),inset 0 0 12px rgba(168,85,247,.08)}
+.telebirr-guide-top{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+.telebirr-brand{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;background:#fff;color:#0877d5;flex:0 0 auto}
+.telebirr-mark{display:grid;place-items:center;width:31px;height:31px;border:3px solid #0784df;border-radius:50%;font-size:22px;font-weight:1000;line-height:1}
+.telebirr-word{font-size:17px;font-weight:1000;letter-spacing:-.7px;color:#0877d5}
+.telebirr-guide-top>strong{font-size:clamp(14px,4vw,19px);text-align:right;color:#fff}
+.telebirr-guide-top>strong span{color:#ffd400}
+.telebirr-guide-language-label{display:block;margin:8px 0 5px;color:#d8c9f4;font-size:11px;font-weight:800}
+#profilePage #depositGuideLanguage{width:100%;min-height:36px;padding:7px 10px;border:1px solid #9b6bdb;border-radius:9px;background:#100a22;color:#fff;font:inherit;font-size:12px}
+.telebirr-guide-steps{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;margin-top:12px}
+.telebirr-guide-step{position:relative;display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;text-align:center;color:#f7efff;font-size:10px;font-weight:800;line-height:1.35}
+.telebirr-guide-step b{position:absolute;top:0;left:calc(50% + 16px);display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#087de0;color:white;font-size:11px}
+.guide-step-icon{display:grid;place-items:center;width:58px;height:58px;margin-top:12px;border:2px solid #8dcbff;border-radius:13px;background:#f8fbff;color:#0877d5;font-size:29px;box-shadow:0 0 10px rgba(40,140,255,.25)}
+.telebirr-guide-arrow{align-self:center;margin-top:-22px;color:#6db5ff;font-size:20px;font-weight:1000;text-shadow:0 0 8px #477dff}
+#depositGuideNote{margin:4px 0 0;color:#cfc2e5;text-align:center;font-size:10px;line-height:1.45}
+@media(max-width:360px){.telebirr-guide{padding:9px}.telebirr-brand{padding:6px}.telebirr-word{font-size:14px}.guide-step-icon{width:49px;height:49px;font-size:25px}.telebirr-guide-step{font-size:9px;min-height:105px}.telebirr-guide-arrow{font-size:16px}}
+</style>
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -6110,6 +6129,30 @@ html,body{
 
 <div class="content-panel profile-action-panel" id="profileDepositPanel">
     <div class="content-title">💳 Telebirr Deposit Request</div>
+    <section class="telebirr-guide" aria-label="Telebirr deposit guide">
+        <div class="telebirr-guide-top">
+            <div class="telebirr-brand" aria-label="Telebirr">
+                <span class="telebirr-mark">T</span>
+                <span class="telebirr-word">telebirr</span>
+            </div>
+            <strong id="depositGuideHeading">Deposit with <span>Telebirr</span></strong>
+        </div>
+        <label class="telebirr-guide-language-label" for="depositGuideLanguage">🌐 Guide language</label>
+        <select id="depositGuideLanguage" onchange="changeDepositGuideLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="am">አማርኛ</option>
+            <option value="om">Afaan Oromoo</option>
+            <option value="ti">ትግርኛ</option>
+        </select>
+        <div class="telebirr-guide-steps">
+            <div class="telebirr-guide-step"><span class="guide-step-icon">📱</span><b>1</b><span id="depositGuideStep1">Open Telebirr on your phone</span></div>
+            <span class="telebirr-guide-arrow">➜</span>
+            <div class="telebirr-guide-step"><span class="guide-step-icon">💸</span><b>2</b><span id="depositGuideStep2">Send money to our account</span></div>
+            <span class="telebirr-guide-arrow">➜</span>
+            <div class="telebirr-guide-step"><span class="guide-step-icon">🧾</span><b>3</b><span id="depositGuideStep3">Paste the SMS or transaction details below</span></div>
+        </div>
+        <p id="depositGuideNote">Your deposit stays pending until an admin verifies and approves it.</p>
+    </section>
     <div class="profile-form-hint" style="display:flex;align-items:center;gap:10px;margin:10px 0 14px;">
         <span style="font-weight:700;color:#28c76f;">● Telebirr</span>
         <span>Payment method</span>
@@ -6434,6 +6477,7 @@ if (tg) {
    SHARED MULTILINGUAL UI
 ================================================== */
 let appLanguage = "en";
+let depositGuideLanguage = null;
 const LANGUAGE_LABELS = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
 const APP_TEXT = {
     languageTitle: { en: "🌍 Language", am: "🌍 ቋንቋ", om: "🌍 Afaan", ti: "🌍 ቋንቋ" },
@@ -6737,6 +6781,7 @@ function applyAppLanguage(language) {
     setPlaceholder("#profileWithdrawAmount", formText.withdrawPlaceholder);
     const selector = document.getElementById("appLanguageSelect");
     if (selector) selector.value = appLanguage;
+    renderDepositGuideLanguage(depositGuideLanguage || appLanguage);
 }
 async function changeAppLanguage(language) {
     const selected = Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, language) ? language : "en";
@@ -13425,6 +13470,30 @@ async function renderScore() {
    PROFILE  
 ===================================================== */  
   
+const DEPOSIT_GUIDE_TEXT = {
+    en: { heading:"Deposit with", step1:"Open Telebirr on your phone", step2:"Send money to our account", step3:"Paste the SMS or transaction details below", note:"Your deposit stays pending until an admin verifies and approves it." },
+    am: { heading:"በTelebirr ገንዘብ ያስገቡ", step1:"በስልክዎ Telebirr ይክፈቱ", step2:"ወደ አካውንታችን ገንዘብ ይላኩ", step3:"ከታች የSMS ወይም የግብይት ዝርዝር ይለጥፉ", note:"አስተዳዳሪ ክፍያዎን አረጋግጦ እስኪያጸድቅ ድረስ ተቀማጭዎ በጥበቃ ላይ ይቆያል።" },
+    om: { heading:"Telebirr fayyadamuun maallaqa galchaa", step1:"Bilbila keessan irratti Telebirr banaa", step2:"Herrega keenya irratti maallaqa ergaa", step3:"SMS ykn odeeffannoo kaffaltii armaan gadii maxxansaa", note:"Hanga admin kaffaltii keessan mirkaneessee raggaasisutti maallaqni eegumsa irra jiraata." },
+    ti: { heading:"ብTelebirr ገንዘብ ኣእትዉ", step1:"ኣብ ተሌፎንኩም Telebirr ክፈቱ", step2:"ናብ ኣካውንትና ገንዘብ ስደዱ", step3:"ኣብ ታሕቲ SMS ወይ ዝርዝር ክፍሊት ለጥፉ", note:"ኣማሓዳሪ ክፍሊትኩም ኣረጋጊጹ ክሳብ ዘጽድቖ ተቐማጢኹም ኣብ ትጽቢት ይጸንሕ።" }
+};
+function renderDepositGuideLanguage(language) {
+    const selected = Object.prototype.hasOwnProperty.call(DEPOSIT_GUIDE_TEXT, language) ? language : "en";
+    depositGuideLanguage = selected;
+    const guide = DEPOSIT_GUIDE_TEXT[selected];
+    const heading = document.getElementById("depositGuideHeading");
+    if (heading) heading.innerHTML = guide.heading.includes("Telebirr") && selected === "en" ? 'Deposit with <span>Telebirr</span>' : guide.heading;
+    for (const [id, key] of [["depositGuideStep1","step1"],["depositGuideStep2","step2"],["depositGuideStep3","step3"],["depositGuideNote","note"]]) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = guide[key];
+    }
+    const label = document.querySelector(".telebirr-guide-language-label");
+    if (label) label.textContent = ({en:"🌐 Guide language",am:"🌐 የመመሪያ ቋንቋ",om:"🌐 Afaan qajeelfamaa",ti:"🌐 ቋንቋ መምርሒ"})[selected];
+    const selector = document.getElementById("depositGuideLanguage");
+    if (selector) selector.value = selected;
+}
+function changeDepositGuideLanguage(language) {
+    renderDepositGuideLanguage(language);
+}
 async function submitProfileDeposit() {
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
     const sms = String(document.getElementById("profileDepositSms")?.value || "").trim();
