@@ -1597,6 +1597,18 @@ function playerText(telegramId, key, values = {}) {
             om: "Mala kaffaltii maallaqa galchuu filadhaa:",
             ti: "ኣገባብ ክፍሊት ተቐማጢ ምረጹ:"
         },
+        depositAccountInfo: {
+            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921",
+            am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921",
+            om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921",
+            ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921"
+        },
+        depositEnterAmount: {
+            en: "2. After sending the money, tap OK and enter the amount you sent (minimum {min} ETB).",
+            am: "2. ገንዘቡን ከላኩ በኋላ OK ይጫኑና የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
+            om: "2. Erga maallaqa ergtanii booda OK tuqaa, achiis maallaqa ergitan galchaa (xiqqaate {min} ETB).",
+            ti: "2. ድሕሪ ገንዘብ ምስዳድኩም OK ጠውቑ፣ ድሕሪኡ ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
+        },
         depositSend: {
             en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum {min} ETB).",
             am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921\n\n2. የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
