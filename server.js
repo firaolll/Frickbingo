@@ -7444,7 +7444,10 @@ try {
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
         let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
-            adminDelivery = await notifyAdminsWithTelebirrLogo(`💰 NEW DEPOSIT REQUEST (MINI APP)
+            adminDelivery = await notifyAdminsWithTelebirrLogo(`🟢🟩━━━━━━━━━━━━━━━━━━
+💚 NEW DEPOSIT REQUEST
+🟢 DEPOSIT • MINI APP
+━━━━━━━━━━━━━━━━━━
 
 🆔 Request ID: ${depositId}
 👤 Name: ${adminName}
@@ -7881,7 +7884,10 @@ try {
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
         let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
-            adminDelivery = await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST (MINI APP)
+            adminDelivery = await notifyAdmins(`🔴🟥━━━━━━━━━━━━━━━━━━
+❤️ NEW WITHDRAWAL REQUEST
+🔴 WITHDRAWAL • MINI APP
+━━━━━━━━━━━━━━━━━━
 
 🆔 Request ID: ${withdrawalId}
 👤 Name: ${adminName}
