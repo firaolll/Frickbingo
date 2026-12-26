@@ -7132,8 +7132,7 @@ async function loadJoinRewardStatus() {
             const reward = data.rewards[type];
             const button = document.getElementById(type === "channel" ? "claimChannelRewardBtn" : "claimGroupRewardBtn");
             const label = document.getElementById(type === "channel" ? "joinChannelReward" : "joinGroupReward");
-            label.textContent = (type === "channel" ? "📢 Channel" : "👥 Chat group") + ": " +
-                (reward.claimed ? "✅ 5 ETB claimed" : reward.joined ? "✅ Joined — 5 ETB ready" : "Join to earn 5 ETB");
+            label.textContent = reward.claimed ? uiText("joinStatusClaimed") : reward.joined ? uiText("joinReady") : uiText("joinNotJoined");
             button.disabled = !reward.joined || reward.claimed;
             button.textContent = reward.claimed ? uiText("joinClaimed") : reward.joined ? uiText("joinClaimButton") : uiText("joinFirst");
         }
@@ -7148,7 +7147,7 @@ async function claimJoinReward(type) {
     const button = document.getElementById(type === "channel" ? "claimChannelRewardBtn" : "claimGroupRewardBtn");
     if (!button || button.disabled) return;
     button.disabled = true;
-    button.textContent = "VERIFYING...";
+    button.textContent = uiText("joinChecking");
     try {
         const data = await apiFetch("/api/join-rewards/claim", {
             method: "POST",
