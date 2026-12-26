@@ -8537,6 +8537,153 @@ options = {}
     }
 }
 
+// ======================================================
+// AUTOMATIC 12-HOUR FINANCIAL REPORTS — ETHIOPIA TIME
+// Sends at 07:00 and 19:00 (UTC+3). Only approved
+// deposits and approved withdrawals are included.
+// ======================================================
+const FINANCIAL_REPORT_TIMEZONE_OFFSET_MS = 3 * 60 * 60 * 1000;
+const FINANCIAL_REPORT_INTERVAL_MS = 60 * 1000;
+let financialReportSchedulerBusy = false;
+
+function formatFinancialReportDate(epochMs) {
+    const local = new Date(epochMs + FINANCIAL_REPORT_TIMEZONE_OFFSET_MS);
+    const pad = value => String(value).padStart(2, "0");
+    return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())} ${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+}
+
+function getFinancialReportWindow(nowMs = Date.now()) {
+    const localNow = new Date(nowMs + FINANCIAL_REPORT_TIMEZONE_OFFSET_MS);
+    const year = localNow.getUTCFullYear();
+    const month = localNow.getUTCMonth();
+    const day = localNow.getUTCDate();
+    const hour = localNow.getUTCHours();
+
+    let boundaryHour;
+    let boundaryDate = new Date(Date.UTC(year, month, day));
+
+    if (hour >= 19) {
+        boundaryHour = 19;
+    } else if (hour >= 7) {
+        boundaryHour = 7;
+    } else {
+        boundaryHour = 19;
+        boundaryDate = new Date(Date.UTC(year, month, day - 1));
+    }
+
+    const boundaryLocalMs = Date.UTC(
+        boundaryDate.getUTCFullYear(),
+        boundaryDate.getUTCMonth(),
+        boundaryDate.getUTCDate(),
+        boundaryHour
+    );
+    const endMs = boundaryLocalMs - FINANCIAL_REPORT_TIMEZONE_OFFSET_MS;
+    const startMs = endMs - 12 * 60 * 60 * 1000;
+    const key = formatFinancialReportDate(endMs).replace(/[ :]/g, "-");
+
+    return { startMs, endMs, key };
+}
+
+function toFinancialReportSqlUtc(epochMs) {
+    return new Date(epochMs).toISOString().slice(0, 19).replace("T", " ");
+}
+
+async function sendScheduledFinancialReport() {
+    if (!bot || financialReportSchedulerBusy) return;
+    financialReportSchedulerBusy = true;
+
+    try {
+        const window = getFinancialReportWindow();
+        const settingKey = "financial_report_last_sent_slot";
+        const lastSent = db.prepare(
+            "SELECT setting_value FROM bot_settings WHERE setting_key = ?"
+        ).get(settingKey);
+
+        if (lastSent && lastSent.setting_value === window.key) return;
+
+        const startUtc = toFinancialReportSqlUtc(window.startMs);
+        const endUtc = toFinancialReportSqlUtc(window.endMs);
+
+        const deposits = db.prepare(`
+            SELECT COUNT(*) AS transaction_count,
+                   COALESCE(SUM(amount), 0) AS total_amount
+            FROM deposits
+            WHERE LOWER(status) = 'approved'
+              AND approved_at IS NOT NULL
+              AND approved_at >= ?
+              AND approved_at < ?
+        `).get(startUtc, endUtc);
+
+        const withdrawals = db.prepare(`
+            SELECT COUNT(*) AS transaction_count,
+                   COALESCE(SUM(amount), 0) AS total_amount
+            FROM withdrawals
+            WHERE LOWER(status) = 'approved'
+              AND approved_at IS NOT NULL
+              AND approved_at >= ?
+              AND approved_at < ?
+        `).get(startUtc, endUtc);
+
+        const depositTotal = num(deposits.total_amount);
+        const withdrawalTotal = num(withdrawals.total_amount);
+        const netFlow = num(depositTotal - withdrawalTotal);
+        const startLabel = formatFinancialReportDate(window.startMs);
+        const endLabel = formatFinancialReportDate(window.endMs);
+        const reportType = endLabel.endsWith("07:00") ? "MORNING" : "EVENING";
+        const netLabel = netFlow >= 0
+            ? `+${netFlow.toFixed(2)} ETB`
+            : `-${Math.abs(netFlow).toFixed(2)} ETB`;
+
+        const message = [
+            `📊 FRICK BINGO — ${reportType} FINANCIAL REPORT`,
+            "",
+            `🕒 Period: ${startLabel} – ${endLabel} (Ethiopia time)`,
+            "",
+            "🟢 APPROVED DEPOSITS",
+            `Total: ${depositTotal.toFixed(2)} ETB`,
+            `Transactions: ${Number(deposits.transaction_count || 0)}`,
+            "",
+            "🔴 APPROVED WITHDRAWALS",
+            `Total: ${withdrawalTotal.toFixed(2)} ETB`,
+            `Transactions: ${Number(withdrawals.transaction_count || 0)}`,
+            "",
+            `💰 NET FLOW: ${netLabel}`,
+            "",
+            "Only approved transactions are included."
+        ].join("\n");
+
+        const sent = await sendBotMessage(ADMIN_CHAT_ID, message);
+        if (!sent) {
+            console.error("FINANCIAL REPORT NOT SENT; it will retry on the next scheduler check.");
+            return;
+        }
+
+        db.prepare(`
+            INSERT INTO bot_settings (setting_key, setting_value, updated_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(setting_key) DO UPDATE SET
+                setting_value = excluded.setting_value,
+                updated_at = CURRENT_TIMESTAMP
+        `).run(settingKey, window.key);
+
+        console.log("✅ AUTOMATIC FINANCIAL REPORT SENT:", {
+            slot: window.key,
+            adminChatId: ADMIN_CHAT_ID,
+            depositTotal,
+            withdrawalTotal
+        });
+    } catch (error) {
+        console.error("AUTOMATIC FINANCIAL REPORT ERROR:", error);
+    } finally {
+        financialReportSchedulerBusy = false;
+    }
+}
+
+setInterval(
+    sendScheduledFinancialReport,
+    FINANCIAL_REPORT_INTERVAL_MS
+);
+
 let cachedTelegramBotUsername = "";
 
 const BINGO_CHANNEL_TARGET = String(
