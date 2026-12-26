@@ -9333,7 +9333,7 @@ bot.on("photo", async msg => {
             setting_value = excluded.setting_value,
             updated_at = CURRENT_TIMESTAMP
     `).run(config[0], bestPhoto.file_id);
-    await sendBotMessage(msg.chat.id, config[1] + "\\n\\nምስሉ በቀጣይ ተዛማጅ ማስታወቂያ ላይ ከጽሑፉ በላይ ይታያል።");
+    await sendBotMessage(msg.chat.id, config[1] + "\n\nምስሉ በቀጣይ ተዛማጅ ማስታወቂያ ላይ ከጽሑፉ በላይ ይታያል።");
 });
 
 bot.onText(/^\/help(?:@\w+)?$/, async msg => {
