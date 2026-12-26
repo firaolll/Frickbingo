@@ -1351,7 +1351,7 @@ function processExpiredWinnerClaimWindows() {
             // called-ball history. The server validates the card again
             // in /api/game/finish, and payout remains locked after paid=1.
 
-            // Continue calling balls for the የቀረው active players.
+            // Continue calling balls for the remaining active players.
             db.prepare(`
                 UPDATE matches
                 SET status = 'PLAYING',
@@ -1834,7 +1834,7 @@ app.get("/api/lucky-spin/status", auth, (req,res)=>{
         const winnerCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_winners WHERE event_id=?").get(event.id).count;
         const remaining = event.ends_at - Date.now();
         return res.json({success:true,eventId:event.id,endsAt:event.ends_at,participantCount,joined,
-            announced:!!event.announced,canJoin:የቀረው>0,closed:የቀረው<=0,spinOpen:የቀረው<=0,
+            announced:!!event.announced,canJoin:remaining>0,closed:remaining<=0,spinOpen:remaining<=0,
             spun:!!mySpin,myResult:mySpin?.result||null,myReward:Number(mySpin?.reward||0),
             spunCount,winnerCount,winnerLimit:10});
     }catch(error){
@@ -7764,7 +7764,7 @@ try {
                 error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
                 approvedDepositTotal,
                 requiredApprovedDeposits: MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL,
-                remainingApprovedDeposits: የቀረው
+                remainingApprovedDeposits: remaining
             });
         }
 
@@ -8318,10 +8318,10 @@ async function processLuckySpin(){
     try{
         const event = getOpenLuckySpin();
         const remaining = event.ends_at - Date.now();
-        if(የቀረው <= LUCKY_SPIN_ANNOUNCE_MS && የቀረው > 0 && !event.announced){
+        if(remaining <= LUCKY_SPIN_ANNOUNCE_MS && remaining > 0 && !event.announced){
             await broadcastLuckySpinStart(event);
         }
-        if(የቀረው <= 0){
+        if(remaining <= 0){
             const entrants=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
             const spun=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
             if(entrants===0||spun>=entrants) await completeLuckySpin(event);
@@ -8493,13 +8493,13 @@ async function processEightHourBonusAnnouncements(now = Date.now()) {
         return;
     }
     const remaining = round.opens_at - now;
-    if (የቀረው <= 5 * 60 * 1000) {
+    if (remaining <= 5 * 60 * 1000) {
         await announceEightHourBonusStage(round, "final5");
         return;
     }
-    const hours = Math.ceil(የቀረው / (60 * 60 * 1000));
+    const hours = Math.ceil(remaining / (60 * 60 * 1000));
     const hourFloor = (hours - 1) * 60 * 60 * 1000;
-    if (የቀረው <= hours * 60 * 60 * 1000 && የቀረው > hourFloor) {
+    if (remaining <= hours * 60 * 60 * 1000 && remaining > hourFloor) {
         await announceEightHourBonusStage(round, `hour_${hours}`, hours);
     }
 }
@@ -9150,18 +9150,18 @@ bot.onText(/^\/spin(?:@\w+)?$/, async msg => {
         const joined = !!db.prepare("SELECT 1 FROM lucky_spin_entries WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
         const mySpin = db.prepare("SELECT result, reward FROM lucky_spin_spins WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
         const remaining = Math.max(0, event.ends_at - Date.now());
-        const hours = Math.floor(የቀረው / 3600000);
-        const minutes = Math.floor((የቀረው % 3600000) / 60000);
-        const seconds = Math.floor((የቀረው % 60000) / 1000);
+        const hours = Math.floor(remaining / 3600000);
+        const minutes = Math.floor((remaining % 3600000) / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
         const state = mySpin
             ? (mySpin.result === "WIN" ? `🎉 በዚህ ዙር ${num(mySpin.reward)} ETB አሸንፈዋል!` : "🙂 በዚህ ዙር የዕድል ጎማውን አስቀድመው አዙረዋል። በሚቀጥለው ዙር መልካም ዕድል!")
             : joined
-                ? (የቀረው > 0 ? "✅ ተቀላቅለዋል። ቆጠራው ሲያበቃ የዕድል ጎማውን ማዞር ይችላሉ።" : "🎡 ዙሩ ተዘጋጅቷል። አሁኑኑ ለማዞር ጨዋታውን ይክፈቱ።")
-                : (የቀረው > 0 ? "ቆጠራው ከማለቁ በፊት በMini App ውስጥ ዙሩን ይቀላቀሉ።" : "ይህ ዙር ለመቀላቀል ተዘግቷል። ለቀጣዩ ዙር Mini Appን ይመልከቱ።");
+                ? (remaining > 0 ? "✅ ተቀላቅለዋል። ቆጠራው ሲያበቃ የዕድል ጎማውን ማዞር ይችላሉ።" : "🎡 ዙሩ ተዘጋጅቷል። አሁኑኑ ለማዞር ጨዋታውን ይክፈቱ።")
+                : (remaining > 0 ? "ቆጠራው ከማለቁ በፊት በMini App ውስጥ ዙሩን ይቀላቀሉ።" : "ይህ ዙር ለመቀላቀል ተዘግቷል። ለቀጣዩ ዙር Mini Appን ይመልከቱ።");
         await sendBotMessage(msg.chat.id,
             `🍀 FRICK BINGO — የዕድል ጎማ
 
-⏳ ${የቀረው > 0 ? `${hours}h ${minutes}m ${seconds}s የቀረው` : "ዙሩ ለማዞር ተዘጋጅቷል"}
+⏳ ${remaining > 0 ? `${hours} ሰዓት ${minutes} ደቂቃ ${seconds} ሰከንድ ቀርቷል` : "ዙሩ ለማዞር ተዘጋጅቷል"}
 👥 የተቀላቀሉ ተጫዋቾች፦ ${entries}
 🎁 ሽልማት፦ 5–20 ETB
 🏆 ከፍተኛ የአሸናፊዎች ብዛት፦ 10
