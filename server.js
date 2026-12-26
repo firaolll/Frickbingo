@@ -10244,7 +10244,7 @@ bot.on(
                 })();
                 const wallet = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(player.id);
                 if (paid > 0) {
-                    await bot.answerCallbackQuery(query.id, { text: "🎉 10 ETB reward added to your Play Wallet!", show_alert: true });
+                    await bot.answerCallbackQuery(query.id, { text: "🎉 " + paid + " ETB added to your Play Wallet!", show_alert: true });
                     await bot.sendMessage(telegramId, "🎉 <b>Congratulations!</b> You joined both Frick Bingo spaces. Your <b>" + paid + " ETB</b> reward has been added to your <b>Play Wallet</b>.\n\n💳 Play Wallet: <b>" + num(wallet.play_balance) + " ETB</b>", { parse_mode: "HTML" });
                 } else {
                     await bot.answerCallbackQuery(query.id, { text: "You have already claimed this reward.", show_alert: true });
