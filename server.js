@@ -1591,7 +1591,7 @@ function playerText(telegramId, key, values = {}) {
     const messages = {
         openGame: { en: "🎮 FRICK BINGO — PLAY", am: "🎮 FRICK BINGO ተጫወት", om: "🎮 FRICK BINGO TAPHI", ti: "🎮 FRICK BINGO ተጻወት" },
         playPrompt: { en: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", am: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", om: "🎮 Frick Bingo banuuf armaan gadii tuqaa.", ti: "🎮 Frick Bingo ንምኽፋት ኣብ ታሕቲ ጠውቑ።" },
-        openSpin: { en: "🍀 OPEN LUCKY SPIN", am: "🍀 የዕድል ጎማ ክፈት", om: "🍀 LUCKY SPIN BANI", ti: "🍀 LUCKY SPIN ክፈት" },
+        openSpin: { en: "🍀 የዕድል ጎማውን ክፈት", am: "🍀 የዕድል ጎማ ክፈት", om: "🍀 LUCKY SPIN BANI", ti: "🍀 LUCKY SPIN ክፈት" },
         depositChoose: {
             en: "Choose your deposit payment method:",
             am: "የተቀማጭ ክፍያ ዘዴዎን ይምረጡ።",
@@ -9159,7 +9159,7 @@ bot.onText(/^\/spin(?:@\w+)?$/, async msg => {
                 ? (የቀረው > 0 ? "✅ ተቀላቅለዋል። ቆጠራው ሲያበቃ የዕድል ጎማውን ማዞር ይችላሉ።" : "🎡 ዙሩ ተዘጋጅቷል። አሁኑኑ ለማዞር ጨዋታውን ይክፈቱ።")
                 : (የቀረው > 0 ? "ቆጠራው ከማለቁ በፊት በMini App ውስጥ ዙሩን ይቀላቀሉ።" : "ይህ ዙር ለመቀላቀል ተዘግቷል። ለቀጣዩ ዙር Mini Appን ይመልከቱ።");
         await sendBotMessage(msg.chat.id,
-            `🍀 FRICK BINGO — LUCKY SPIN
+            `🍀 FRICK BINGO — የዕድል ጎማ
 
 ⏳ ${የቀረው > 0 ? `${hours}h ${minutes}m ${seconds}s የቀረው` : "ዙሩ ለማዞር ተዘጋጅቷል"}
 👥 የተቀላቀሉ ተጫዋቾች፦ ${entries}
@@ -9169,7 +9169,7 @@ bot.onText(/^\/spin(?:@\w+)?$/, async msg => {
 ${state}
 
 በየ8 ሰዓቱ አንድ ነፃ የዕድል ጎማ ማዞር ይችላሉ። ሽልማቶች ወደ የጨዋታ ዋሌትዎ ይገባሉ።`,
-            WEB_APP_URL ? { reply_markup: { inline_keyboard: [[{ text: "🍀 OPEN LUCKY SPIN", web_app: { url: WEB_APP_URL } }]] } } : {}
+            WEB_APP_URL ? { reply_markup: { inline_keyboard: [[{ text: "🍀 የዕድል ጎማውን ክፈት", web_app: { url: WEB_APP_URL } }]] } } : {}
         );
     } catch (error) {
         console.error("/spin ERROR:", error);
@@ -9287,7 +9287,7 @@ bot.on("photo", async msg => {
 });
 
 bot.onText(/^\/help(?:@\w+)?$/, async msg => {
-    const language = normalizeLanguage(getUserByTelegramId(msg.from.id)?.language);
+    const language = "am";
     const help = {
         en: `❓ FRICK BINGO — HELP & SUPPORT
 
@@ -9845,7 +9845,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
     if (data === "deposit_account_ok") {
         const state = userState[chatId];
         if (!state || state.step !== "deposit_wait_ok") {
-            await bot.answerCallbackQuery(query.id, { text: "Please start a new deposit.", show_alert: true });
+            await bot.answerCallbackQuery(query.id, { text: "እባክዎ አዲስ የተቀማጭ ጥያቄ ይጀምሩ።", show_alert: true });
             return true;
         }
         state.step = "deposit_amount";
@@ -9870,7 +9870,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
             await sendBotMessage(chatId, `የማውጣት ዘዴ፦ ${method}\n\nገንዘቡን ለመቀበል የሚፈልጉበትን የ${method} ስልክ ቁጥር ያስገቡ።\nዝቅተኛ የማውጣት መጠን፦ ${MIN_WITHDRAW} ETB።`);
         }
-        await bot.answerCallbackQuery(query.id, { text: `${method} selected` });
+        await bot.answerCallbackQuery(query.id, { text: `${method} ተመርጧል` });
         return true;
     }
 
