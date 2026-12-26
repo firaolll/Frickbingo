@@ -8892,7 +8892,7 @@ async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, m
 function getEightHourBonusAnnouncementText(stage, remainingHours = 0) {
     if (stage === "open") return "🎁 <b>የ8 ሰዓት ቦነስ አሁን ተከፍቷል!</b>\n\nየመጀመሪያዎቹ 10 ተጫዋቾች <b>10 ETB</b> አሁኑኑ መቀበል ይችላሉ። ከታች ያለውን ቁልፍ በ5 ደቂቃ ውስጥ ይጫኑ። ቀድመው የጠየቁ ያሸንፋሉ! 🏆";
     if (stage === "final5") return "⏰ <b>5 ደቂቃ ብቻ ቀርቷል!</b>\n\nየ10 ETB ቦነስ መቀበያ ቁልፍ በ5 ደቂቃ ውስጥ በFrick Bingo ቦት ላይ ይታያል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ይሸለማሉ። ይዘጋጁ! 🎁";
-    return `🎁 <b>FRICK BINGO — የቦነስ ማስታወሻ</b>\n\nቀጣዩ <b>10 ETB ሽልማት</b> በግምት <b>${remainingHours} ሰዓት</b> ውስጥ ይከፈታል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ሊቀበሉት ይችላሉ። ይዘጋጁ! 🏆`;
+    return `🎁 <b>FRICK BINGO — ቦነስ</b>\n\nቀጣዩ 10 ብር ሽልማ ከ8 ሰአት በዃላ ይከፈታል። ፈጥነዉ የተጫኑ 10  ተጫዋቾች ብቻ ይሸለማሉ።እንዳይረሱ  ይዘጋጁ! 🏆\n                  FRICK BINGO ሁሌም ይለያል!!`;
 }
 
 async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
