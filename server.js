@@ -1604,7 +1604,7 @@ function playerText(telegramId, key, values = {}) {
             om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921",
             ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921"
         },
-        depositEnterAmount: {
+        depositEnterመጠን፦ {
             en: "2. After sending the money, tap OK and enter the amount you sent (minimum {min} ETB).",
             am: "2. ገንዘቡን ከላኩ በኋላ OK ይጫኑና የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
             om: "2. Erga maallaqa ergtanii booda OK tuqaa, achiis maallaqa ergitan galchaa (xiqqaate {min} ETB).",
@@ -1641,7 +1641,7 @@ function playerText(telegramId, key, values = {}) {
             ti: "❌ ኣካውንት ተጻዋታይ ኣይተረኽበን። /start ተጠቀሙ።"
         },
         depositReceived: {
-            en: "✅ Your deposit request has been received.\n\n💰 Amount: {amount} ETB\n📌 Status: PENDING\n\n⏳ The amount will be added to your Play Wallet after admin approval.",
+            en: "✅ Your deposit request has been received.\n\n💰 መጠን፦ {amount} ETB\n📌 Status: PENDING\n\n⏳ The amount will be added to your Play Wallet after admin approval.",
             am: "✅ የተቀማጭ ጥያቄዎ ደርሶናል።\n\n💰 መጠን፦ {amount} ETB\n📌 ሁኔታ፦ በመጠባበቅ ላይ\n\n⏳ አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
             om: "✅ Gaaffiin maallaqa galchuu keessan nu gaheera.\n\n💰 Baay’ina: {amount} ETB\n📌 Haala: EEGGAA JIRA\n\n⏳ Erga admin mirkaneessee booda Play Wallet keessan keessa seena.",
             ti: "✅ ሕቶ ተቐማጢኹም ተቐቢልናዮ።\n\n💰 መጠን፦ {amount} ETB\n📌 ኩነታት፦ ይጽበ ኣሎ\n\n⏳ ኣማሓዳሪ ምስ ኣጽደቖ ገንዘብ ናብ Play Wallet ይኣቱ።"
@@ -2103,7 +2103,7 @@ app.get("/api/eight-hour-bonus/status", auth, async (req, res) => {
         const botUsername = await getBotUsername();
         return res.json({ success: true, bonus: DAILY_LOGIN_BONUS, roundKey: round.round_key,
             opensAt: round.opens_at, expiresAt: round.expires_at, serverTime: now,
-            claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS, maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS,
+            claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS, maxአሸናፊዎች፦ EIGHT_HOUR_BONUS_MAX_WINNERS,
             winnerCount, claimed: Boolean(claim),
             isOpen: now >= round.opens_at && now < round.expires_at && winnerCount < EIGHT_HOUR_BONUS_MAX_WINNERS,
             full: winnerCount >= EIGHT_HOUR_BONUS_MAX_WINNERS,
@@ -7444,7 +7444,7 @@ try {
 📛 Username: ${adminUsername}
 🆔 Telegram ID: ${telegramUser.id || req.user.telegram_id}
 
-💵 Amount: ${amount} ETB
+💵 መጠን፦ ${amount} ETB
 🧾 Payment SMS / reference:
 ${reference}
 
@@ -7882,7 +7882,7 @@ try {
 🆔 Telegram ID: ${telegramUser.id || req.user.telegram_id}
 
 🏦 Payment account: ${accountDetails}
-💵 Amount: ${amount} ETB
+💵 መጠን፦ ${amount} ETB
 📌 Status: PENDING
 
 ⚠️ Amount already deducted from Main Wallet.`,
@@ -8284,7 +8284,7 @@ const LUCKY_SPIN_ANNOUNCE_MS = 3 * 60 * 1000;
 let luckySpinSchedulerBusy = false;
 
 async function broadcastLuckySpinStart(event){
-    const message = "🎡 <b>FRICK BINGO LUCKY SPIN!</b>\n\n🔥 The Lucky Spin starts in just 3 minutes!\n\n🎁 10 lucky players can win different rewards from <b>5 ETB to 20 ETB</b> each.\n\n👉 Open Frick Bingo and press <b>JOIN LUCKY SPIN</b> before the countdown ends.\n\n🍀 Good luck!";
+    const message = "🎡 <b>FRICK BINGO — የዕድል ጎማ!</b>\n\n🔥 የዕድል ጎማው በ3 ደቂቃ ውስጥ ይጀምራል!\n\n🎁 10 እድለኛ ተጫዋቾች ከ <b>5 ETB to 20 ETB</b> እያንዳንዳቸው ሊያሸንፉ ይችላሉ።\n\n👉 Frick Bingoን ይክፈቱና <b>የዕድል ጎማውን ይቀላቀሉ</b> ቆጠራው ከማለቁ በፊት።\n\n🍀 መልካም ዕድል!";
     if(bot){
         try{ await bot.sendMessage(BINGO_CHANNEL_TARGET,message,{parse_mode:"HTML"}); }
         catch(error){ console.error("LUCKY SPIN CHANNEL ANNOUNCEMENT ERROR:",error.message); }
@@ -8309,7 +8309,7 @@ async function completeLuckySpin(event){
     if(!closed) return;
     const winners=db.prepare(`SELECT u.first_name,u.username,w.reward FROM lucky_spin_winners w JOIN users u ON u.id=w.user_id WHERE w.event_id=? ORDER BY w.id ASC`).all(event.id);
     let resultText="🏆 <b>FRICK BINGO LUCKY SPIN RESULTS</b>\\n\\n";
-    resultText+=winners.length?winners.map((w,i)=>`${i+1}. ${escapeHtml(w.first_name||w.username||"Player")} — <b>${num(w.reward)} ETB</b>`).join("\\n")+"\\n\\n🎁 Rewards credited to Play Balance!":"No winners this round. The next Lucky Spin countdown has started.";
+    resultText+=winners.length?winners.map((w,i)=>`${i+1}. ${escapeHtml(w.first_name||w.username||"Player")} — <b>${num(w.reward)} ETB</b>`).join("\\n")+"\\n\\n🎁 Rewards credited to Play Balance!":"No winners this round. ቀጣዩ Lucky Spin countdown has started.";
     if(bot){try{await bot.sendMessage(BINGO_CHANNEL_TARGET,resultText,{parse_mode:"HTML"});}catch(error){console.error("LUCKY SPIN RESULT CHANNEL ERROR:",error.message);}}
 }
 async function processLuckySpin(){
@@ -8450,9 +8450,9 @@ async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, m
 }
 
 function getEightHourBonusAnnouncementText(stage, remainingHours = 0) {
-    if (stage === "open") return "🎁 <b>8-HOUR BONUS IS LIVE!</b>\n\nThe first 10 players can claim <b>10 ETB</b> now. Tap the button below within 5 minutes. Fastest players win! 🏆";
-    if (stage === "final5") return "⏰ <b>ONLY 5 MINUTES LEFT!</b>\n\nThe 10 ETB bonus button will appear in the Frick Bingo bot in 5 minutes. Only the first 10 players will receive the reward. Get ready! 🎁";
-    return `🎁 <b>FRICK BINGO BONUS REMINDER</b>\n\nThe next <b>10 ETB reward</b> opens in about <b>${remainingHours} hour(s)</b>. Only the first 10 players can claim it. Stay ready! 🏆`;
+    if (stage === "open") return "🎁 <b>የ8 ሰዓት ቦነስ አሁን ተከፍቷል!</b>\n\nየመጀመሪያዎቹ 10 ተጫዋቾች <b>10 ETB</b> አሁኑኑ መቀበል ይችላሉ። ከታች ያለውን ቁልፍ በ5 ደቂቃ ውስጥ ይጫኑ። ቀድመው የጠየቁ ያሸንፋሉ! 🏆";
+    if (stage === "final5") return "⏰ <b>5 ደቂቃ ብቻ ቀርቷል!</b>\n\nየ10 ETB ቦነስ መቀበያ ቁልፍ በ5 ደቂቃ ውስጥ በFrick Bingo ቦት ላይ ይታያል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ይሸለማሉ። ይዘጋጁ! 🎁";
+    return `🎁 <b>FRICK BINGO — የቦነስ ማስታወሻ</b>\n\nቀጣዩ <b>10 ETB ሽልማት</b> በግምት <b>${remainingHours} ሰዓት</b> ውስጥ ይከፈታል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ሊቀበሉት ይችላሉ። ይዘጋጁ! 🏆`;
 }
 
 async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
@@ -8788,8 +8788,8 @@ Tap 📝 Register below to save your Telegram account.`,
 
 Player: ${user.first_name || "Player"}
 
-💰 Main Wallet: ${num(user.balance)} ETB
-🎮 Play Wallet: ${num(user.play_balance)} ETB
+💰 ዋና ዋሌት፦ ${num(user.balance)} ETB
+🎮 የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB
 
 Your account is registered. Choose an option below.`,
                 { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
@@ -8806,7 +8806,7 @@ Your account is registered. Choose an option below.`,
                     await sendBotMessage(chatId, "🍀 የዚህን ዙር የዕድል ቦነስ አስቀድመው ተቀብለዋል።");
                 } else if (now >= bonusRound.opens_at && now < bonusRound.expires_at && bonusCount < EIGHT_HOUR_BONUS_MAX_WINNERS) {
                     await sendBotMessage(chatId,
-                        "🎁 <b>LUCKY PLAYER BONUS IS OPEN!</b>\n\nThe first 10 players can receive <b>10 ETB</b>. Tap CLAIM now. This button expires when the 5-minute window ends.",
+                        "🎁 <b>የዕድለኛ ተጫዋች ቦነስ ተከፍቷል!</b>\n\nየመጀመሪያዎቹ 10 ተጫዋቾች <b>10 ETB</b>. አሁኑኑ ይቀበሉ። የ5 ደቂቃ ጊዜው ሲያበቃ ይህ ቁልፍ ይዘጋል።",
                         { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{
                             text: "🎁 10 ETB ይቀበሉ — የመጀመሪያ 10",
                             callback_data: `claim_8h_bonus:${bonusRound.round_key}`
@@ -8884,10 +8884,10 @@ user.first_name ||
 Telegram ID:
 ${user.telegram_id}
 
-💰 Main Wallet:
+💰 ዋና ዋሌት፦
 ${num(user.balance)} ETB
 
-🎮 Play Wallet:
+🎮 የጨዋታ ዋሌት፦
 ${num(user.play_balance)} ETB`,
                 { reply_markup: buildPlayerReplyKeyboard(msg.from.id) }
             );  
@@ -8937,12 +8937,12 @@ bot.onText(
 
                 msg.chat.id,  
 
-                `💰 Your Balance
+                `💰 ቀሪ ሂሳብዎ
 
-Main Wallet:
+ዋና ዋሌት፦
 ${num(user.balance)} ETB
 
-Play Wallet:
+የጨዋታ ዋሌት፦
 ${num(user.play_balance)} ETB
 
 Total:
@@ -9087,7 +9087,7 @@ bot.onText(
             }  
 
             let text =  
-                "🎮 Your Recent Games\n\n";  
+                "🎮 የቅርብ ጊዜ ጨዋታዎችዎ\n\n";  
 
             games.forEach(  
                 (game, index) => {  
@@ -9209,7 +9209,7 @@ bot.onText(/^\/top(?:@\w+)?$/, async msg => {
         await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — TOP 10 PLAYERS\n\n${lines}\n\nKeep playing and climb the leaderboard! 🚀`);
     } catch (error) {
         console.error("/top ERROR:", error);
-        await sendBotMessage(msg.chat.id, "❌ Could not load the leaderboard. Please try again.");
+        await sendBotMessage(msg.chat.id, "❌ የደረጃ ሰንጠረዡን ማሳየት አልተቻለም። እባክዎ እንደገና ይሞክሩ።");
     }
 });
 
@@ -9603,7 +9603,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
 🏦 Payment method: ${state.paymentMethod || "Telebirr"}
 📱 Account: ${state.phone}
-💵 Amount: ${amount.toFixed(2)} ETB
+💵 መጠን፦ ${amount.toFixed(2)} ETB
 📌 Status: PENDING
 
 ⚠️ Amount already deducted from Main Wallet.`,
@@ -9762,7 +9762,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 👤 User: ${user.first_name || ""}
 🆔 Telegram ID: ${user.telegram_id}
 
-💵 Amount: ${state.amount} ETB
+💵 መጠን፦ ${state.amount} ETB
 🏦 Payment method: ${state.paymentMethod || "Telebirr"}
 
 🧾 Payment SMS / reference:
@@ -9908,8 +9908,8 @@ async function handlePlayerMenuCallback(query, data, chatId) {
                 chatId,
                 `🎉 Welcome back to Frick Bingo!
 
-💰 Main Wallet: ${num(user.balance)} ETB
-🎮 Play Wallet: ${num(user.play_balance)} ETB
+💰 ዋና ዋሌት፦ ${num(user.balance)} ETB
+🎮 የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB
 
 Choose an option below.`,
                 { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
@@ -9922,8 +9922,8 @@ Choose an option below.`,
 
 Player: ${user.first_name || "Player"}
 Telegram ID: ${user.telegram_id}
-Main Wallet: ${num(user.balance)} ETB
-Play Wallet: ${num(user.play_balance)} ETB`
+ዋና ዋሌት፦ ${num(user.balance)} ETB
+የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB`
             );
         } else if (data === "balance") {
             if (!user) {
@@ -9931,10 +9931,10 @@ Play Wallet: ${num(user.play_balance)} ETB`
             } else {
                 await sendBotMessage(
                     chatId,
-                    `💰 Your Balance
+                    `💰 ቀሪ ሂሳብዎ
 
-Main Wallet: ${num(user.balance)} ETB
-Play Wallet: ${num(user.play_balance)} ETB
+ዋና ዋሌት፦ ${num(user.balance)} ETB
+የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB
 Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
                 );
             }
@@ -9971,7 +9971,7 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
                         `Result: ${game.result || game.status || "PENDING"} · Prize: ${num(game.prize)} ETB`
                     ).join("\n\n")
                     : "📋 You have no games yet.";
-                await sendBotMessage(chatId, `🎮 Your Recent Games\n\n${historyText}`);
+                await sendBotMessage(chatId, `🎮 የቅርብ ጊዜ ጨዋታዎችዎ\n\n${historyText}`);
             }
         }
 
@@ -10020,7 +10020,7 @@ bot.on(
                     const wallet = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(player.id);
                     const count = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?").get(roundKey).total;
                     await bot.answerCallbackQuery(query.id, { text: "🎉 You received 10 ETB!", show_alert: true });
-                    await bot.sendMessage(telegramId, `🎉 <b>Congratulations!</b> You are one of the first 10 players!\n\n💰 <b>10 ETB</b> has been added to your Play Wallet.\n🏆 Winners: ${count}/10\n💳 Play Wallet: ${num(wallet.play_balance)} ETB`, { parse_mode: "HTML" });
+                    await bot.sendMessage(telegramId, `🎉 <b>እንኳን ደስ አለዎት!</b> ከመጀመሪያዎቹ 10 እድለኛ ተጫዋቾች አንዱ ሆነዋል!\n\n💰 <b>10 ETB</b> ወደ የጨዋታ ዋሌትዎ ተጨምሯል።\n🏆 አሸናፊዎች፦ ${count}/10\n💳 የጨዋታ ዋሌት፦ ${num(wallet.play_balance)} ETB`, { parse_mode: "HTML" });
                 } else {
                     const notice = result.reason === "full" ? "Sorry! All 10 rewards have been claimed." :
                         result.reason === "already" ? "You have already claimed this round." :
@@ -10112,20 +10112,20 @@ bot.on(
 
                         user.telegram_id,
 
-`✅ Deposit Approved
+`✅ ተቀማጭ ገንዘብ ጸድቋል
 
-Deposit:
+ተቀማጭ መጠን፦
 ${num(deposit.amount)} ETB
-🎁 20% Bonus:
+🎁 20% ቦነስ፦
 ${num(deposit.bonus_amount || 0)} ETB
 
-🎮 Total added to Play Wallet:
+🎮 Total added to የጨዋታ ዋሌት፦
 ${num(deposit.total_credit ?? (Number(deposit.amount) + Number(deposit.bonus_amount || 0)))} ETB
 
-Main Wallet:
+ዋና ዋሌት፦
 ${num(user.balance)} ETB
 
-Play Wallet:
+የጨዋታ ዋሌት፦
 ${num(user.play_balance)} ETB`
 
 );  
@@ -10229,22 +10229,22 @@ ${num(user.play_balance)} ETB`
 
 `❌ Deposit Rejected
 
-Amount:
+መጠን፦
 ${num(deposit.amount)} ETB
 
-Reference:
+የክፍያ ማጣቀሻ፦
 ${deposit.reference}
 
-The amount was NOT added to your Play Wallet.
+ገንዘቡ ወደ የጨዋታ ዋሌትዎ አልተጨመረም።
 
-If you believe this was rejected by mistake, please contact our support team:
+ውድቅ መደረጉ በስህተት ነው ብለው ካመኑ፣ እባክዎ የድጋፍ ቡድናችንን ያነጋግሩ፦
 
-📩 Support Contacts:
+📩 የድጋፍ አድራሻዎች፦
 @Frickb
 @Kid_Evan
 @Mike12mulat
 
-Telegram:
+Telegram፦
 https://t.me/Frickb
 https://t.me/Kid_Evan
 https://t.me/Mike12mulat`
@@ -10334,17 +10334,17 @@ https://t.me/Mike12mulat`
 
                         user.telegram_id,
 
-`✅ Withdrawal Approved
+`✅ የማውጣት ጥያቄ ጸድቋል
 
-Amount:
+መጠን፦
 ${num(withdrawal.amount)} ETB
 
-Your withdrawal has been approved.
+የማውጣት ጥያቄዎ ተፈቅዷል።
 
-💰 Main Wallet:
+💰 ዋና ዋሌት፦
 ${num(user.balance)} ETB
 
-🎮 Play Wallet:
+🎮 የጨዋታ ዋሌት፦
 ${num(user.play_balance)} ETB`
 
 );  
@@ -10432,26 +10432,26 @@ ${num(user.play_balance)} ETB`
 
                         user.telegram_id,
 
-`❌ Withdrawal Rejected
+`❌ የማውጣት ጥያቄ ውድቅ ተደርጓል
 
-Amount:
+መጠን፦
 ${num(withdrawal.amount)} ETB
 
-The withdrawal was rejected.
+የማውጣት ጥያቄዎ ውድቅ ተደርጓል።
 
-💰 The amount has been returned to your Main Wallet.
+💰 ገንዘቡ ወደ ዋና ዋሌትዎ ተመልሷል።
 
-Main Wallet:
+ዋና ዋሌት፦
 ${num(user.balance)} ETB
 
-If you believe this was rejected by mistake, please contact our support team:
+ውድቅ መደረጉ በስህተት ነው ብለው ካመኑ፣ እባክዎ የድጋፍ ቡድናችንን ያነጋግሩ፦
 
-📩 Support Contacts:
+📩 የድጋፍ አድራሻዎች፦
 @Frickb
 @Kid_Evan
 @Mike12mulat
 
-Telegram:
+Telegram፦
 https://t.me/Frickb
 https://t.me/Kid_Evan
 https://t.me/Mike12mulat`
@@ -10617,10 +10617,10 @@ deposit.username ||
 Telegram ID:
 ${deposit.telegram_id}
 
-Amount:
+መጠን፦
 ${num(deposit.amount)} ETB
 
-Reference:
+የክፍያ ማጣቀሻ፦
 ${deposit.reference}
 
 Time:
@@ -10742,7 +10742,7 @@ withdrawal.username ||
 Telegram ID:
 ${withdrawal.telegram_id}
 
-Amount:
+መጠን፦
 ${num(withdrawal.amount)} ETB
 
 Account Details:
