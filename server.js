@@ -8258,43 +8258,84 @@ console.log(
     "✅ Telegram bot polling started"  
 );
 
-// Announce Join & Earn in all four supported languages in both Telegram spaces.
-setTimeout(async () => {
-    try {
-        const key = "join_earn_10_etb_announcement_four_languages_v2";
-        if (db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(key)) return;
-        const message = [
-            "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>",
-            "",
-            "🇬🇧 <b>ENGLISH</b>",
-            "📢 Join our channel and earn 5 ETB: https://t.me/frickbingo",
-            "👥 Join our chat group and earn 5 ETB: https://t.me/Frickbingochat",
-            "Claim each reward in the Mini App Wallet after membership verification. Both rewards go only to your Play Wallet.",
-            "",
-            "🇪🇹 <b>አማርኛ</b>",
-            "📢 የቴሌግራም ቻናላችንን ይቀላቀሉና 5 ETB ያግኙ፦ https://t.me/frickbingo",
-            "👥 የውይይት ቡድናችንን ይቀላቀሉና 5 ETB ያግኙ፦ https://t.me/Frickbingochat",
-            "አባልነትዎ ከተረጋገጠ በኋላ እያንዳንዱን ሽልማት በMini App Wallet ይቀበሉ። ሁለቱም ሽልማቶች ወደ Play Wallet ብቻ ይገባሉ።",
-            "",
-            "🇪🇹 <b>AFAN OROMOO</b>",
-            "📢 Chaanaalii keenya makamaa, 5 ETB argadhaa: https://t.me/frickbingo",
-            "👥 Garee marii keenya makamaa, 5 ETB argadhaa: https://t.me/Frickbingochat",
-            "Miseensummaan keessan erga mirkanaa'ee booda badhaasa tokkoon tokkoon isaa Mini App Wallet keessatti fudhadhaa. Badhaasni lamaan Play Wallet qofa keessatti dabalamu.",
-            "",
-            "🇪🇹 <b>ትግርኛ</b>",
-            "📢 ናብ ቻናልና ተጸንበሩን 5 ETB ርኸቡን፦ https://t.me/frickbingo",
-            "👥 ናብ ጉጅለ ዘተና ተጸንበሩን 5 ETB ርኸቡን፦ https://t.me/Frickbingochat",
-            "ኣባልነትኩም ምስ ተረጋገጸ ነፍሲ ወከፍ ሽልማት ኣብ Mini App Wallet ተቐበሉ። ክልቲኦም ሽልማታት ናብ Play Wallet ጥራይ ይኣትዉ።"
-        ].join("\n");
-        await bot.sendMessage("@frickbingo", message, { parse_mode: "HTML", disable_web_page_preview: true });
-        await bot.sendMessage("@Frickbingochat", message, { parse_mode: "HTML", disable_web_page_preview: true });
-        db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
-            .run(key, "sent");
-        console.log("Four-language JOIN & EARN promotion announced in channel and group.");
-    } catch (error) {
-        console.error("JOIN & EARN ANNOUNCEMENT ERROR:", error.message);
+// JOIN & EARN: send four separate, player-facing language broadcasts in sequence.
+// Each language is sent as its own message, with a 30-minute gap between language waves.
+const JOIN_EARN_LANGUAGE_WAVES = [
+    {
+        key: "en",
+        text: "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>\n\n🔥 Ready for a bonus? Join our official Telegram channel AND chat group to unlock <b>10 ETB</b>!\n\n📢 Join the channel — earn 5 ETB\n👥 Join the chat group — earn 5 ETB\n\n✅ Once you have joined BOTH, tap <b>CLAIM 10 ETB</b> below. We will verify your membership automatically. Your reward goes straight to your <b>Play Wallet</b>!"
+    },
+    {
+        key: "am",
+        text: "🎁 <b>FRICK BINGO — ይቀላቀሉና 10 ETB ያግኙ!</b>\n\n🔥 ልዩ ጉርሻ ይፈልጋሉ? የFrick Bingo ኦፊሴላዊ ቻናልን እና የውይይት ቡድኑን ሁለቱንም ይቀላቀሉና <b>10 ETB</b> ያግኙ!\n\n📢 ቻናሉን ይቀላቀሉ — 5 ETB\n👥 የውይይት ቡድኑን ይቀላቀሉ — 5 ETB\n\n✅ ሁለቱንም ከተቀላቀሉ በኋላ <b>10 ETB ይቀበሉ</b> የሚለውን ይጫኑ። አባልነትዎን በራስ-ሰር እናረጋግጣለን። ሽልማቱ ወደ <b>Play Wallet</b> ይገባል!"
+    },
+    {
+        key: "om",
+        text: "🎁 <b>FRICK BINGO — MAKAMAA, 10 ETB ARGADHAA!</b>\n\n🔥 Badhaasa addaa barbaadduu? Chaanaalii Telegramii fi garee marii Frick Bingo lamaan isaanii iyyuu makamaa; <b>10 ETB</b> argadhaa!\n\n📢 Chaanaalii makamaa — 5 ETB\n👥 Garee marii makamaa — 5 ETB\n\n✅ Lamaan isaanii erga makamtaan booda, <b>10 ETB FUDHADHU</b> tuqaa. Miseensummaa keessan ofumaan mirkaneessina. Badhaasni gara <b>Play Wallet</b> keessaniitti dabalama!"
+    },
+    {
+        key: "ti",
+        text: "🎁 <b>FRICK BINGO — ተጸንበሩን 10 ETB ርኸቡን!</b>\n\n🔥 ፍሉይ ሽልማት ትደልዩ ዶ? ናብ ወግዓዊ ቻናል Frick Bingoን ጉጅለ ዘተኡን ክልቲኦም ተጸንበሩ፤ <b>10 ETB</b> ርኸቡ!\n\n📢 ቻናል ተጸንበሩ — 5 ETB\n👥 ጉጅለ ዘተ ተጸንበሩ — 5 ETB\n\n✅ ክልቲኦም ምስ ተጸንበርኩም፡ <b>10 ETB ተቐበሉ</b> ዝብል ጠውቑ። ኣባልነትኩም ብኣውቶማቲክ ክንረጋግጽ ኢና። ሽልማትኩም ናብ <b>Play Wallet</b> ይኣቱ!"
     }
-}, 30000);
+];
+const JOIN_EARN_KEYBOARD = {
+    inline_keyboard: [
+        [{ text: "📢 Join Channel", url: "https://t.me/frickbingo" }],
+        [{ text: "👥 Join Chat Group", url: "https://t.me/Frickbingochat" }],
+        [{ text: "🎁 CLAIM 10 ETB", callback_data: "claim_join_earn_10" }]
+    ]
+};
+async function runJoinEarnLanguageWaves() {
+    const stateKey = "join_earn_language_wave_index_v1";
+    const nextAtKey = "join_earn_language_wave_next_at_v1";
+    const state = db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(stateKey);
+    let index = Number(state?.setting_value || 0);
+    if (!Number.isInteger(index) || index < 0 || index >= JOIN_EARN_LANGUAGE_WAVES.length) return;
+    const nextAt = Number(db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(nextAtKey)?.setting_value || 0);
+    if (nextAt > Date.now()) {
+        setTimeout(runJoinEarnLanguageWaves, Math.min(nextAt - Date.now(), 60 * 60 * 1000));
+        return;
+    }
+    const wave = JOIN_EARN_LANGUAGE_WAVES[index];
+    const players = db.prepare("SELECT telegram_id FROM users WHERE telegram_id IS NOT NULL AND telegram_id != ''").all();
+    for (const player of players) {
+        try {
+            await bot.sendMessage(player.telegram_id, wave.text, {
+                parse_mode: "HTML",
+                disable_web_page_preview: true,
+                reply_markup: JOIN_EARN_KEYBOARD
+            });
+        } catch (error) {
+            console.error("JOIN & EARN PLAYER MESSAGE ERROR:", player.telegram_id, error.message);
+        }
+    }
+    // Also publish this language as a separate post in both Telegram spaces.
+    for (const destination of ["@frickbingo", "@Frickbingochat"]) {
+        try {
+            await bot.sendMessage(destination, wave.text, {
+                parse_mode: "HTML",
+                disable_web_page_preview: true,
+                reply_markup: JOIN_EARN_KEYBOARD
+            });
+        } catch (error) {
+            console.error("JOIN & EARN CHANNEL/GROUP MESSAGE ERROR:", destination, error.message);
+        }
+    }
+    index += 1;
+    db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
+        .run(stateKey, String(index));
+    if (index < JOIN_EARN_LANGUAGE_WAVES.length) {
+        const gapMs = 30 * 60 * 1000;
+        db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
+            .run(nextAtKey, String(Date.now() + gapMs));
+        setTimeout(runJoinEarnLanguageWaves, gapMs);
+    } else {
+        db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
+            .run(nextAtKey, "0");
+        console.log("All four separate JOIN & EARN language waves have been sent.");
+    }
+}
+setTimeout(runJoinEarnLanguageWaves, 30000);
 
 bot.setMyCommands([
     { command: "start", description: "🚀 Start Frick Bingo" },
@@ -10175,6 +10216,41 @@ bot.on(
                 query.message.chat  
                     ? query.message.chat.id  
                     : null;  
+
+            if (data === "claim_join_earn_10") {
+                const telegramId = query.from?.id ? String(query.from.id) : "";
+                const player = telegramId ? getUserByTelegramId(telegramId) : null;
+                if (!player) {
+                    await bot.answerCallbackQuery(query.id, { text: "Please open the bot and press /start first.", show_alert: true });
+                    return;
+                }
+                const membership = await getJoinRewardMembership(telegramId);
+                if (!membership.channel || !membership.group) {
+                    await bot.answerCallbackQuery(query.id, {
+                        text: "Please join BOTH the Frick Bingo channel and chat group, then tap Claim again.",
+                        show_alert: true
+                    });
+                    return;
+                }
+                const paid = db.transaction(() => {
+                    let amount = 0;
+                    for (const type of ["channel", "group"]) {
+                        const inserted = db.prepare("INSERT OR IGNORE INTO join_reward_claims (user_id, reward_type, amount) VALUES (?, ?, 5)")
+                            .run(player.id, type);
+                        if (inserted.changes === 1) amount += 5;
+                    }
+                    if (amount > 0) db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?").run(amount, player.id);
+                    return amount;
+                })();
+                const wallet = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(player.id);
+                if (paid > 0) {
+                    await bot.answerCallbackQuery(query.id, { text: "🎉 10 ETB reward added to your Play Wallet!", show_alert: true });
+                    await bot.sendMessage(telegramId, "🎉 <b>Congratulations!</b> You joined both Frick Bingo spaces. Your <b>" + paid + " ETB</b> reward has been added to your <b>Play Wallet</b>.\n\n💳 Play Wallet: <b>" + num(wallet.play_balance) + " ETB</b>", { parse_mode: "HTML" });
+                } else {
+                    await bot.answerCallbackQuery(query.id, { text: "You have already claimed this reward.", show_alert: true });
+                }
+                return;
+            }
 
             if (data.startsWith("claim_8h_bonus:")) {
                 const roundKey = data.slice("claim_8h_bonus:".length);
