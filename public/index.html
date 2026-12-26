@@ -7195,6 +7195,21 @@ async function loadDailyBonusStatus() {
     }
 }
 
+function getDailyGiftName(claimDate) {
+    // claimDate is the server's Ethiopia-calendar date (YYYY-MM-DD).
+    const parts = String(claimDate || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some(value => !Number.isFinite(value))) return "";
+    const weekday = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay();
+    const dayIndex = (weekday + 6) % 7; // Monday = 0, Sunday = 6
+    const names = {
+        en: ["Monday's Gift", "Tuesday's Gift", "Wednesday's Gift", "Thursday's Gift", "Friday's Gift", "Saturday's Gift", "Sunday's Gift"],
+        am: ["የሰኞ ስጦታ", "የማክሰኞ ስጦታ", "የረቡዕ ስጦታ", "የሐሙስ ስጦታ", "የአርብ ስጦታ", "የቅዳሜ ስጦታ", "የእሁድ ስጦታ"],
+        om: ["Kennaa Wiixataa", "Kennaa Kibxataa", "Kennaa Roobii", "Kennaa Kamiisaa", "Kennaa Jimaataa", "Kennaa Sanbataa", "Kennaa Dilbataa"],
+        ti: ["ህያብ ሰኑይ", "ህያብ ሰሉስ", "ህያብ ረቡዕ", "ህያብ ሓሙስ", "ህያብ ዓርቢ", "ህያብ ቀዳም", "ህያብ ሰንበት"]
+    };
+    return (names[appLanguage] || names.en)[dayIndex];
+}
+
 async function claimDailyBonus() {
     const button = document.getElementById("dailyBonusBtn");
     const status = document.getElementById("dailyBonusStatus");
@@ -7206,9 +7221,10 @@ async function claimDailyBonus() {
         if (!data || data.success !== true) throw new Error(data?.error || "Could not claim daily bonus.");
         await refreshBalance();
         if (data.claimed) {
-            status.textContent = uiText("dailyAdded");
+            const dayGift = getDailyGiftName(data.claimDate);
+            status.textContent = (dayGift ? "🎁 " + dayGift + "! " : "") + uiText("dailyAdded");
             button.textContent = uiText("dailyClaimed");
-            showToast(uiText("dailyToast"));
+            showToast((dayGift ? "🎁 " + dayGift + "! " : "") + uiText("dailyToast"));
             haptic("success");
         } else {
             status.textContent = uiText("dailyAlreadyClaimed");
