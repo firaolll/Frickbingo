@@ -1583,8 +1583,9 @@ try {
 }
 const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"];
 function playerLanguage(telegramId) {
-    // Player-facing bot messages are standardized in Amharic.
-    return "am";
+    // Normal bot interactions follow each player's saved language preference.
+    const user = telegramId ? getUserByTelegramId(telegramId) : null;
+    return normalizeLanguage(user?.language || "en");
 }
 function playerText(telegramId, key, values = {}) {
     const lang = playerLanguage(telegramId);
