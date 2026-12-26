@@ -102,6 +102,15 @@ console.log("✅ Database connected");
 // ======================================================
 
 db.exec(`
+CREATE TABLE IF NOT EXISTS join_reward_claims (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    reward_type TEXT NOT NULL CHECK(reward_type IN ('channel','group')),
+    amount REAL NOT NULL DEFAULT 5,
+    claimed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, reward_type),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
 CREATE TABLE IF NOT EXISTS users (
 id INTEGER PRIMARY KEY AUTOINCREMENT,
 telegram_id TEXT UNIQUE NOT NULL,
@@ -2110,6 +2119,63 @@ app.post("/api/daily-bonus/claim", auth, (req, res) => {
     } catch (error) {
         console.error("DAILY LOGIN BONUS CLAIM ERROR:", error);
         return res.status(500).json({ success: false, error: "Could not claim daily bonus." });
+    }
+});
+
+// JOIN & EARN — 5 ETB for channel membership + 5 ETB for group membership.
+const JOIN_REWARD_TARGETS = {
+    channel: { chat: "@frickbingo", url: "https://t.me/frickbingo", amount: 5 },
+    group: { chat: "@Frickbingochat", url: "https://t.me/Frickbingochat", amount: 5 }
+};
+async function getJoinRewardMembership(telegramId) {
+    if (!bot) throw new Error("Telegram bot is not available.");
+    const checks = await Promise.all(Object.entries(JOIN_REWARD_TARGETS).map(async ([type, target]) => {
+        try {
+            const member = await bot.getChatMember(target.chat, String(telegramId));
+            const joined = ["creator", "administrator", "member"].includes(member.status) ||
+                (member.status === "restricted" && member.is_member === true);
+            return [type, joined];
+        } catch (error) {
+            console.error("JOIN REWARD MEMBERSHIP CHECK ERROR:", type, error.message);
+            return [type, false];
+        }
+    }));
+    return Object.fromEntries(checks);
+}
+app.get("/api/join-rewards/status", auth, async (req, res) => {
+    try {
+        const membership = await getJoinRewardMembership(req.telegramUser.id);
+        const claims = db.prepare("SELECT reward_type FROM join_reward_claims WHERE user_id = ?").all(req.user.id);
+        const claimed = Object.fromEntries(claims.map(row => [row.reward_type, true]));
+        return res.json({ success: true, rewards: {
+            channel: { amount: 5, joined: membership.channel, claimed: !!claimed.channel, url: JOIN_REWARD_TARGETS.channel.url },
+            group: { amount: 5, joined: membership.group, claimed: !!claimed.group, url: JOIN_REWARD_TARGETS.group.url }
+        }, totalEarned: claims.reduce((sum, row) => sum + 5, 0) });
+    } catch (error) {
+        console.error("JOIN REWARDS STATUS ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not verify channel and group membership." });
+    }
+});
+app.post("/api/join-rewards/claim", auth, async (req, res) => {
+    try {
+        const type = String(req.body?.type || "");
+        const target = JOIN_REWARD_TARGETS[type];
+        if (!target) return res.status(400).json({ success: false, error: "Invalid reward type." });
+        const membership = await getJoinRewardMembership(req.telegramUser.id);
+        if (!membership[type]) return res.status(403).json({ success: false, error: "Join the required Telegram channel or group first." });
+        const result = db.transaction(() => {
+            const inserted = db.prepare("INSERT OR IGNORE INTO join_reward_claims (user_id, reward_type, amount) VALUES (?, ?, 5)")
+                .run(req.user.id, type);
+            if (inserted.changes !== 1) return false;
+            db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + 5 WHERE id = ?").run(req.user.id);
+            return true;
+        })();
+        const wallet = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(req.user.id);
+        return res.json({ success: true, claimed: result, amount: result ? 5 : 0, playBalance: num(wallet.play_balance),
+            message: result ? "5 ETB added to Play Wallet." : "This reward has already been claimed." });
+    } catch (error) {
+        console.error("JOIN REWARD CLAIM ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not claim this reward. Please try again." });
     }
 });
 
