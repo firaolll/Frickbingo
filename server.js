@@ -68,7 +68,7 @@ const MAX_CARDS = 2;
 
 const WIN_RATE = 0.85;
 const MIN_PLAYERS = 2;
-const COUNTDOWN_SECONDS = 30;
+const COUNTDOWN_SECONDS = 40;
 
 // ============================================================
 // SHARED WINNER CLAIM WINDOW
