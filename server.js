@@ -1600,10 +1600,10 @@ function playerText(telegramId, key, values = {}) {
             ti: "ኣገባብ ክፍሊት ተቐማጢ ምረጹ:"
         },
         depositAccountInfo: {
-            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921",
-            am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921",
-            om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921",
-            ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921"
+            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0991929790",
+            am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0991929790",
+            om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0991929790",
+            ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0991929790"
         },
         depositEnter: {
             en: "2. After sending the money, tap OK and enter the amount you sent (minimum {min} ETB).",
@@ -1618,10 +1618,10 @@ function playerText(telegramId, key, values = {}) {
             ti: "💰 መጠን እቲ ዝሰደድኩምዎ ገንዘብ ኣእትዉ። ዝተሓተ ተቐማጢ: {min} ETB።"
         },
         depositSend: {
-            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum {min} ETB).",
-            am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921\n\n2. የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
-            om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921\n\n2. Maallaqa ergitan galchaa (xiqqaate {min} ETB).",
-            ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921\n\n2. ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
+            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0991929790\n\n2. Enter the amount sent (minimum {min} ETB).",
+            am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0991929790\n\n2. የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
+            om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0991929790\n\n2. Maallaqa ergitan galchaa (xiqqaate {min} ETB).",
+            ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0991929790\n\n2. ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
         },
         depositAmountInvalid: {
             en: "❌ Enter a valid amount of at least {min} ETB.",
