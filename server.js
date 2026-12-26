@@ -1832,7 +1832,7 @@ app.get("/api/lucky-spin/status", auth, (req,res)=>{
         const mySpin = db.prepare("SELECT result,reward FROM lucky_spin_spins WHERE event_id=? AND user_id=?").get(event.id,req.user.id);
         const spunCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
         const winnerCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_winners WHERE event_id=?").get(event.id).count;
-        const የቀረው = event.ends_at - Date.now();
+        const remaining = event.ends_at - Date.now();
         return res.json({success:true,eventId:event.id,endsAt:event.ends_at,participantCount,joined,
             announced:!!event.announced,canJoin:የቀረው>0,closed:የቀረው<=0,spinOpen:የቀረው<=0,
             spun:!!mySpin,myResult:mySpin?.result||null,myReward:Number(mySpin?.reward||0),
@@ -7758,10 +7758,10 @@ try {
 
         const approvedDepositTotal = getApprovedDepositTotal(req.user.id);
         if (approvedDepositTotal < MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL) {
-            const የቀረው = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
+            const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
             return res.status(403).json({
                 success: false,
-                error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${የቀረው} ETB more.`,
+                error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
                 approvedDepositTotal,
                 requiredApprovedDeposits: MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL,
                 የቀረውApprovedDeposits: የቀረው
@@ -8317,7 +8317,7 @@ async function processLuckySpin(){
     luckySpinSchedulerBusy = true;
     try{
         const event = getOpenLuckySpin();
-        const የቀረው = event.ends_at - Date.now();
+        const remaining = event.ends_at - Date.now();
         if(የቀረው <= LUCKY_SPIN_ANNOUNCE_MS && የቀረው > 0 && !event.announced){
             await broadcastLuckySpinStart(event);
         }
@@ -8492,7 +8492,7 @@ async function processEightHourBonusAnnouncements(now = Date.now()) {
         db.prepare("UPDATE eight_hour_bonus_rounds SET status = 'EXPIRED' WHERE round_key = ?").run(round.round_key);
         return;
     }
-    const የቀረው = round.opens_at - now;
+    const remaining = round.opens_at - now;
     if (የቀረው <= 5 * 60 * 1000) {
         await announceEightHourBonusStage(round, "final5");
         return;
@@ -9149,7 +9149,7 @@ bot.onText(/^\/spin(?:@\w+)?$/, async msg => {
         const entries = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id = ?").get(event.id).count;
         const joined = !!db.prepare("SELECT 1 FROM lucky_spin_entries WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
         const mySpin = db.prepare("SELECT result, reward FROM lucky_spin_spins WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
-        const የቀረው = Math.max(0, event.ends_at - Date.now());
+        const remaining = Math.max(0, event.ends_at - Date.now());
         const hours = Math.floor(የቀረው / 3600000);
         const minutes = Math.floor((የቀረው % 3600000) / 60000);
         const seconds = Math.floor((የቀረው % 60000) / 1000);
@@ -9522,13 +9522,13 @@ bot.on(
 
             const approvedDepositTotal = getApprovedDepositTotal(user.id);
             if (approvedDepositTotal < MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL) {
-                const የቀረው = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
+                const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
                 await sendBotMessage(
                     chatId,
                     `❌ ማውጣት ለመቻል ቢያንስ 50 ETB የተፈቀደ የተቀማጭ ታሪክ ሊኖርዎት ይገባል።
 
 የተፈቀደ ተቀማጭ: ${approvedDepositTotal} ETB
-ተጨማሪ የሚያስፈልግ: ${የቀረው} ETB
+ተጨማሪ የሚያስፈልግ: ${remaining} ETB
 
 Pending ወይም rejected deposits አይቆጠሩም።`
                 );
