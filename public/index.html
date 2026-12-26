@@ -6149,6 +6149,15 @@ html,body{
         </div>
         <p id="depositGuideNote">Your deposit stays pending until an admin verifies and approves it.</p>
     </section>
+    <div class="telebirr-account-box" style="margin:12px 0 16px;padding:14px;border:1px solid #7c4dba;border-radius:14px;background:rgba(124,77,186,.12);">
+        <div id="depositAccountNameLabel" class="profile-form-label">Telebirr account name</div>
+        <div style="font-weight:800;font-size:16px;margin:2px 0 12px;">Firaol</div>
+        <div id="depositAccountPhoneLabel" class="profile-form-label">Deposit phone number</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <strong id="depositAccountPhone" style="font-size:20px;letter-spacing:.5px;color:#fff;">0991929790</strong>
+            <button id="copyDepositPhoneBtn" type="button" class="profile-submit-btn" style="width:auto;margin:0;padding:10px 14px;" onclick="copyDepositPhoneNumber()">📋 Copy phone number</button>
+        </div>
+    </div>
     <label class="profile-form-label" for="profileDepositAmount">Deposit amount (ETB)</label>
     <input id="profileDepositAmount" type="number" min="10" max="1000" step="0.01" inputmode="decimal" placeholder="Enter deposit amount (10–1000 ETB)">
     <label class="profile-form-label" for="profileDepositSms">Telebirr SMS / transaction reference</label>
@@ -6698,6 +6707,7 @@ function applyAppLanguage(language) {
     const formTranslations = {
         en: {
             depositTitle: "💳 Deposit Request",
+            depositAccountName: "Telebirr account name", depositAccountPhone: "Deposit phone number", copyDepositPhone: "📋 Copy phone number", phoneCopied: "Phone number copied!", copyFailed: "Could not copy phone number. Please copy it manually.",
             depositDescription: "Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.",
             paymentMethod: "Payment method", depositAmount: "Deposit amount (ETB)",
             paymentSms: "Payment SMS / confirmation", depositPlaceholder: "Minimum 10 ETB",
@@ -6710,6 +6720,7 @@ function applyAppLanguage(language) {
         },
         am: {
             depositTitle: "💳 የተቀማጭ ጥያቄ",
+            depositAccountName: "የቴሌብር አካውንት ስም", depositAccountPhone: "የተቀማጭ ስልክ ቁጥር", copyDepositPhone: "📋 ስልክ ቁጥሩን ቅዳ", phoneCopied: "ስልክ ቁጥሩ ተቀድቷል!", copyFailed: "መቅዳት አልተቻለም። እባክዎ በእጅ ይቅዱ።",
             depositDescription: "የተጠቀሙትን የክፍያ ዘዴ ይምረጡ፣ የላኩትን መጠን ያስገቡ እና ሙሉ የክፍያ SMS ይለጥፉ። አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
             paymentMethod: "የክፍያ ዘዴ", depositAmount: "የተቀማጭ መጠን (ETB)",
             paymentSms: "የክፍያ SMS / ማረጋገጫ", depositPlaceholder: "ቢያንስ 10 ETB ያስገቡ",
@@ -6722,6 +6733,7 @@ function applyAppLanguage(language) {
         },
         om: {
             depositTitle: "💳 Gaaffii Maallaqa Galchuu",
+            depositAccountName: "Maqaa herrega Telebirr", depositAccountPhone: "Lakkoofsa bilbila maallaqa galchuu", copyDepositPhone: "📋 Lakkoofsa bilbilaa kooppii godhi", phoneCopied: "Lakkoofsi bilbilaa kooppii ta'eera!", copyFailed: "Kooppii gochuun hin danda'amne. Maaloo harkaan kooppii godhi.",
             depositDescription: "Mala kaffaltii fayyadamtan filadhaa, maallaqa ergitan galchaa, ergaa SMS kaffaltii guutuu maxxansaa. Admin erga mirkaneessee booda maallaqni Play Wallet keessa seena.",
             paymentMethod: "Mala kaffaltii", depositAmount: "Baay’ina maallaqa galchuu (ETB)",
             paymentSms: "SMS kaffaltii / mirkaneessa", depositPlaceholder: "Xiqqaate 10 ETB galchaa",
@@ -6734,6 +6746,7 @@ function applyAppLanguage(language) {
         },
         ti: {
             depositTitle: "💳 ሕቶ ተቐማጢ",
+            depositAccountName: "ስም ሕሳብ Telebirr", depositAccountPhone: "ቁጽሪ ተሌፎን ተቐማጢ", copyDepositPhone: "📋 ቁጽሪ ተሌፎን ቅዳሕ", phoneCopied: "ቁጽሪ ተሌፎን ተቐዲሑ!", copyFailed: "ቁጽሪ ምቕዳሕ ኣይተኻእለን። ብኢድኩም ቅድሑ።",
             depositDescription: "ዝተጠቐምኩምሉ ኣገባብ ክፍሊት ምረጹ፣ ዝሰደድኩምዎ መጠን ኣእትዉ፣ ምሉእ SMS ክፍሊት ለጥፉ። ኣማሓዳሪ ድሕሪ ምጽዳቑ ገንዘብ ናብ Play Wallet ይኣቱ።",
             paymentMethod: "ኣገባብ ክፍሊት", depositAmount: "መጠን ተቐማጢ (ETB)",
             paymentSms: "SMS ክፍሊት / መረጋገጺ", depositPlaceholder: "ብውሑዱ 10 ETB ኣእትዉ",
@@ -6756,6 +6769,9 @@ function applyAppLanguage(language) {
     };
     setText("#profileDepositPanel .content-title", formText.depositTitle);
     setText("#profileDepositDescription", formText.depositDescription);
+    setText("#depositAccountNameLabel", formText.depositAccountName);
+    setText("#depositAccountPhoneLabel", formText.depositAccountPhone);
+    setText("#copyDepositPhoneBtn", formText.copyDepositPhone);
     setText("#profileDepositPanel label[for='profileDepositMethod']", formText.paymentMethod);
     setText("#profileDepositPanel label[for='profileDepositAmount']", formText.depositAmount);
     setText("#profileDepositPanel label[for='profileDepositSms']", formText.paymentSms);
@@ -6772,6 +6788,36 @@ function applyAppLanguage(language) {
     const selector = document.getElementById("appLanguageSelect");
     if (selector) selector.value = appLanguage;
     renderDepositGuideLanguage(appLanguage);
+}
+async function copyDepositPhoneNumber() {
+    const phone = document.getElementById("depositAccountPhone")?.textContent?.trim() || "0991929790";
+    const messages = {
+        en: { copied: "Phone number copied!", failed: "Could not copy phone number. Please copy it manually." },
+        am: { copied: "ስልክ ቁጥሩ ተቀድቷል!", failed: "መቅዳት አልተቻለም። እባክዎ በእጅ ይቅዱ።" },
+        om: { copied: "Lakkoofsi bilbilaa kooppii ta'eera!", failed: "Kooppii gochuun hin danda'amne. Maaloo harkaan kooppii godhi." },
+        ti: { copied: "ቁጽሪ ተሌፎን ተቐዲሑ!", failed: "ቁጽሪ ምቕዳሕ ኣይተኻእለን። ብኢድኩም ቅድሑ።" }
+    };
+    const message = messages[appLanguage] || messages.en;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(phone);
+        } else {
+            const field = document.createElement("textarea");
+            field.value = phone;
+            field.style.position = "fixed";
+            field.style.opacity = "0";
+            document.body.appendChild(field);
+            field.select();
+            const copied = document.execCommand("copy");
+            field.remove();
+            if (!copied) throw new Error("Clipboard unavailable");
+        }
+        showToast(message.copied);
+        haptic("success");
+    } catch (error) {
+        showToast(message.failed);
+        haptic("error");
+    }
 }
 async function changeAppLanguage(language) {
     const selected = Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, language) ? language : "en";
