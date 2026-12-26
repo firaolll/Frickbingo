@@ -13258,10 +13258,8 @@ setWinnerPrize(
                         cell.style.color = "#17152a";
                         cell.style.border = "1.5px solid #fff0ad";
                         cell.style.boxShadow = "0 0 8px rgba(255,190,55,.82), 0 0 15px rgba(255,157,30,.40)";
-                    } else if (value !== "FREE") {
-                        cell.style.background = "linear-gradient(145deg,#25213f,#11172d)";
-                        cell.style.color = "#fff";
                     }
+                    // Unmarked numbers keep the card's normal unmarked styling.
 
                     card.appendChild(cell);
                 });
