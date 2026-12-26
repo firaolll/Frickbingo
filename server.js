@@ -8258,6 +8258,26 @@ console.log(
     "✅ Telegram bot polling started"  
 );
 
+// Announce the one-time Join & Earn promotion in both player Telegram spaces.
+setTimeout(async () => {
+    try {
+        const key = "join_earn_10_etb_announcement_v1";
+        if (db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(key)) return;
+        const message = "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>\\n\\n" +
+            "📢 Join our official channel and receive <b>5 ETB</b>: https://t.me/frickbingo\\n" +
+            "👥 Join our chat group and receive <b>5 ETB</b>: https://t.me/Frickbingochat\\n\\n" +
+            "✅ Join both and claim each reward in the Frick Bingo Mini App Wallet.\\n" +
+            "💰 Both rewards are credited to your <b>Play Wallet</b>. Each reward can be claimed once after Telegram membership verification.";
+        await bot.sendMessage("@frickbingo", message, { parse_mode: "HTML", disable_web_page_preview: true });
+        await bot.sendMessage("@Frickbingochat", message, { parse_mode: "HTML", disable_web_page_preview: true });
+        db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
+            .run(key, "sent");
+        console.log("JOIN & EARN promotion announced in channel and group.");
+    } catch (error) {
+        console.error("JOIN & EARN ANNOUNCEMENT ERROR:", error.message);
+    }
+}, 30000);
+
 bot.setMyCommands([
     { command: "start", description: "🚀 Start Frick Bingo" },
     { command: "play", description: "🎮 Play Bingo" },
