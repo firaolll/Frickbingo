@@ -1808,10 +1808,14 @@ async function announceWeeklyCompetition() {
     const message = `🏆 <b>FRICK BINGO — የሳምንቱ ምርጥ ተጫዋች</b>\n📅 ${week.weekStart} እስከ ${week.weekEnd} (የኢትዮጵያ ሰዓት)\n\n${lines}\n\n💰 ሽልማቶች ወደ የጨዋታ ዋሌት ይገባሉ። የሳምንቱን ሽልማት ከዋሌት ክፍል ይቀበሉ።\n\nየሳምንቱ ጠቅላላ ሽልማት፦ 530 ETB`;
     let sent = false;
     try {
-        await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML" });
+        const poster = getScheduledPosterFileId("weekly_top5_poster_file_id");
+        if (poster) await bot.sendPhoto(BINGO_CHANNEL_TARGET, poster, { caption: message, parse_mode: "HTML" });
+        else await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML" });
         sent = true;
     } catch (error) {
         console.error("WEEKLY CHANNEL ANNOUNCEMENT ERROR:", error.message);
+        try { await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML" }); sent = true; }
+        catch (fallbackError) { console.error("WEEKLY TEXT FALLBACK ERROR:", fallbackError.message); }
     }
     // Admins receive payment requests only. Weekly/game/promotional notices
     // stay in the player channel and are never sent to admin private chats.
@@ -8446,11 +8450,35 @@ function buildBroadcastMarkup(audience, botUsername) {
     };
 }
 
-async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, markup) {
+function getScheduledPosterFileId(settingKey) {
+    const row = db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(settingKey);
+    return String(row?.setting_value || "").trim();
+}
+
+async function sendScheduledPhotoOrText(recipientId, text, markup, posterSettingKey) {
+    const poster = posterSettingKey ? getScheduledPosterFileId(posterSettingKey) : "";
+    if (poster) {
+        try {
+            await bot.sendPhoto(recipientId, poster, {
+                caption: text, parse_mode: "HTML",
+                ...(markup ? { reply_markup: markup } : {})
+            });
+            return true;
+        } catch (photoError) {
+            console.error("SCHEDULED PHOTO SEND FAILED; USING TEXT:", photoError.message);
+        }
+    }
+    await bot.sendMessage(recipientId, text, {
+        parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {})
+    });
+    return true;
+}
+
+async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, markup, posterSettingKey = null) {
     if (wasBroadcastAttempted(audience, slotKey, recipientId)) return;
     let delivered = false;
     try {
-        await bot.sendMessage(recipientId, text, { parse_mode: "HTML", reply_markup: markup });
+        await sendScheduledPhotoOrText(recipientId, text, markup, posterSettingKey);
         delivered = true;
     } catch (error) {
         console.error(`TELEGRAM ${audience.toUpperCase()} BROADCAST FAILED:`, {
@@ -8478,13 +8506,15 @@ async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
     }]] } : undefined;
     let attempted = false;
     if (BINGO_CHANNEL_TARGET) {
-        try { await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {}) }); attempted = true; }
-        catch (error) { console.error("8-HOUR BONUS CHANNEL ANNOUNCEMENT ERROR:", error.message); }
+        try {
+            await sendScheduledPhotoOrText(BINGO_CHANNEL_TARGET, message, markup, "lucky_bonus_poster_file_id");
+            attempted = true;
+        } catch (error) { console.error("8-HOUR BONUS CHANNEL ANNOUNCEMENT ERROR:", error.message); }
     }
     const players = db.prepare("SELECT telegram_id FROM users WHERE telegram_id IS NOT NULL AND TRIM(telegram_id) != '' ORDER BY id ASC").all();
     for (const player of players) {
         try {
-            await bot.sendMessage(player.telegram_id, message, { parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {}) });
+            await sendScheduledPhotoOrText(player.telegram_id, message, markup, "lucky_bonus_poster_file_id");
             attempted = true;
         } catch (error) {
             console.error("8-HOUR BONUS PLAYER ANNOUNCEMENT ERROR:", String(player.telegram_id), error.message);
@@ -8608,7 +8638,8 @@ async function runScheduledTelegramBroadcasts() {
                     depositPromoSlot,
                     player.telegram_id,
                     depositPromoText,
-                    buildBroadcastMarkup("players", username)
+                    buildBroadcastMarkup("players", username),
+                    "deposit_promo_poster_file_id"
                 );
                 await new Promise(resolve => setTimeout(resolve, 45));
             }
@@ -9274,29 +9305,35 @@ bot.onText(
 // /HELP
 // ======================================================
 
-// Admin uploads the invitation poster once with caption /setinviteposter.
-// The bot saves Telegram's file_id and reuses it for every player's invite.
+// Admin uploads notification posters by sending a photo with its command as caption.
 bot.on("photo", async msg => {
-    const caption = String(msg.caption || "").trim();
-    if (caption !== "/setinviteposter") return;
+    const caption = String(msg.caption || "").trim().split(/\\s+/)[0];
+    const posterCommands = {
+        "/setinviteposter": ["invite_poster_file_id", "✅ የግብዣ ምስሉ ተቀምጧል!"],
+        "/setdepositpromoposter": ["deposit_promo_poster_file_id", "✅ የ20% ተቀማጭ ቦነስ ምስል ተቀምጧል!"],
+        "/setluckybonusposter": ["lucky_bonus_poster_file_id", "✅ የLucky Bonus ምስል ተቀምጧል!"],
+        "/setweeklytop5poster": ["weekly_top5_poster_file_id", "✅ የWeekly Top 5 ምስል ተቀምጧል!"]
+    };
+    const config = posterCommands[caption];
+    if (!config) return;
     if (!isAdmin(msg.from?.id)) {
-        await sendBotMessage(msg.chat.id, "❌ የግብዣ ምስሉን ማስቀመጥ የሚችለው የቦቱ አስተዳዳሪ ብቻ ነው።");
+        await sendBotMessage(msg.chat.id, "❌ ይህን ምስል ማስቀመጥ የሚችለው የቦቱ አስተዳዳሪ ብቻ ነው።");
         return;
     }
     const photos = Array.isArray(msg.photo) ? msg.photo : [];
     const bestPhoto = photos[photos.length - 1];
     if (!bestPhoto?.file_id) {
-        await sendBotMessage(msg.chat.id, "❌ እባክዎ የግብዣ ምስሉን ከ/ setinviteposter መግለጫ ጋር በፎቶ ይላኩ።");
+        await sendBotMessage(msg.chat.id, "❌ እባክዎ ፎቶውን ከትክክለኛው ትእዛዝ ጋር ይላኩ።");
         return;
     }
     db.prepare(`
         INSERT INTO bot_settings (setting_key, setting_value, updated_at)
-        VALUES ('invite_poster_file_id', ?, CURRENT_TIMESTAMP)
+        VALUES (?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(setting_key) DO UPDATE SET
             setting_value = excluded.setting_value,
             updated_at = CURRENT_TIMESTAMP
-    `).run(bestPhoto.file_id);
-    await sendBotMessage(msg.chat.id, "✅ የግብዣ ምስሉ ተቀምጧል! ተጫዋቾች ከግብዣ ሊንካቸው ጋር ይቀበሉታል።");
+    `).run(config[0], bestPhoto.file_id);
+    await sendBotMessage(msg.chat.id, config[1] + "\\n\\nምስሉ በቀጣይ ተዛማጅ ማስታወቂያ ላይ ከጽሑፉ በላይ ይታያል።");
 });
 
 bot.onText(/^\/help(?:@\w+)?$/, async msg => {
