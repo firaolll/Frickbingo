@@ -111,6 +111,12 @@ CREATE TABLE IF NOT EXISTS join_reward_claims (
     UNIQUE(user_id, reward_type),
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
+CREATE TABLE IF NOT EXISTS join_reward_reminder_state (
+    user_id INTEGER PRIMARY KEY,
+    last_sent_at INTEGER,
+    completed_at INTEGER,
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
 CREATE TABLE IF NOT EXISTS users (
 id INTEGER PRIMARY KEY AUTOINCREMENT,
 telegram_id TEXT UNIQUE NOT NULL,
@@ -8258,34 +8264,55 @@ console.log(
     "✅ Telegram bot polling started"  
 );
 
-// JOIN & EARN: send four separate, player-facing language broadcasts in sequence.
-// Each language is sent as its own message, with a 30-minute gap between language waves.
+// JOIN & EARN reminders: only message players who have not joined BOTH spaces.
+// Each player receives the reminder in their currently selected language.
+// Membership is rechecked before every reminder; confirmed members are permanently excluded.
 const JOIN_EARN_LANGUAGE_WAVES = [
     {
         key: "en",
-        text: "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>\n\n🔥 Ready for a bonus? Join our official Telegram channel AND chat group to unlock <b>10 ETB</b>!\n\n📢 Join the channel — earn 5 ETB\n👥 Join the chat group — earn 5 ETB\n\n✅ Once you have joined BOTH, tap <b>CLAIM 10 ETB</b> below. We will verify your membership automatically. Your reward goes straight to your <b>Play Wallet</b>!"
+        text: "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>\\n\\n🔥 Ready for a bonus? Join our official Telegram channel AND chat group to unlock <b>10 ETB</b>!\\n\\n📢 Join the channel — earn 5 ETB\\n👥 Join the chat group — earn 5 ETB\\n\\n✅ Once you have joined BOTH, tap <b>CLAIM 10 ETB</b> below. We will verify your membership automatically. Your reward goes straight to your <b>Play Wallet</b>!"
     },
     {
         key: "am",
-        text: "🎁 <b>FRICK BINGO — ይቀላቀሉና 10 ETB ያግኙ!</b>\n\n🔥 ልዩ ጉርሻ ይፈልጋሉ? የFrick Bingo ኦፊሴላዊ ቻናልን እና የውይይት ቡድኑን ሁለቱንም ይቀላቀሉና <b>10 ETB</b> ያግኙ!\n\n📢 ቻናሉን ይቀላቀሉ — 5 ETB\n👥 የውይይት ቡድኑን ይቀላቀሉ — 5 ETB\n\n✅ ሁለቱንም ከተቀላቀሉ በኋላ <b>10 ETB ይቀበሉ</b> የሚለውን ይጫኑ። አባልነትዎን በራስ-ሰር እናረጋግጣለን። ሽልማቱ ወደ <b>Play Wallet</b> ይገባል!"
+        text: "🎁 <b>FRICK BINGO — ይቀላቀሉና 10 ETB ያግኙ!</b>\\n\\n🔥 ልዩ ጉርሻ ይፈልጋሉ? የFrick Bingo ኦፊሴላዊ ቻናልን እና የውይይት ቡድኑን ሁለቱንም ይቀላቀሉና <b>10 ETB</b> ያግኙ!\\n\\n📢 ቻናሉን ይቀላቀሉ — 5 ETB\\n👥 የውይይት ቡድኑን ይቀላቀሉ — 5 ETB\\n\\n✅ ሁለቱንም ከተቀላቀሉ በኋላ <b>10 ETB ይቀበሉ</b> የሚለውን ይጫኑ። አባልነትዎን በራስ-ሰር እናረጋግጣለን። ሽልማቱ ወደ <b>Play Wallet</b> ይገባል!"
     },
     {
         key: "om",
-        text: "🎁 <b>FRICK BINGO — MAKAMAA, 10 ETB ARGADHAA!</b>\n\n🔥 Badhaasa addaa barbaadduu? Chaanaalii Telegramii fi garee marii Frick Bingo lamaan isaanii iyyuu makamaa; <b>10 ETB</b> argadhaa!\n\n📢 Chaanaalii makamaa — 5 ETB\n👥 Garee marii makamaa — 5 ETB\n\n✅ Lamaan isaanii erga makamtaan booda, <b>10 ETB FUDHADHU</b> tuqaa. Miseensummaa keessan ofumaan mirkaneessina. Badhaasni gara <b>Play Wallet</b> keessaniitti dabalama!"
+        text: "🎁 <b>FRICK BINGO — MAKAMAA, 10 ETB ARGADHAA!</b>\\n\\n🔥 Badhaasa addaa barbaadduu? Chaanaalii Telegramii fi garee marii Frick Bingo lamaan isaanii iyyuu makamaa; <b>10 ETB</b> argadhaa!\\n\\n📢 Chaanaalii makamaa — 5 ETB\\n👥 Garee marii makamaa — 5 ETB\\n\\n✅ Lamaan isaanii erga makamtaan booda, <b>10 ETB FUDHADHU</b> tuqaa. Miseensummaa keessan ofumaan mirkaneessina. Badhaasni gara <b>Play Wallet</b> keessaniitti dabalama!"
     },
     {
         key: "ti",
-        text: "🎁 <b>FRICK BINGO — ተጸንበሩን 10 ETB ርኸቡን!</b>\n\n🔥 ፍሉይ ሽልማት ትደልዩ ዶ? ናብ ወግዓዊ ቻናል Frick Bingoን ጉጅለ ዘተኡን ክልቲኦም ተጸንበሩ፤ <b>10 ETB</b> ርኸቡ!\n\n📢 ቻናል ተጸንበሩ — 5 ETB\n👥 ጉጅለ ዘተ ተጸንበሩ — 5 ETB\n\n✅ ክልቲኦም ምስ ተጸንበርኩም፡ <b>10 ETB ተቐበሉ</b> ዝብል ጠውቑ። ኣባልነትኩም ብኣውቶማቲክ ክንረጋግጽ ኢና። ሽልማትኩም ናብ <b>Play Wallet</b> ይኣቱ!"
+        text: "🎁 <b>FRICK BINGO — ተጸንበሩን 10 ETB ርኸቡን!</b>\\n\\n🔥 ፍሉይ ሽልማት ትደልዩ ዶ? ናብ ወግዓዊ ቻናል Frick Bingoን ጉጅለ ዘተኡን ክልቲኦም ተጸንበሩ፤ <b>10 ETB</b> ርኸቡ!\\n\\n📢 ቻናል ተጸንበሩ — 5 ETB\\n👥 ጉጅለ ዘተ ተጸንበሩ — 5 ETB\\n\\n✅ ክልቲኦም ምስ ተጸንበርኩም፡ <b>10 ETB ተቐበሉ</b> ዝብል ጠውቑ። ኣባልነትኩም ብኣውቶማቲክ ክንረጋግጽ ኢና። ሽልማትኩም ናብ <b>Play Wallet</b> ይኣቱ!"
     }
 ];
-const JOIN_EARN_KEYBOARD = {
-    inline_keyboard: [
+const JOIN_EARN_REMINDER_INTERVAL_MS = 30 * 60 * 1000;
+const JOIN_EARN_TEXT_BY_LANGUAGE = Object.fromEntries(JOIN_EARN_LANGUAGE_WAVES.map(item => [item.key, item.text]));
+const JOIN_EARN_KEYBOARDS = {
+    en: { inline_keyboard: [
         [{ text: "📢 Join Channel", url: "https://t.me/frickbingo" }],
         [{ text: "👥 Join Chat Group", url: "https://t.me/Frickbingochat" }],
         [{ text: "🎁 CLAIM 10 ETB", callback_data: "claim_join_earn_10" }]
-    ]
+    ]},
+    am: { inline_keyboard: [
+        [{ text: "📢 ቻናሉን ይቀላቀሉ", url: "https://t.me/frickbingo" }],
+        [{ text: "👥 የውይይት ቡድኑን ይቀላቀሉ", url: "https://t.me/Frickbingochat" }],
+        [{ text: "🎁 10 ETB ይቀበሉ", callback_data: "claim_join_earn_10" }]
+    ]},
+    om: { inline_keyboard: [
+        [{ text: "📢 Chaanaalii makamaa", url: "https://t.me/frickbingo" }],
+        [{ text: "👥 Garee marii makamaa", url: "https://t.me/Frickbingochat" }],
+        [{ text: "🎁 10 ETB FUDHADHU", callback_data: "claim_join_earn_10" }]
+    ]},
+    ti: { inline_keyboard: [
+        [{ text: "📢 ቻናል ተጸንበሩ", url: "https://t.me/frickbingo" }],
+        [{ text: "👥 ጉጅለ ዘተ ተጸንበሩ", url: "https://t.me/Frickbingochat" }],
+        [{ text: "🎁 10 ETB ተቐበሉ", callback_data: "claim_join_earn_10" }]
+    ]}
 };
-async function runJoinEarnLanguageWaves() {
+
+// Preserve the existing one-time public posts to the channel and group.
+// These posts are separate from the targeted private reminders sent to players.
+async function runJoinEarnPublicLanguageWaves() {
     const stateKey = "join_earn_language_wave_index_v1";
     const nextAtKey = "join_earn_language_wave_next_at_v1";
     const state = db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(stateKey);
@@ -8293,29 +8320,16 @@ async function runJoinEarnLanguageWaves() {
     if (!Number.isInteger(index) || index < 0 || index >= JOIN_EARN_LANGUAGE_WAVES.length) return;
     const nextAt = Number(db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(nextAtKey)?.setting_value || 0);
     if (nextAt > Date.now()) {
-        setTimeout(runJoinEarnLanguageWaves, Math.min(nextAt - Date.now(), 60 * 60 * 1000));
+        setTimeout(runJoinEarnPublicLanguageWaves, Math.min(nextAt - Date.now(), 60 * 60 * 1000));
         return;
     }
     const wave = JOIN_EARN_LANGUAGE_WAVES[index];
-    const players = db.prepare("SELECT telegram_id FROM users WHERE telegram_id IS NOT NULL AND telegram_id != ''").all();
-    for (const player of players) {
-        try {
-            await bot.sendMessage(player.telegram_id, wave.text, {
-                parse_mode: "HTML",
-                disable_web_page_preview: true,
-                reply_markup: JOIN_EARN_KEYBOARD
-            });
-        } catch (error) {
-            console.error("JOIN & EARN PLAYER MESSAGE ERROR:", player.telegram_id, error.message);
-        }
-    }
-    // Also publish this language as a separate post in both Telegram spaces.
     for (const destination of ["@frickbingo", "@Frickbingochat"]) {
         try {
             await bot.sendMessage(destination, wave.text, {
                 parse_mode: "HTML",
                 disable_web_page_preview: true,
-                reply_markup: JOIN_EARN_KEYBOARD
+                reply_markup: JOIN_EARN_KEYBOARDS[wave.key]
             });
         } catch (error) {
             console.error("JOIN & EARN CHANNEL/GROUP MESSAGE ERROR:", destination, error.message);
@@ -8328,14 +8342,95 @@ async function runJoinEarnLanguageWaves() {
         const gapMs = 30 * 60 * 1000;
         db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
             .run(nextAtKey, String(Date.now() + gapMs));
-        setTimeout(runJoinEarnLanguageWaves, gapMs);
+        setTimeout(runJoinEarnPublicLanguageWaves, gapMs);
     } else {
         db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
             .run(nextAtKey, "0");
-        console.log("All four separate JOIN & EARN language waves have been sent.");
+        console.log("All four public JOIN & EARN language posts have been sent.");
     }
 }
-setTimeout(runJoinEarnLanguageWaves, 30000);
+
+// A failed Telegram membership lookup is treated as unknown, never as "not joined".
+// This prevents reminders being sent just because Telegram temporarily failed to verify.
+async function checkJoinEarnMembershipForReminder(telegramId) {
+    const results = await Promise.all(Object.entries(JOIN_REWARD_TARGETS).map(async ([type, target]) => {
+        try {
+            const member = await bot.getChatMember(target.chat, String(telegramId));
+            const joined = ["creator", "administrator", "member"].includes(member.status) ||
+                (member.status === "restricted" && member.is_member === true);
+            return [type, joined];
+        } catch (error) {
+            console.error("JOIN & EARN REMINDER MEMBERSHIP CHECK ERROR:", type, telegramId, error.message);
+            return [type, null];
+        }
+    }));
+    const membership = Object.fromEntries(results);
+    if (membership.channel === null || membership.group === null) return null;
+    return membership;
+}
+
+let joinEarnReminderSchedulerRunning = false;
+async function runJoinEarnPlayerReminders() {
+    if (!bot || joinEarnReminderSchedulerRunning) return;
+    joinEarnReminderSchedulerRunning = true;
+    try {
+        const now = Date.now();
+        const duePlayers = db.prepare(`
+            SELECT u.id, u.telegram_id, u.language, s.last_sent_at
+            FROM users u
+            LEFT JOIN join_reward_reminder_state s ON s.user_id = u.id
+            WHERE u.telegram_id IS NOT NULL
+              AND u.telegram_id != ''
+              AND s.completed_at IS NULL
+              AND (s.last_sent_at IS NULL OR s.last_sent_at <= ?)
+            ORDER BY u.id ASC
+        `).all(now - JOIN_EARN_REMINDER_INTERVAL_MS);
+
+        for (const player of duePlayers) {
+            const membership = await checkJoinEarnMembershipForReminder(player.telegram_id);
+            if (!membership) continue;
+
+            if (membership.channel && membership.group) {
+                db.prepare(`
+                    INSERT INTO join_reward_reminder_state (user_id, completed_at)
+                    VALUES (?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET completed_at = COALESCE(join_reward_reminder_state.completed_at, excluded.completed_at)
+                `).run(player.id, now);
+                console.log("JOIN & EARN reminders stopped: both memberships confirmed for", player.telegram_id);
+                continue;
+            }
+
+            const language = normalizeLanguage(player.language);
+            const reminderText = JOIN_EARN_TEXT_BY_LANGUAGE[language] || JOIN_EARN_TEXT_BY_LANGUAGE.en;
+            const keyboard = JOIN_EARN_KEYBOARDS[language] || JOIN_EARN_KEYBOARDS.en;
+
+            // Record the attempt first so a blocked/unreachable bot chat is not retried every minute.
+            db.prepare(`
+                INSERT INTO join_reward_reminder_state (user_id, last_sent_at)
+                VALUES (?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET last_sent_at = excluded.last_sent_at
+            `).run(player.id, now);
+
+            try {
+                await bot.sendMessage(player.telegram_id, reminderText, {
+                    parse_mode: "HTML",
+                    disable_web_page_preview: true,
+                    reply_markup: keyboard
+                });
+            } catch (error) {
+                console.error("JOIN & EARN PLAYER REMINDER ERROR:", player.telegram_id, error.message);
+            }
+        }
+    } catch (error) {
+        console.error("JOIN & EARN PLAYER REMINDER SCHEDULER ERROR:", error);
+    } finally {
+        joinEarnReminderSchedulerRunning = false;
+    }
+}
+
+setTimeout(runJoinEarnPublicLanguageWaves, 30000);
+setTimeout(runJoinEarnPlayerReminders, 30000);
+setInterval(runJoinEarnPlayerReminders, 60 * 1000);
 
 bot.setMyCommands([
     { command: "start", description: "🚀 Start Frick Bingo" },
