@@ -6709,7 +6709,23 @@ function applyAppLanguage(language) {
     const dailyBonusButtonForRefresh = document.getElementById("dailyBonusBtn");
     if (dailyBonusButtonForRefresh) loadDailyBonusStatus();
     const joinRewardsPanelForRefresh = document.getElementById("joinRewardsPanel");
-    if (joinRewardsPanelForRefresh) loadJoinRewardStatus();
+    if (joinRewardsPanelForRefresh) {
+        const joinTitle = joinRewardsPanelForRefresh.querySelector(".content-title");
+        const joinDescription = joinRewardsPanelForRefresh.querySelector("div[style*='line-height']");
+        if (joinTitle) joinTitle.textContent = uiText("joinEarnTitle");
+        if (joinDescription) joinDescription.textContent = uiText("joinEarnDescription");
+        const channelLabel = document.getElementById("joinChannelReward");
+        const groupLabel = document.getElementById("joinGroupReward");
+        const channelLink = document.getElementById("joinChannelLink");
+        const groupLink = document.getElementById("joinGroupLink");
+        const verifyButton = joinRewardsPanelForRefresh.querySelector("button[onclick='loadJoinRewardStatus()']");
+        if (channelLabel) channelLabel.textContent = uiText("joinChannelLabel");
+        if (groupLabel) groupLabel.textContent = uiText("joinGroupLabel");
+        if (channelLink) channelLink.textContent = uiText("joinChannelButton");
+        if (groupLink) groupLink.textContent = uiText("joinGroupButton");
+        if (verifyButton) verifyButton.textContent = uiText("joinVerify");
+        loadJoinRewardStatus();
+    }
     const luckyBonusButtonForRefresh = document.getElementById("eightHourBonusBtn");
     if (luckyBonusButtonForRefresh) loadEightHourBonusStatus();
 
@@ -7108,7 +7124,7 @@ async function loadJoinRewardStatus() {
     if (!status || !channelButton || !groupButton) return;
     channelButton.disabled = true;
     groupButton.disabled = true;
-    status.textContent = "Checking your Telegram channel and group membership...";
+    status.textContent = uiText("joinChecking");
     try {
         const data = await apiFetch("/api/join-rewards/status");
         if (!data || data.success !== true) throw new Error(data?.error || "Could not verify membership.");
@@ -7119,12 +7135,12 @@ async function loadJoinRewardStatus() {
             label.textContent = (type === "channel" ? "📢 Channel" : "👥 Chat group") + ": " +
                 (reward.claimed ? "✅ 5 ETB claimed" : reward.joined ? "✅ Joined — 5 ETB ready" : "Join to earn 5 ETB");
             button.disabled = !reward.joined || reward.claimed;
-            button.textContent = reward.claimed ? "CLAIMED ✓" : reward.joined ? "CLAIM 5 ETB" : "JOIN FIRST";
+            button.textContent = reward.claimed ? uiText("joinClaimed") : reward.joined ? uiText("joinClaimButton") : uiText("joinFirst");
         }
-        status.textContent = "Earned " + data.totalEarned + " / 10 ETB. Rewards are credited only to your Play Wallet.";
+        status.textContent = uiText("joinEarned", { amount: data.totalEarned });
     } catch (error) {
         console.error("JOIN REWARDS STATUS ERROR:", error);
-        status.textContent = error.message || "Could not verify membership. Try again.";
+        status.textContent = uiText("joinError");
     }
 }
 
@@ -7141,15 +7157,15 @@ async function claimJoinReward(type) {
         });
         if (!data || data.success !== true) throw new Error(data?.error || "Could not claim reward.");
         await refreshBalance();
-        showToast(data.claimed ? "5 ETB added to Play Wallet!" : "This reward was already claimed.");
+        showToast(data.claimed ? uiText("joinAdded") : uiText("joinAlready"));
         haptic(data.claimed ? "success" : "error");
         await loadJoinRewardStatus();
     } catch (error) {
         console.error("JOIN REWARD CLAIM ERROR:", error);
-        button.textContent = "TRY AGAIN";
+        button.textContent = uiText("tryAgain");
         button.disabled = false;
         const status = document.getElementById("joinRewardsStatus");
-        if (status) status.textContent = error.message || "Could not claim reward. Join first and try again.";
+        if (status) status.textContent = uiText("joinError");
         haptic("error");
     }
 }
