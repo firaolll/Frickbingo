@@ -1606,10 +1606,22 @@ function playerText(telegramId, key, values = {}) {
             ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0991929790"
         },
         depositEnter: {
-            en: "2. After sending the money, tap OK and enter the amount you sent (minimum {min} ETB).",
-            am: "2. ገንዘቡን ከላኩ በኋላ OK ይጫኑና የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
-            om: "2. Erga maallaqa ergtanii booda OK tuqaa, achiis maallaqa ergitan galchaa (xiqqaate {min} ETB).",
-            ti: "2. ድሕሪ ገንዘብ ምስዳድኩም OK ጠውቑ፣ ድሕሪኡ ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
+            en: "2. Copy the phone number using the button, then tap Continue and enter the amount you sent (minimum {min} ETB).",
+            am: "2. ከታች ያለውን ቁልፍ በመጫን ስልክ ቁጥሩን ኮፒ ያድርጉ፤ ከዚያ Continue በመጫን የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
+            om: "2. Lakkoofsa bilbilaa buttoniin copy godhaa; achiis Continue tuqaa fi maallaqa ergitan galchaa (xiqqaate {min} ETB).",
+            ti: "2. ቁጽሪ ተሌፎን ብኣብ ታሕቲ ዘሎ ቁልፊ ቅዳሕዎ፤ ድሕሪኡ Continue ጠውቑ እሞ ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
+        },
+        depositCopyPhone: {
+            en: "📋 Copy phone number",
+            am: "📋 የስልክ ቁጥሩን ኮፒ ያድርጉ",
+            om: "📋 Lakkoofsa bilbilaa copy godhaa",
+            ti: "📋 ቁጽሪ ተሌፎን ቅዳሕ",
+        },
+        depositContinue: {
+            en: "Continue",
+            am: "ቀጥል",
+            om: "Itti fufi",
+            ti: "ቀጽል"
         },
         depositEnterAmount: {
             en: "💰 Enter the amount you sent. Minimum deposit: {min} ETB.",
@@ -9892,7 +9904,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         await sendBotMessage(chatId, messages[language], { reply_markup: buildPlayerReplyKeyboard(query.from.id) });
         return true;
     }
-    if (data === "deposit_account_ok") {
+    if (data === "deposit_account_ok" || data === "deposit_continue") {
         const state = userState[chatId];
         if (!state || state.step !== "deposit_wait_ok") {
             await bot.answerCallbackQuery(query.id, { text: "እባክዎ አዲስ የተቀማጭ ጥያቄ ይጀምሩ።", show_alert: true });
@@ -9909,12 +9921,15 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         if (flow === "deposit_method") {
             userState[chatId] = { step: "deposit_wait_ok", paymentMethod: method };
             const accountInstructions = playerText(query.from.id, "depositAccountInfo", { method });
-            const okKeyboard = { reply_markup: { inline_keyboard: [[{ text: "OK", callback_data: "deposit_account_ok" }]] } };
+            const depositKeyboard = { reply_markup: { inline_keyboard: [
+                [{ text: playerText(query.from.id, "depositCopyPhone"), copy_text: { text: "0991929790" } }],
+                [{ text: playerText(query.from.id, "depositContinue"), callback_data: "deposit_continue" }]
+            ] } };
             try {
-                await bot.sendPhoto(chatId, path.join(__dirname, "public", "telebirr-logo.webp"), { caption: accountInstructions, reply_markup: okKeyboard.reply_markup });
+                await bot.sendPhoto(chatId, path.join(__dirname, "public", "telebirr-logo.webp"), { caption: accountInstructions, reply_markup: depositKeyboard.reply_markup });
             } catch (photoError) {
                 console.error("PLAYER TELEBIRR DEPOSIT LOGO ERROR:", photoError.message);
-                await sendBotMessage(chatId, accountInstructions, okKeyboard);
+                await sendBotMessage(chatId, accountInstructions, depositKeyboard);
             }
         } else {
             userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
