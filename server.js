@@ -9801,7 +9801,10 @@ Pending ወይም rejected deposits አይቆጠሩም።`
                     ? `@${msg.from.username}`
                     : "No username";
 
-                await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST
+                await notifyAdmins(`🔴🟥━━━━━━━━━━━━━━━━━━
+❤️ NEW WITHDRAWAL REQUEST
+🔴 WITHDRAWAL • BOT
+━━━━━━━━━━━━━━━━━━
 
 🆔 Request ID: ${withdrawalId}
 👤 Name: ${user.first_name || msg.from.first_name || ""}
@@ -9964,8 +9967,12 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
 
             // Send deposit to admin
-            await notifyAdminsWithTelebirrLogo(`💰 NEW DEPOSIT
+            await notifyAdminsWithTelebirrLogo(`🟢🟩━━━━━━━━━━━━━━━━━━
+💚 NEW DEPOSIT REQUEST
+🟢 DEPOSIT • BOT
+━━━━━━━━━━━━━━━━━━
 
+🆔 Request ID: ${depositId}
 👤 User: ${user.first_name || ""}
 🆔 የTelegram መለያ፦ ${user.telegram_id}
 
