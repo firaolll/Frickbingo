@@ -3,7 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const TelegramBot = require("node-telegram-bot-api");
 const Database = require("better-sqlite3");
-const crypእስከ = require("crypእስከ");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
@@ -481,15 +481,15 @@ function getSelectedStakeTotal(matchId) {
           AND TRIM(card_numbers) != '[]'
     `).all(matchId);
 
-    return games.reduce((እስከtal, game) => {
+    return games.reduce((total, game) => {
         let selectedCards = [];
         try {
             selectedCards = JSON.parse(game.card_numbers || "[]");
         } catch (error) {
             selectedCards = [];
         }
-        if (!Array.isArray(selectedCards) || selectedCards.length === 0) return እስከtal;
-        return እስከtal + Number(game.stake || 0) * selectedCards.length;
+        if (!Array.isArray(selectedCards) || selectedCards.length === 0) return total;
+        return total + Number(game.stake || 0) * selectedCards.length;
     }, 0);
 }
 
@@ -527,12 +527,12 @@ const MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL = 50;
 
 function getApprovedDepositTotal(userId) {
     const row = db.prepare(`
-        SELECT COALESCE(SUM(amount), 0) AS እስከtal
+        SELECT COALESCE(SUM(amount), 0) AS total
         FROM deposits
         WHERE user_id = ?
           AND LOWER(status) = 'approved'
     `).get(userId);
-    return num(row?.እስከtal || 0);
+    return num(row?.total || 0);
 }
 
 function findActiveMatch(stake) {
@@ -592,14 +592,14 @@ try {
     `);
 
     console.log(
-        "✅ Added generated_cards column እስከ games"
+        "✅ Added generated_cards column to games"
     );
 
 } catch(error) {
 
     if (
         !String(error.message)
-            .እስከLowerCase()
+            .toLowerCase()
             .includes("duplicate column")
     ) {
 
@@ -973,7 +973,7 @@ function processPlayingMatches(){
                         currentMatch.status !== "PLAYING" ||
                         Number(currentMatch.paid) === 1
                     ) {
-                        return { cancelled: false, refundedPlayers: 0, እስከtalRefund: 0 };
+                        return { cancelled: false, refundedPlayers: 0, totalRefund: 0 };
                     }
 
                     const games = db.prepare(`
@@ -983,7 +983,7 @@ function processPlayingMatches(){
                     `).all(matchId);
 
                     let refundedPlayers = 0;
-                    let እስከtalRefund = 0;
+                    let totalRefund = 0;
 
                     for (const game of games) {
                         const playRefund = num(Math.max(0, Number(game.play_spent || 0)));
@@ -1000,11 +1000,11 @@ function processPlayingMatches(){
                             `).run(playRefund, mainRefund, game.user_id);
 
                             if (credit.changes !== 1) {
-                                throw new Error(`Could not refund game ${game.id} እስከ user ${game.user_id}`);
+                                throw new Error(`Could not refund game ${game.id} to user ${game.user_id}`);
                             }
 
                             refundedPlayers += 1;
-                            እስከtalRefund = num(እስከtalRefund + refundTotal);
+                            totalRefund = num(totalRefund + refundTotal);
                         }
 
                         db.prepare(`
@@ -1039,7 +1039,7 @@ function processPlayingMatches(){
                         throw new Error(`Could not safely cancel unfinished match ${matchId}`);
                     }
 
-                    return { cancelled: true, refundedPlayers, እስከtalRefund };
+                    return { cancelled: true, refundedPlayers, totalRefund };
                 });
 
                 try {
@@ -1348,7 +1348,7 @@ function processExpiredWinnerClaimWindows() {
             // Do not disqualify players who are offline when this short
             // claim window expires. Keep every unclaimed game PLAYING so
             // the owner can reconnect and submit a claim against the full
-            // called-ball hisእስከry. The server validates the card again
+            // called-ball history. The server validates the card again
             // in /api/game/finish, and payout remains locked after paid=1.
 
             // Continue calling balls for the remaining active players.
@@ -1426,7 +1426,7 @@ const dataCheckString =
         .join("\n");  
 
 const secretKey =  
-    crypእስከ  
+    crypto  
         .createHmac(  
             "sha256",  
             "WebAppData"  
@@ -1435,7 +1435,7 @@ const secretKey =
         .digest();  
 
 const calculatedHash =  
-    crypእስከ  
+    crypto  
         .createHmac(  
             "sha256",  
             secretKey  
@@ -1453,7 +1453,7 @@ if (
 }  
 
 if (  
-    !crypእስከ.timingSafeEqual(  
+    !crypto.timingSafeEqual(  
         Buffer.from(calculatedHash),  
         Buffer.from(hash)  
     )  
@@ -1599,7 +1599,7 @@ function playerText(telegramId, key, values = {}) {
             ti: "ኣገባብ ክፍሊት ተቐማጢ ምረጹ:"
         },
         depositAccountInfo: {
-            en: "1. Send your deposit እስከ this {method} account:\n\nName: Firaol\nPhone: 0948437921",
+            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921",
             am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921",
             om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921",
             ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921"
@@ -1611,7 +1611,7 @@ function playerText(telegramId, key, values = {}) {
             ti: "2. ድሕሪ ገንዘብ ምስዳድኩም OK ጠውቑ፣ ድሕሪኡ ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
         },
         depositSend: {
-            en: "1. Send your deposit እስከ this {method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum {min} ETB).",
+            en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum {min} ETB).",
             am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921\n\n2. የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
             om: "1. Maallaqa keessan gara herrega {method} kanaatti ergaa:\n\nMaqaa: Firaol\nBilbila: 0948437921\n\n2. Maallaqa ergitan galchaa (xiqqaate {min} ETB).",
             ti: "1. ተቐማጢ ገንዘብኩም ናብዚ {method} ሕሳብ ስደዱ፦\n\nስም፦ Firaol\nተሌፎን፦ 0948437921\n\n2. ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
@@ -1641,7 +1641,7 @@ function playerText(telegramId, key, values = {}) {
             ti: "❌ ኣካውንት ተጻዋታይ ኣይተረኽበን። /start ተጠቀሙ።"
         },
         depositReceived: {
-            en: "✅ Your deposit request has been received.\n\n💰 መጠን፦ {amount} ETB\n📌 Status: PENDING\n\n⏳ The amount will be added እስከ your Play Wallet after admin approval.",
+            en: "✅ Your deposit request has been received.\n\n💰 መጠን፦ {amount} ETB\n📌 Status: PENDING\n\n⏳ The amount will be added to your Play Wallet after admin approval.",
             am: "✅ የተቀማጭ ጥያቄዎ ደርሶናል።\n\n💰 መጠን፦ {amount} ETB\n📌 ሁኔታ፦ በመጠባበቅ ላይ\n\n⏳ አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
             om: "✅ Gaaffiin maallaqa galchuu keessan nu gaheera.\n\n💰 Baay’ina: {amount} ETB\n📌 Haala: EEGGAA JIRA\n\n⏳ Erga admin mirkaneessee booda Play Wallet keessan keessa seena.",
             ti: "✅ ሕቶ ተቐማጢኹም ተቐቢልናዮ።\n\n💰 መጠን፦ {amount} ETB\n📌 ኩነታት፦ ይጽበ ኣሎ\n\n⏳ ኣማሓዳሪ ምስ ኣጽደቖ ገንዘብ ናብ Play Wallet ይኣቱ።"
@@ -1653,7 +1653,7 @@ function playerText(telegramId, key, values = {}) {
 }
 const LANGUAGE_NAMES = { en: "English", am: "አማርኛ", om: "Afaan Oromoo", ti: "ትግርኛ" };
 function normalizeLanguage(value) {
-    const code = String(value || "en").እስከLowerCase();
+    const code = String(value || "en").toLowerCase();
     return SUPPORTED_LANGUAGES.includes(code) ? code : "en";
 }
 function setPlayerLanguage(telegramId, language) {
@@ -1703,7 +1703,7 @@ res.json({
         success: true,  
         status: "OK",  
         database: "connected",  
-        time: new Date().እስከISOString()  
+        time: new Date().toISOString()  
     });  
 
 }
@@ -1730,11 +1730,11 @@ function getEthiopiaMondayKey(date = new Date()) {
     const localDate = new Date(Date.UTC(year, month - 1, day));
     const weekday = localDate.getUTCDay();
     localDate.setUTCDate(localDate.getUTCDate() - ((weekday + 6) % 7));
-    return localDate.እስከISOString().slice(0, 10);
+    return localDate.toISOString().slice(0, 10);
 }
 
 function ethiopiaMidnightUtc(dateKey) {
-    return new Date(dateKey + "T00:00:00+03:00").እስከISOString().replace("T", " ").slice(0, 19);
+    return new Date(dateKey + "T00:00:00+03:00").toISOString().replace("T", " ").slice(0, 19);
 }
 
 function getPreviousEthiopiaWeek() {
@@ -1743,9 +1743,9 @@ function getPreviousEthiopiaWeek() {
     const start = new Date(Date.UTC(year, month - 1, day - 7));
     const end = new Date(Date.UTC(year, month - 1, day - 1));
     return {
-        weekStart: start.እስከISOString().slice(0, 10),
-        weekEnd: end.እስከISOString().slice(0, 10),
-        startUtc: ethiopiaMidnightUtc(start.እስከISOString().slice(0, 10)),
+        weekStart: start.toISOString().slice(0, 10),
+        weekEnd: end.toISOString().slice(0, 10),
+        startUtc: ethiopiaMidnightUtc(start.toISOString().slice(0, 10)),
         endUtc: ethiopiaMidnightUtc(currentMonday)
     };
 }
@@ -1771,8 +1771,8 @@ function buildWeeklyLeaderboard(startUtc, endUtc) {
 }
 
 function finalizeWeeklyCompetition(week) {
-    const existing = db.prepare("SELECT COUNT(*) AS እስከtal FROM weekly_competition_results WHERE week_start = ?").get(week.weekStart);
-    if (existing.እስከtal > 0) return;
+    const existing = db.prepare("SELECT COUNT(*) AS total FROM weekly_competition_results WHERE week_start = ?").get(week.weekStart);
+    if (existing.total > 0) return;
     const standings = buildWeeklyLeaderboard(week.startUtc, week.endUtc);
     const rewards = [200, 150, 100, 50, 30];
     const insert = db.prepare(`
@@ -1798,7 +1798,7 @@ async function announceWeeklyCompetition() {
     const lines = rows.length
         ? rows.map(row => `${row.rank}. ${row.player_name} — ${row.games_played} games — ${row.reward} ETB`).join("\n")
         : "በዚህ ሳምንት ብቁ የሆኑ የተጠናቀቁ ጨዋታዎች የሉም።";
-    const message = `🏆 <b>FRICK BINGO — የሳምንቱ ምርጥ ተጫዋች</b>\n📅 ${week.weekStart} እስከ ${week.weekEnd} (የኢትዮጵያ ሰዓት)\n\n${lines}\n\n💰 Rewards are credited እስከ Play Balance. Claim your weekly prize in the Wallet section.\n\nየሳምንቱ ጠቅላላ ሽልማት፦ 530 ETB`;
+    const message = `🏆 <b>FRICK BINGO — የሳምንቱ ምርጥ ተጫዋች</b>\n📅 ${week.weekStart} to ${week.weekEnd} (የኢትዮጵያ ሰዓት)\n\n${lines}\n\n💰 ሽልማቶች ወደ የጨዋታ ዋሌት ይገባሉ። የሳምንቱን ሽልማት ከዋሌት ክፍል ይቀበሉ።\n\nየሳምንቱ ጠቅላላ ሽልማት፦ 530 ETB`;
     let sent = false;
     try {
         await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML" });
@@ -1807,7 +1807,7 @@ async function announceWeeklyCompetition() {
         console.error("WEEKLY CHANNEL ANNOUNCEMENT ERROR:", error.message);
     }
     // Admins receive payment requests only. Weekly/game/promotional notices
-    // stay in the player channel and are never sent እስከ admin private chats.
+    // stay in the player channel and are never sent to admin private chats.
     if (sent) db.prepare("INSERT OR IGNORE INTO weekly_competition_announcements (week_start) VALUES (?)").run(week.weekStart);
 }
 
@@ -1866,15 +1866,15 @@ app.post("/api/lucky-spin/spin", auth, (req,res)=>{
             const players=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
             const wonSoFar=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_winners WHERE event_id=?").get(event.id).count;
             const chance=wonSoFar>=10?0:Math.min(1,10/Math.max(1,players));
-            const won=crypእስከ.randomInt(10000)<Math.floor(chance*10000);
-            const reward=won?crypእስከ.randomInt(5,21):0;
+            const won=crypto.randomInt(10000)<Math.floor(chance*10000);
+            const reward=won?crypto.randomInt(5,21):0;
             const result=won?"WIN":"NO_WIN";
             db.prepare("INSERT INTO lucky_spin_spins (event_id,user_id,result,reward) VALUES (?,?,?,?)").run(event.id,req.user.id,result,reward);
             if(won){
                 db.prepare("INSERT INTO lucky_spin_winners (event_id,user_id,reward) VALUES (?,?,?)").run(event.id,req.user.id,reward);
                 db.prepare("UPDATE users SET play_balance=play_balance+? WHERE id=?").run(reward,req.user.id);
             }
-            return {result,reward,alreadySpun:false,እስከtalPlayers:players,winnerCount:wonSoFar+(won?1:0),winChance:Math.round(chance*100)};
+            return {result,reward,alreadySpun:false,totalPlayers:players,winnerCount:wonSoFar+(won?1:0),winChance:Math.round(chance*100)};
         })();
         const spun=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
         const entrants=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
@@ -2000,7 +2000,7 @@ function claimEightHourBonus(user, roundKey, now = Date.now()) {
     const round = db.prepare("SELECT * FROM eight_hour_bonus_rounds WHERE round_key = ?").get(String(roundKey));
     if (!round || now < round.opens_at || now >= round.expires_at) return { claimed: false, reason: "closed" };
     const result = db.transaction(() => {
-        const winners = db.prepare("SELECT COUNT(*) AS እስከtal FROM eight_hour_bonus_claims WHERE round_key = ?").get(round.round_key).እስከtal;
+        const winners = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?").get(round.round_key).total;
         if (winners >= EIGHT_HOUR_BONUS_MAX_WINNERS) return { claimed: false, reason: "full" };
         const inserted = db.prepare(`
             INSERT OR IGNORE INTO eight_hour_bonus_claims (round_key, user_id, telegram_id, amount)
@@ -2014,10 +2014,10 @@ function claimEightHourBonus(user, roundKey, now = Date.now()) {
     return { ...result, round };
 }
 
-// Expire only new daily 10 ETB claims that were not used እስከ play on their claim date.
-// Game timestamps are sእስከred in UTC, so +3 hours converts them እስከ Ethiopia calendar time.
+// Expire only new daily 10 ETB claims that were not used to play on their claim date.
+// Game timestamps are stored in UTC, so +3 hours converts them to Ethiopia calendar time.
 function expireUnusedDailyBonuses() {
-    const እስከday = getEthiopiaDateKey();
+    const today = getEthiopiaDateKey();
     const pending = db.prepare(`
         SELECT c.id, c.user_id, c.amount
         FROM daily_bonus_claims c
@@ -2029,7 +2029,7 @@ function expireUnusedDailyBonuses() {
               WHERE g.user_id = c.user_id
                 AND date(g.created_at, '+3 hours') = c.claim_date
           )
-    `).all(እስከday);
+    `).all(today);
     if (!pending.length) return 0;
     return db.transaction(() => {
         const markExpired = db.prepare("UPDATE daily_bonus_claims SET expired_at = CURRENT_TIMESTAMP WHERE id = ? AND expired_at IS NULL");
@@ -2056,10 +2056,10 @@ setInterval(() => {
 app.get("/api/daily-bonus/status", auth, (req, res) => {
     try {
         expireUnusedDailyBonuses();
-        const እስከday = getEthiopiaDateKey();
+        const today = getEthiopiaDateKey();
         const claim = db.prepare("SELECT amount, created_at FROM daily_bonus_claims WHERE user_id = ? AND claim_date = ?")
-            .get(req.user.id, እስከday);
-        return res.json({ success: true, bonus: DAILY_LOGIN_BONUS, claimDate: እስከday,
+            .get(req.user.id, today);
+        return res.json({ success: true, bonus: DAILY_LOGIN_BONUS, claimDate: today,
             claimed: Boolean(claim), claimedAt: claim?.created_at || null, timezone: "Africa/Addis_Ababa" });
     } catch (error) {
         console.error("DAILY LOGIN BONUS STATUS ERROR:", error);
@@ -2070,12 +2070,12 @@ app.get("/api/daily-bonus/status", auth, (req, res) => {
 app.post("/api/daily-bonus/claim", auth, (req, res) => {
     try {
         expireUnusedDailyBonuses();
-        const እስከday = getEthiopiaDateKey();
+        const today = getEthiopiaDateKey();
         const result = db.transaction(() => {
             const inserted = db.prepare(`
                 INSERT OR IGNORE INTO daily_bonus_claims (user_id, claim_date, amount, expire_if_unplayed)
                 VALUES (?, ?, ?, 1)
-            `).run(req.user.id, እስከday, DAILY_LOGIN_BONUS);
+            `).run(req.user.id, today, DAILY_LOGIN_BONUS);
             if (inserted.changes !== 1) return { claimed: false, reason: "already" };
             db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
                 .run(DAILY_LOGIN_BONUS, req.user.id);
@@ -2083,21 +2083,21 @@ app.post("/api/daily-bonus/claim", auth, (req, res) => {
         })();
         const user = db.prepare("SELECT balance, play_balance FROM users WHERE id = ?").get(req.user.id);
         return res.json({ success: true, ...result, bonus: result.claimed ? DAILY_LOGIN_BONUS : 0,
-            mainBalance: num(user.balance), playBalance: num(user.play_balance), claimDate: እስከday });
+            mainBalance: num(user.balance), playBalance: num(user.play_balance), claimDate: today });
     } catch (error) {
         console.error("DAILY LOGIN BONUS CLAIM ERROR:", error);
         return res.status(500).json({ success: false, error: "Could not claim daily bonus." });
     }
 });
 
-// Separate 8-hour lucky-player event. The Mini App butእስከn opens the bot;
-// only the Telegram bot's time-limited claim butእስከn awards this bonus.
+// Separate 8-hour lucky-player event. The Mini App button opens the bot;
+// only the Telegram bot's time-limited claim button awards this bonus.
 app.get("/api/eight-hour-bonus/status", auth, async (req, res) => {
     try {
         const now = Date.now();
         const round = getEightHourBonusRound(now);
-        const winnerCount = db.prepare("SELECT COUNT(*) AS እስከtal FROM eight_hour_bonus_claims WHERE round_key = ?")
-            .get(round.round_key).እስከtal;
+        const winnerCount = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?")
+            .get(round.round_key).total;
         const claim = db.prepare("SELECT 1 FROM eight_hour_bonus_claims WHERE round_key = ? AND user_id = ?")
             .get(round.round_key, req.user.id);
         const botUsername = await getBotUsername();
@@ -2121,13 +2121,13 @@ app.get("/api/weekly-rewards/status", auth, (req, res) => {
     try {
         const currentMonday = getEthiopiaMondayKey();
         const [y, m, d] = currentMonday.split("-").map(Number);
-        const priorMonday = new Date(Date.UTC(y, m - 1, d - 7)).እስከISOString().slice(0, 10);
-        const priorSunday = new Date(Date.UTC(y, m - 1, d - 1)).እስከISOString().slice(0, 10);
+        const priorMonday = new Date(Date.UTC(y, m - 1, d - 7)).toISOString().slice(0, 10);
+        const priorSunday = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
         const activeWeek = {
             weekStart: currentMonday,
-            weekEnd: new Date(Date.UTC(y, m - 1, d + 6)).እስከISOString().slice(0, 10),
+            weekEnd: new Date(Date.UTC(y, m - 1, d + 6)).toISOString().slice(0, 10),
             startUtc: ethiopiaMidnightUtc(currentMonday),
-            endUtc: ethiopiaMidnightUtc(new Date(Date.UTC(y, m - 1, d + 7)).እስከISOString().slice(0, 10))
+            endUtc: ethiopiaMidnightUtc(new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10))
         };
         const liveLeaderboard = buildWeeklyLeaderboard(activeWeek.startUtc, activeWeek.endUtc);
         const previousWeek = { weekStart: priorMonday, weekEnd: priorSunday };
@@ -2200,7 +2200,7 @@ app.post("/api/weekly-rewards/claim", auth, (req, res) => {
 // HISTORY
 // ======================================================
 app.get(
-    "/api/hisእስከry",
+    "/api/history",
     auth,
     (req, res) => {
 
@@ -2238,7 +2238,7 @@ app.get(
 
             res.json({
                 success: true,
-                hisእስከry: rows
+                history: rows
             });
 
         }catch(error){
@@ -2281,7 +2281,7 @@ const rows =
                         END  
                     ),  
                     0  
-                ) AS እስከtal_prize  
+                ) AS total_prize  
 
             FROM users u  
 
@@ -2293,7 +2293,7 @@ const rows =
             HAVING COUNT(DISTINCT CASE WHEN g.result = 'WIN' THEN g.match_id END) > 0
 
             ORDER BY wins DESC,
-                     እስከtal_prize DESC,
+                     total_prize DESC,
                      u.id ASC  
 
             LIMIT 10  
@@ -2518,7 +2518,7 @@ app.post("/api/match/create", auth, (req, res) => {
 
         const matchStatus = String(
             match.status || ""
-        ).እስከUpperCase();
+        ).toUpperCase();
 
         // A player who already joined cannot change, remove, or add cards
         // after the round starts. Return their original server-owned cards.
@@ -2596,7 +2596,7 @@ const playerCount = db.prepare(`
 
             return res.json({
                 success: true,
-                spectaእስከr: true,
+                spectator: true,
                 matchId,
                 gameId: matchId,
                 sharedGameId: matchId,
@@ -2607,7 +2607,7 @@ const playerCount = db.prepare(`
                 countdown: getMatchCountdown(match),
                 cardNumbers: [],
                 generatedCards: {},
-                message: "Match already started. Watching as spectaእስከr."
+                message: "Match already started. Watching as spectator."
             });
         }
 
@@ -2669,14 +2669,14 @@ console.log(
                 );
 
 
-            const እስከtalBalance =
+            const totalBalance =
                 num(
                     Number(user.balance || 0) +
                     Number(user.play_balance || 0)
                 );
 
 
-            if (እስከtalBalance < cost) {
+            if (totalBalance < cost) {
 
                 return res.status(400).json({
                     success: false,
@@ -2878,9 +2878,9 @@ console.log(
                     num(stake * removedCards),
                     Math.max(0, oldPlaySpent) + Math.max(0, oldMainSpent)
                 );
-                const እስከtalSpent = Math.max(0, oldPlaySpent) + Math.max(0, oldMainSpent);
-                const playRefund = እስከtalSpent > 0
-                    ? num(Math.min(Math.max(0, oldPlaySpent), refund * oldPlaySpent / እስከtalSpent))
+                const totalSpent = Math.max(0, oldPlaySpent) + Math.max(0, oldMainSpent);
+                const playRefund = totalSpent > 0
+                    ? num(Math.min(Math.max(0, oldPlaySpent), refund * oldPlaySpent / totalSpent))
                     : 0;
                 const mainRefund = num(Math.min(Math.max(0, oldMainSpent), refund - playRefund));
 
@@ -2990,7 +2990,7 @@ console.log(
                         ) {
 
                             throw new Error(
-                                "Failed እስከ refund card cost."
+                                "Failed to refund card cost."
                             );
 
                         }
@@ -3111,7 +3111,7 @@ console.log(
                 }
 
 
-                const እስከtalBalance =
+                const totalBalance =
                     num(
                         Number(
                             user.balance || 0
@@ -3123,7 +3123,7 @@ console.log(
 
 
                 if (
-                    እስከtalBalance <
+                    totalBalance <
                     additionalCost
                 ) {
 
@@ -3628,7 +3628,7 @@ const playerCount = db.prepare(`
             success: false,
 
             error:
-                "Failed እስከ create/join match"
+                "Failed to create/join match"
 
         });
 
@@ -3728,7 +3728,7 @@ let winnerCards = [];
 
 
 if (
-    String(match.status || "").እስከUpperCase() ===
+    String(match.status || "").toUpperCase() ===
     "CLAIM_WINDOW"
 ) {
 
@@ -3925,9 +3925,9 @@ winnerCards.push({
 
 }
 
-if (String(match.status || "").እስከUpperCase() === "FINISHED") {
-    // Use persisted winner and prize records for the final result shown እስከ
-    // winners, other players, and spectaእስከrs.
+if (String(match.status || "").toUpperCase() === "FINISHED") {
+    // Use persisted winner and prize records for the final result shown to
+    // winners, other players, and spectators.
     let finishedCalledBalls = [];
     try {
         finishedCalledBalls = match.called_balls
@@ -3981,7 +3981,7 @@ if (String(match.status || "").እስከUpperCase() === "FINISHED") {
     }
 }
 
-if (String(match.status || "").እስከUpperCase() === "CLAIM_WINDOW" && winnerCards.length) {
+if (String(match.status || "").toUpperCase() === "CLAIM_WINDOW" && winnerCards.length) {
     const currentWinnerUsers = new Set(winnerCards.map(winner => String(winner.userId)));
     const estimatedShare = Math.floor(
         livePrizePool / currentWinnerUsers.size
@@ -4032,7 +4032,7 @@ const activePlayerCount = new Set(
 
 console.log("👥 ACTIVE PLAYER COUNT:", {
     matchId,
-    እስከtalGameRecords: players.length,
+    totalGameRecords: players.length,
     activePlayerCount
 });
 
@@ -4209,7 +4209,7 @@ app.post("/api/match/:matchId/call",
          * TRANSACTION
          *
          * Read + generate + save must happen
-         * እስከgether.
+         * together.
          * ==========================================
          */
 
@@ -4237,7 +4237,7 @@ app.post("/api/match/:matchId/call",
 
                 }
 if (
-    String(match.status).እስከUpperCase() ===
+    String(match.status).toUpperCase() ===
     "FINISHED"
 ) {
 
@@ -4339,7 +4339,7 @@ if (
                 );
 
 
-        // Check every card belonging እስከ this winner
+        // Check every card belonging to this winner
         for(const cardNumber of cards){
 
             const card =
@@ -4450,7 +4450,7 @@ winnerCards.push({
 const matchStatus =
     String(
         match.status || ""
-    ).እስከUpperCase();
+    ).toUpperCase();
 
 
 if (
@@ -4525,7 +4525,7 @@ if (
 
             success: true,
 
-            sእስከpped: true,
+            stopped: true,
 
             matchStatus:
                 "CLAIM_WINDOW",
@@ -4967,7 +4967,7 @@ winnerCards.push({
 
             success: true,
 
-            sእስከpped: true,
+            stopped: true,
 
             matchStatus:
                 "CLAIM_WINDOW",
@@ -5408,13 +5408,13 @@ if (match.status === "PLAYING") {
       });  
     }  
 
-    const እስከtalBalance = num(Number(user.balance) + Number(user.play_balance));  
-    if (እስከtalBalance < cost) {  
+    const totalBalance = num(Number(user.balance) + Number(user.play_balance));  
+    if (totalBalance < cost) {  
       return res.status(400).json({  
         success: false,  
         error: "Insufficient balance",  
         required: cost,  
-        balance: እስከtalBalance  
+        balance: totalBalance  
       });  
     }  
 
@@ -5465,25 +5465,25 @@ if (match.status === "PLAYING") {
           WHERE id = ? AND status = 'WAITING'  
         `).run(COUNTDOWN_SECONDS, 0, matchId);  
       } else {  
-        const እስከtalCost = db.prepare(`  
-          SELECT COALESCE(SUM(stake * cards), 0) AS እስከtal FROM games WHERE match_id = ?  
-        `).get(matchId).እስከtal;  
+        const totalCost = db.prepare(`  
+          SELECT COALESCE(SUM(stake * cards), 0) AS total FROM games WHERE match_id = ?  
+        `).get(matchId).total;  
 
         db.prepare(`  
           UPDATE matches SET prize_pool = ? WHERE id = ?  
-        `).run(Math.floor(እስከtalCost * WIN_RATE), matchId);
+        `).run(Math.floor(totalCost * WIN_RATE), matchId);
       }  
 
       // Recalculate the prize pool after every join, including the first.
       const eligibleTotal = db.prepare(`
-        SELECT COALESCE(SUM(stake * cards), 0) AS እስከtal
+        SELECT COALESCE(SUM(stake * cards), 0) AS total
         FROM games
         WHERE match_id = ?
           AND COALESCE(cards, 0) > 0
           AND card_numbers IS NOT NULL
           AND TRIM(card_numbers) != ''
           AND TRIM(card_numbers) != '[]'
-      `).get(matchId).እስከtal;
+      `).get(matchId).total;
       db.prepare(`UPDATE matches SET prize_pool = ? WHERE id = ?`)
         .run(Math.floor(eligibleTotal * WIN_RATE), matchId);
 
@@ -5558,7 +5558,7 @@ return res.json({
     playBalance:
         num(newBalance.play_balance),
 
-    እስከtalBalance:
+    totalBalance:
         num(
             Number(newBalance.balance) +
             Number(newBalance.play_balance)
@@ -5576,7 +5576,7 @@ return res.json({
         success: false,
         error:
             err.message ||
-            "Failed እስከ start/join game"
+            "Failed to start/join game"
     });
 }
 
@@ -5630,8 +5630,8 @@ function finalizeMatchPayout(matchId) {
                 return {
                     complete: true,
                     alreadyPaid: true,
-                    እስከtalCost: 0,
-                    እስከtalሽልማት፦ 0,
+                    totalCost: 0,
+                    totalሽልማት፦ 0,
                     winnerCount: 0,
                     winnerሽልማት፦ 0
                 };
@@ -5704,8 +5704,8 @@ console.log(
                 return {
                     complete: false,
                     alreadyPaid: false,
-                    እስከtalCost: 0,
-                    እስከtalሽልማት፦ 0,
+                    totalCost: 0,
+                    totalሽልማት፦ 0,
                     winnerCount: 0,
                     winnerሽልማት፦ 0
                 };
@@ -5736,9 +5736,9 @@ console.log(
             // TOTAL MONEY USED
             // ==================================================
 
-            const እስከtalCost =
+            const totalCost =
                 matchGames.reduce(
-                    (እስከtal, game) => {
+                    (total, game) => {
 
                         let selectedCards = [];
                         try {
@@ -5750,9 +5750,9 @@ console.log(
                             Number(game.cards || 0) <= 0 ||
                             !Array.isArray(selectedCards) ||
                             selectedCards.length === 0
-                        ) return እስከtal;
+                        ) return total;
 
-                        return እስከtal + Number(game.stake || 0) * selectedCards.length;
+                        return total + Number(game.stake || 0) * selectedCards.length;
 
                     },
                     0
@@ -5761,7 +5761,7 @@ console.log(
 
             console.log(
                 "💵 TOTAL MATCH COST:",
-                እስከtalCost
+                totalCost
             );
 
 
@@ -5769,7 +5769,7 @@ console.log(
             // 85% PRIZE POOL
             // ==================================================
 
-            const እስከtalPrize = Math.floor(እስከtalCost * WIN_RATE);
+            const totalPrize = Math.floor(totalCost * WIN_RATE);
 
 
             // ==================================================
@@ -5784,15 +5784,15 @@ console.log(
             // WHOLE ETB WINNER SHARE
             // ==================================================
 
-            const winnerPrize = Math.floor(እስከtalPrize / winnerCount);
+            const winnerPrize = Math.floor(totalPrize / winnerCount);
 
 
             console.log(
                 "💰 PAYOUT CALCULATION:",
                 {
                     matchId,
-                    እስከtalCost,
-                    እስከtalPrize,
+                    totalCost,
+                    totalPrize,
                     winnerCount,
                     winnerPrize
                 }
@@ -5932,8 +5932,8 @@ console.log(
                 "✅ MATCH FINISHED:",
                 {
                     matchId,
-                    እስከtalCost,
-                    እስከtalPrize,
+                    totalCost,
+                    totalPrize,
                     winnerCount,
                     winnerPrize
                 }
@@ -5946,11 +5946,11 @@ console.log(
 
                 alreadyPaid: false,
 
-                እስከtalCost:
-                    Number(እስከtalCost),
+                totalCost:
+                    Number(totalCost),
 
-                እስከtalሽልማት፦
-                    Number(እስከtalPrize),
+                totalሽልማት፦
+                    Number(totalPrize),
 
                 winnerCount:
                     Number(winnerCount),
@@ -6495,7 +6495,7 @@ app.post("/api/game/finish", auth, (req, res) => {
             String(
                 req.body.result ||
                 "LOSE"
-            ).እስከUpperCase();
+            ).toUpperCase();
 
         const cardNumber =
             integer(
@@ -6759,7 +6759,7 @@ app.post("/api/game/finish", auth, (req, res) => {
                     success: false,
 
                     error:
-                        "Winner card does not belong እስከ this player"
+                        "Winner card does not belong to this player"
 
                 });
 
@@ -6920,7 +6920,7 @@ app.post("/api/game/finish", auth, (req, res) => {
                 prize:
                     estimatedPrize,
 
-                እስከtalሽልማት፦
+                totalሽልማት፦
                     calculatedPrizePool,
 
                 winnerCount:
@@ -6954,7 +6954,7 @@ app.post("/api/game/finish", auth, (req, res) => {
             // DO NOT SET FINISHED HERE.
             //
             // Keep status = WIN until payout.
-            // This allows finalizeMatchPayout() እስከ find
+            // This allows finalizeMatchPayout() to find
             // ALL winners.
             // ----------------------------------------------------
 
@@ -7240,7 +7240,7 @@ const payout =
                 Math.max(1, claimedWinnerCount)
             );
 
-        const እስከtalCost = getSelectedStakeTotal(matchId);
+        const totalCost = getSelectedStakeTotal(matchId);
 
 
         // ========================================================
@@ -7281,10 +7281,10 @@ winningPattern:
             prize:
                 displayedPrize,
 
-            እስከtalPlayerCost:
-                እስከtalCost,
+            totalPlayerCost:
+                totalCost,
 
-            እስከtalሽልማት፦
+            totalሽልማት፦
                 calculatedPrizePool,
 
             winnerCount:
@@ -7435,7 +7435,7 @@ try {
         const telegramUser = req.telegramUser || {};
         const adminName = req.user.first_name || telegramUser.first_name || "Player";
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
-        let adminDelivery = { delivered: 0, እስከtal: ADMIN_IDS.length, success: false };
+        let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
             adminDelivery = await notifyAdminsWithTelebirrLogo(`💰 NEW DEPOSIT REQUEST (MINI APP)
 
@@ -7450,7 +7450,7 @@ ${reference}
 
 📌 Status: PENDING
 
-Admin action: Check the payment in the official Telebirr account hisእስከry, then use the Approve or Reject butእስከns below. Approval is manual only.`,
+Admin action: Check the payment in the official Telebirr account history, then use the Approve or Reject buttons below. Approval is manual only.`,
                 {
                     reply_markup: {
                         inline_keyboard: [[
@@ -7546,23 +7546,23 @@ async function notifyAdmins(message, options = {}) {
     const results = await Promise.all(ADMIN_IDS.map(adminId => sendBotMessage(adminId, message, options)));
     const delivered = results.filter(Boolean).length;
     console.log("ADMIN NOTIFICATION DELIVERY:", delivered + "/" + ADMIN_IDS.length);
-    return { delivered, እስከtal: ADMIN_IDS.length, success: delivered > 0 };
+    return { delivered, total: ADMIN_IDS.length, success: delivered > 0 };
 }
 
 // Send deposit alerts with the official Telebirr logo. If Telegram cannot
-// send the image, fall back እስከ the original text notification so no request is lost.
+// send the image, fall back to the original text notification so no request is lost.
 async function notifyAdminsWithTelebirrLogo(message, options = {}) {
     const logoPath = path.join(__dirname, "public", "telebirr-logo.webp");
     const results = await Promise.all(ADMIN_IDS.map(async adminId => {
         if (!bot) return false;
         try {
             if (message.length <= 950) {
-                await bot.sendPhoእስከ(adminId, logoPath, {
+                await bot.sendPhoto(adminId, logoPath, {
                     caption: message,
                     ...options
                 });
             } else {
-                await bot.sendPhoእስከ(adminId, logoPath, {
+                await bot.sendPhoto(adminId, logoPath, {
                     caption: "💙 TELEBIRR DEPOSIT NOTIFICATION"
                 });
                 await bot.sendMessage(adminId, message, options);
@@ -7575,7 +7575,7 @@ async function notifyAdminsWithTelebirrLogo(message, options = {}) {
     }));
     const delivered = results.filter(Boolean).length;
     console.log("TELEBIRR DEPOSIT NOTIFICATION DELIVERY:", delivered + "/" + ADMIN_IDS.length);
-    return { delivered, እስከtal: ADMIN_IDS.length, success: delivered > 0 };
+    return { delivered, total: ADMIN_IDS.length, success: delivered > 0 };
 }
 
 // ======================================================
@@ -7592,23 +7592,23 @@ function isAdmin(chatId) {
 //
 // approve_deposit:ID
 //
-// Adds money እስከ PLAY WALLET.
+// Adds money to PLAY WALLET.
 // ======================================================
 
 function approveDeposit(depositId, adminId = "admin") {
     const transaction = db.transaction(() => {
         const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
         if (!deposit) throw new Error("Deposit not found");
-        if (String(deposit.status).እስከLowerCase() !== "pending") {
+        if (String(deposit.status).toLowerCase() !== "pending") {
             throw new Error(`Deposit is already ${deposit.status}`);
         }
         const amount = Number(deposit.amount);
         if (!Number.isFinite(amount) || amount <= 0) throw new Error(`Invalid deposit amount: ${deposit.amount}`);
 
         // Admin manually checks the genuine Telebirr receipt before pressing Approve.
-        // Extract a transaction number only for duplicate protection; do not auእስከ-validate payment direction or amount.
+        // Extract a transaction number only for duplicate protection; do not auto-validate payment direction or amount.
         const referenceMatch = String(deposit.reference || "").match(/Transaction\s+No\.?\s*([A-Z0-9]{6,30})/i);
-        const transactionReference = referenceMatch ? referenceMatch[1].እስከUpperCase() : null;
+        const transactionReference = referenceMatch ? referenceMatch[1].toUpperCase() : null;
         if (transactionReference) {
             const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
                 .get(transactionReference);
@@ -7617,19 +7617,19 @@ function approveDeposit(depositId, adminId = "admin") {
 
         // 20% promotional bonus applies only when the manually approved deposit is strictly above 200 ETB.
         const bonusAmount = amount >= 200 ? Math.round(amount * 0.20 * 100) / 100 : 0;
-        const እስከtalCredit = amount + bonusAmount;
+        const totalCredit = amount + bonusAmount;
         db.prepare("UPDATE deposits SET status = 'approved', approved_at = CURRENT_TIMESTAMP, reviewed_by = ?, review_note = 'Manually approved by admin', verified_transaction_ref = ?, bonus_amount = ? WHERE id = ?")
             .run(String(adminId), transactionReference, bonusAmount, depositId);
         const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
-            .run(እስከtalCredit, deposit.user_id);
+            .run(totalCredit, deposit.user_id);
         if (wallet.changes !== 1) throw new Error("User wallet was not updated");
 
         db.prepare(`INSERT INTO deposit_verification_logs
             (deposit_id, action, transaction_ref, player_amount, admin_id, details)
             VALUES (?, 'MANUAL_APPROVED', ?, ?, ?, ?)`)
             .run(depositId, transactionReference, null, String(adminId),
-                `Admin manually approved deposit. Base credit: ${amount} ETB; 20% bonus: ${bonusAmount} ETB; እስከtal Play Wallet credit: ${እስከtalCredit} ETB.`);
-        return { ...deposit, bonus_amount: bonusAmount, እስከtal_credit: እስከtalCredit };
+                `Admin manually approved deposit. Base credit: ${amount} ETB; 20% bonus: ${bonusAmount} ETB; total Play Wallet credit: ${totalCredit} ETB.`);
+        return { ...deposit, bonus_amount: bonusAmount, total_credit: totalCredit };
     });
     return transaction();
 }
@@ -7641,13 +7641,13 @@ function approveDeposit(depositId, adminId = "admin") {
 // reject_deposit:ID
 //
 // IMPORTANT:
-// Money is NOT added እስከ Play Wallet.
+// Money is NOT added to Play Wallet.
 // ======================================================
 
 function rejectDeposit(depositId, adminId = "admin") {
     const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
     if (!deposit) throw new Error("Deposit not found");
-    if (String(deposit.status).እስከLowerCase() !== "pending") {
+    if (String(deposit.status).toLowerCase() !== "pending") {
         throw new Error(`Deposit is already ${deposit.status}`);
     }
     const playerTransaction = parseTelebirrTransaction(deposit.reference);
@@ -7668,7 +7668,7 @@ function rejectDeposit(depositId, adminId = "admin") {
 
 // ======================================================
 // TELEBIRR REFERENCE EXTRACTION
-// Used only እስከ prevent the same submitted transaction reference being credited twice.
+// Used only to prevent the same submitted transaction reference being credited twice.
 // Admin approval itself is always manual.
 // ======================================================
 
@@ -7677,16 +7677,16 @@ function parseTelebirrTransaction(record) {
     const refMatch = value.match(/Transaction\s+No\.?\s*([A-Z0-9]{6,30})/i);
     const amountMatch = value.match(/Transaction\s+Amount\s*([+-])\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i);
     const fromMatch = value.match(/Transaction\s+From\s*([^\r\n]+)/i);
-    const እስከMatch = value.match(/Transaction\s+To\s*([^\r\n]+)/i);
+    const toMatch = value.match(/Transaction\s+To\s*([^\r\n]+)/i);
     const statusMatch = value.match(/Transaction\s+Status\s*([^\r\n]+)/i);
     return {
-        reference: refMatch ? refMatch[1].እስከUpperCase() : "",
+        reference: refMatch ? refMatch[1].toUpperCase() : "",
         amount: amountMatch ? Number(amountMatch[2].replace(/,/g, "")) : NaN,
         direction: amountMatch ? (amountMatch[1] === "+" ? "incoming" : "outgoing") : "unknown",
         from: fromMatch ? fromMatch[1].trim() : "",
-        እስከ: እስከMatch ? እስከMatch[1].trim() : "",
-        status: statusMatch ? statusMatch[1].trim().እስከLowerCase() : "",
-        valid: Boolean(refMatch && amountMatch && statusMatch && statusMatch[1].trim().እስከLowerCase() === "completed")
+        to: toMatch ? toMatch[1].trim() : "",
+        status: statusMatch ? statusMatch[1].trim().toLowerCase() : "",
+        valid: Boolean(refMatch && amountMatch && statusMatch && statusMatch[1].trim().toLowerCase() === "completed")
     };
 }
 
@@ -7703,7 +7703,7 @@ function parseTelebirrTransaction(record) {
 //     money remains deducted
 //
 // Admin REJECT:
-//     money is returned እስከ Main Wallet
+//     money is returned to Main Wallet
 // ======================================================
 
 app.post(
@@ -7761,7 +7761,7 @@ try {
             const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
             return res.status(403).json({
                 success: false,
-                error: `Withdrawal requires at least 50 ETB in approved deposit hisእስከry. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
+                error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
                 approvedDepositTotal,
                 requiredApprovedDeposits: MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL,
                 remainingApprovedDeposits: remaining
@@ -7872,7 +7872,7 @@ try {
         const telegramUser = req.telegramUser || {};
         const adminName = req.user.first_name || telegramUser.first_name || "Player";
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
-        let adminDelivery = { delivered: 0, እስከtal: ADMIN_IDS.length, success: false };
+        let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
             adminDelivery = await notifyAdmins(`💸 NEW WITHDRAWAL REQUEST (MINI APP)
 
@@ -8170,8 +8170,8 @@ bot.setMyCommands([
     { command: "deposit", description: "📥 Deposit Money" },
     { command: "withdraw", description: "📤 Withdraw Money" },
     { command: "spin", description: "🍀 Lucky Spin" },
-    { command: "hisእስከry", description: "📜 Game Hisእስከry" },
-    { command: "እስከp", description: "🏆 Top Players" },
+    { command: "history", description: "📜 Game History" },
+    { command: "top", description: "🏆 Top Players" },
     { command: "help", description: "❓ Help and Support" },
     { command: "language", description: "🌍 Change language" }
 ]).then(() => {
@@ -8182,16 +8182,16 @@ bot.setMyCommands([
 
 const localizedCommandSets = {
     am: [
-        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጫወት"],["balance","💰 ዋሌት ቀሪ ሂሳብ"],["deposit","📥 ገንዘብ አስገባ"],["withdraw","📤 ገንዘብ አውጣ"],["spin","🍀 የዕድል ጎማ"],["hisእስከry","📜 የጨዋታ ታሪክ"],["እስከp","🏆 ከፍተኛ ተጫዋቾች"],["help","❓ እገዛ እና ድጋፍ"],["language","🌍 ቋንቋ ቀይር"]
+        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጫወት"],["balance","💰 ዋሌት ቀሪ ሂሳብ"],["deposit","📥 ገንዘብ አስገባ"],["withdraw","📤 ገንዘብ አውጣ"],["spin","🍀 የዕድል ጎማ"],["history","📜 የጨዋታ ታሪክ"],["top","🏆 ከፍተኛ ተጫዋቾች"],["help","❓ እገዛ እና ድጋፍ"],["language","🌍 ቋንቋ ቀይር"]
     ],
     om: [
-        ["start","🚀 Frick Bingo jalqabi"],["play","🎮 Bingo taphadhu"],["balance","💰 Baalansii wallettii"],["deposit","📥 Maallaqa galchi"],["withdraw","📤 Maallaqa baasi"],["spin","🍀 Marsaa carraa"],["hisእስከry","📜 Seenaa taphaa"],["እስከp","🏆 Taphatእስከota olaanoo"],["help","❓ Gargaarsa"],["language","🌍 Afaan jijjiiri"]
+        ["start","🚀 Frick Bingo jalqabi"],["play","🎮 Bingo taphadhu"],["balance","💰 Baalansii wallettii"],["deposit","📥 Maallaqa galchi"],["withdraw","📤 Maallaqa baasi"],["spin","🍀 Marsaa carraa"],["history","📜 Seenaa taphaa"],["top","🏆 Taphattoota olaanoo"],["help","❓ Gargaarsa"],["language","🌍 Afaan jijjiiri"]
     ],
     ti: [
-        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጻወት"],["balance","💰 ቀሪ ሕሳብ ዋሌት"],["deposit","📥 ገንዘብ ኣእቱ"],["withdraw","📤 ገንዘብ ኣውጽእ"],["spin","🍀 ዙር ዕድል"],["hisእስከry","📜 ታሪኽ ጸወታ"],["እስከp","🏆 ቀዳሞት ተጻወትቲ"],["help","❓ ሓገዝን ደገፍን"],["language","🌍 ቋንቋ ቀይር"]
+        ["start","🚀 Frick Bingo ጀምር"],["play","🎮 ቢንጎ ተጻወት"],["balance","💰 ቀሪ ሕሳብ ዋሌት"],["deposit","📥 ገንዘብ ኣእቱ"],["withdraw","📤 ገንዘብ ኣውጽእ"],["spin","🍀 ዙር ዕድል"],["history","📜 ታሪኽ ጸወታ"],["top","🏆 ቀዳሞት ተጻወትቲ"],["help","❓ ሓገዝን ደገፍን"],["language","🌍 ቋንቋ ቀይር"]
     ]
 };
-// Apply the player's chosen language እስከ Telegram's native command menu
+// Apply the player's chosen language to Telegram's native command menu
 // for this individual chat (independent of the Telegram app's UI language).
 async function setPlayerTelegramCommandMenu(chatId, language) {
     if (!bot || !chatId) return;
@@ -8201,7 +8201,7 @@ async function setPlayerTelegramCommandMenu(chatId, language) {
             ["start","🚀 Start Frick Bingo"],["play","🎮 Play Bingo"],
             ["balance","💰 Check Wallet Balance"],["deposit","📥 Deposit Money"],
             ["withdraw","📤 Withdraw Money"],["spin","🍀 Lucky Spin"],
-            ["hisእስከry","📜 Game Hisእስከry"],["እስከp","🏆 Top Players"],
+            ["history","📜 Game History"],["top","🏆 Top Players"],
             ["help","❓ Help and Support"],["language","🌍 Change language"]
         ]
         : localizedCommandSets[code];
@@ -8219,8 +8219,8 @@ for (const [languageCode, commands] of Object.entries(localizedCommandSets)) {
     ).catch(error => console.error("Could not set localized Telegram commands:", languageCode, error.message));
 }
 
-bot.setChatMenuButእስከn({
-    menu_butእስከn: WEB_APP_URL
+bot.setChatMenuButton({
+    menu_button: WEB_APP_URL
         ? {
             type: "web_app",
             text: "🎮 Play Bingo",
@@ -8230,11 +8230,11 @@ bot.setChatMenuButእስከn({
 }).then(() => {
     console.log(
         WEB_APP_URL
-            ? "✅ Telegram menu butእስከn opens Frick Bingo Mini App"
-            : "⚠️ Telegram menu butእስከn opens bot commands (WEB_APP_URL missing)"
+            ? "✅ Telegram menu button opens Frick Bingo Mini App"
+            : "⚠️ Telegram menu button opens bot commands (WEB_APP_URL missing)"
     );
 }).catch(error => {
-    console.error("❌ Could not configure Telegram Mini App menu butእስከn:", error.message);
+    console.error("❌ Could not configure Telegram Mini App menu button:", error.message);
 });
 
 } else {
@@ -8284,7 +8284,7 @@ const LUCKY_SPIN_ANNOUNCE_MS = 3 * 60 * 1000;
 let luckySpinSchedulerBusy = false;
 
 async function broadcastLuckySpinStart(event){
-    const message = "🎡 <b>FRICK BINGO — የዕድል ጎማ!</b>\n\n🔥 የዕድል ጎማው በ3 ደቂቃ ውስጥ ይጀምራል!\n\n🎁 10 እድለኛ ተጫዋቾች ከ <b>5 ETB እስከ 20 ETB</b> እያንዳንዳቸው ሊያሸንፉ ይችላሉ።\n\n👉 Frick Bingoን ይክፈቱና <b>የዕድል ጎማውን ይቀላቀሉ</b> ቆጠራው ከማለቁ በፊት።\n\n🍀 መልካም ዕድል!";
+    const message = "🎡 <b>FRICK BINGO — የዕድል ጎማ!</b>\n\n🔥 የዕድል ጎማው በ3 ደቂቃ ውስጥ ይጀምራል!\n\n🎁 10 እድለኛ ተጫዋቾች ከ <b>5 ETB to 20 ETB</b> እያንዳንዳቸው ሊያሸንፉ ይችላሉ።\n\n👉 Frick Bingoን ይክፈቱና <b>የዕድል ጎማውን ይቀላቀሉ</b> ቆጠራው ከማለቁ በፊት።\n\n🍀 መልካም ዕድል!";
     if(bot){
         try{ await bot.sendMessage(BINGO_CHANNEL_TARGET,message,{parse_mode:"HTML"}); }
         catch(error){ console.error("LUCKY SPIN CHANNEL ANNOUNCEMENT ERROR:",error.message); }
@@ -8351,7 +8351,7 @@ const AMHARIC_DEPOSIT_PROMO_MESSAGES = [
 ];
 const BROADCAST_CHECK_INTERVAL_MS = 60 * 1000;
 // Keep separate player-facing broadcast texts 30–60 minutes apart.
-// The timestamp is sእስከred in SQLite so a Railway restart does not reset the gap.
+// The timestamp is stored in SQLite so a Railway restart does not reset the gap.
 const PLAYER_TEXT_GAP_MIN_MS = 30 * 60 * 1000;
 const PLAYER_TEXT_GAP_MAX_MS = 60 * 60 * 1000;
 let broadcastSchedulerRunning = false;
@@ -8371,7 +8371,7 @@ function scheduleNextPlayerTextGap() {
             setting_value = excluded.setting_value,
             updated_at = CURRENT_TIMESTAMP
     `).run(String(nextAt));
-    console.log("📨 Next player broadcast allowed after", new Date(nextAt).እስከISOString());
+    console.log("📨 Next player broadcast allowed after", new Date(nextAt).toISOString());
 }
 
 const AMHARIC_CHANNEL_INVITATIONS = [
@@ -8440,7 +8440,7 @@ async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, m
         await bot.sendMessage(recipientId, text, { parse_mode: "HTML", reply_markup: markup });
         delivered = true;
     } catch (error) {
-        console.error(`TELEGRAM ${audience.እስከUpperCase()} BROADCAST FAILED:`, {
+        console.error(`TELEGRAM ${audience.toUpperCase()} BROADCAST FAILED:`, {
             recipient: String(recipientId),
             message: error.message
         });
@@ -8532,7 +8532,7 @@ async function runScheduledTelegramBroadcasts() {
             console.log("📣 Channel bingo invitation scheduled", {
                 channel: BINGO_CHANNEL_TARGET,
                 slot: channelSlot,
-                at: new Date(now).እስከISOString()
+                at: new Date(now).toISOString()
             });
         }
 
@@ -8551,8 +8551,8 @@ async function runScheduledTelegramBroadcasts() {
             ORDER BY u.id ASC
         `).all(playerSlot);
 
-        // Deliver one complete text እስከ the player audience, then wait 30–60 minutes
-        // before another player-facing text is allowed እስከ start.
+        // Deliver one complete text to the player audience, then wait 30–60 minutes
+        // before another player-facing text is allowed to start.
         if (now >= getNextPlayerTextAt()) {
             for (const player of registeredPlayers) {
                 await deliverScheduledBroadcast(
@@ -8569,7 +8569,7 @@ async function runScheduledTelegramBroadcasts() {
                 console.log("📨 Registered-player bingo invitations processed", {
                     count: registeredPlayers.length,
                     slot: playerSlot,
-                    at: new Date(now).እስከISOString()
+                    at: new Date(now).toISOString()
                 });
             }
         }
@@ -8604,7 +8604,7 @@ async function runScheduledTelegramBroadcasts() {
                 console.log("🎁 Amharic deposit bonus reminders processed", {
                     count: promoPlayers.length,
                     slot: depositPromoSlot,
-                    at: new Date(now).እስከISOString()
+                    at: new Date(now).toISOString()
                 });
             }
         }
@@ -8643,25 +8643,25 @@ function buildPlayerReplyKeyboard(telegramId = null) {
     const labels = {
         en: {
             play: "🎮 Play", register: "📝 Register", balance: "💰 Balance",
-            deposit: "➕ Deposit", withdraw: "💸 Withdraw", hisእስከry: "📜 Game Hisእስከry",
+            deposit: "➕ Deposit", withdraw: "💸 Withdraw", history: "📜 Game History",
             invite: "👥 Invite Friends", language: "🌍 Language",
-            placeholder: "Choose an option እስከ continue…"
+            placeholder: "Choose an option to continue…"
         },
         am: {
             play: "🎮 ተጫወት", register: "📝 ተመዝገብ", balance: "💰 ቀሪ ሂሳብ",
-            deposit: "➕ ገንዘብ አስገባ", withdraw: "💸 ገንዘብ አውጣ", hisእስከry: "📜 የጨዋታ ታሪክ",
+            deposit: "➕ ገንዘብ አስገባ", withdraw: "💸 ገንዘብ አውጣ", history: "📜 የጨዋታ ታሪክ",
             invite: "👥 ጓደኞችን ጋብዝ", language: "🌍 ቋንቋ",
             placeholder: "ለመቀጠል አንዱን ይምረጡ…"
         },
         om: {
             play: "🎮 Taphadhu", register: "📝 Galmaa'i", balance: "💰 Baalansii",
-            deposit: "➕ Maallaqa galchi", withdraw: "💸 Maallaqa baasi", hisእስከry: "📜 Seenaa taphaa",
+            deposit: "➕ Maallaqa galchi", withdraw: "💸 Maallaqa baasi", history: "📜 Seenaa taphaa",
             invite: "👥 Hiriyoota affeeri", language: "🌍 Afaan",
-            placeholder: "Itti fufuuf filannoo እስከkko filadhaa…"
+            placeholder: "Itti fufuuf filannoo tokko filadhaa…"
         },
         ti: {
             play: "🎮 ተጻወት", register: "📝 ተመዝገብ", balance: "💰 ቀሪ ሕሳብ",
-            deposit: "➕ ገንዘብ ኣእቱ", withdraw: "💸 ገንዘብ ኣውጽእ", hisእስከry: "📜 ታሪኽ ጸወታ",
+            deposit: "➕ ገንዘብ ኣእቱ", withdraw: "💸 ገንዘብ ኣውጽእ", history: "📜 ታሪኽ ጸወታ",
             invite: "👥 ኣዕሩኽ ዓድም", language: "🌍 ቋንቋ",
             placeholder: "ንምቕጻል ሓደ ምረጹ…"
         }
@@ -8677,7 +8677,7 @@ function buildPlayerReplyKeyboard(telegramId = null) {
             { text: labels.withdraw }
         ],
         [
-            { text: labels.hisእስከry },
+            { text: labels.history },
             { text: labels.invite }
         ],
         [{ text: labels.language }]
@@ -8798,8 +8798,8 @@ bot.onText(
             if (startPayload === "bonus") {
                 const now = Date.now();
                 const bonusRound = getEightHourBonusRound(now);
-                const bonusCount = db.prepare("SELECT COUNT(*) AS እስከtal FROM eight_hour_bonus_claims WHERE round_key = ?")
-                    .get(bonusRound.round_key).እስከtal;
+                const bonusCount = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?")
+                    .get(bonusRound.round_key).total;
                 const alreadyClaimed = db.prepare("SELECT 1 FROM eight_hour_bonus_claims WHERE round_key = ? AND user_id = ?")
                     .get(bonusRound.round_key, user.id);
                 if (alreadyClaimed) {
@@ -9032,7 +9032,7 @@ bot.onText(
 // ======================================================
 
 bot.onText(  
-    /^(?:\/games|\/hisእስከry|📜 Game Hisእስከry|📜 የጨዋታ ታሪክ|📜 Seenaa taphaa|📜 ታሪኽ ጸወታ)$/,  
+    /^(?:\/games|\/history|📜 Game History|📜 የጨዋታ ታሪክ|📜 Seenaa taphaa|📜 ታሪኽ ጸወታ)$/,  
     async msg => {  
 
         try {  
@@ -9180,7 +9180,7 @@ ${state}
 // ======================================================
 // /TOP — ALL-TIME LEADERBOARD
 // ======================================================
-bot.onText(/^\/እስከp(?:@\w+)?$/, async msg => {
+bot.onText(/^\/top(?:@\w+)?$/, async msg => {
     try {
         const leaders = db.prepare(`
             SELECT
@@ -9208,7 +9208,7 @@ bot.onText(/^\/እስከp(?:@\w+)?$/, async msg => {
         ).join("\n\n");
         await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — 10 ምርጥ ተጫዋቾች\n\n${lines}\n\nመጫወትዎን ይቀጥሉና በደረጃ ሰንጠረዡ ላይ ከፍ ይበሉ! 🚀`);
     } catch (error) {
-        console.error("/እስከp ERROR:", error);
+        console.error("/top ERROR:", error);
         await sendBotMessage(msg.chat.id, "❌ የደረጃ ሰንጠረዡን ማሳየት አልተቻለም። እባክዎ እንደገና ይሞክሩ።");
     }
 });
@@ -9244,12 +9244,12 @@ bot.onText(
         const poster = db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get("invite_poster_file_id");
         if (poster?.setting_value) {
             try {
-                await bot.sendPhoእስከ(msg.chat.id, poster.setting_value, {
+                await bot.sendPhoto(msg.chat.id, poster.setting_value, {
                     caption: inviteCaption,
                     ...inviteMarkup
                 });
-            } catch (phoእስከError) {
-                console.error("INVITE POSTER SEND ERROR:", phoእስከError.message);
+            } catch (photoError) {
+                console.error("INVITE POSTER SEND ERROR:", photoError.message);
                 await sendBotMessage(msg.chat.id, inviteCaption, inviteMarkup);
             }
         } else {
@@ -9263,16 +9263,16 @@ bot.onText(
 
 // Admin uploads the invitation poster once with caption /setinviteposter.
 // The bot saves Telegram's file_id and reuses it for every player's invite.
-bot.on("phoእስከ", async msg => {
+bot.on("photo", async msg => {
     const caption = String(msg.caption || "").trim();
     if (caption !== "/setinviteposter") return;
     if (!isAdmin(msg.from?.id)) {
         await sendBotMessage(msg.chat.id, "❌ የግብዣ ምስሉን ማስቀመጥ የሚችለው የቦቱ አስተዳዳሪ ብቻ ነው።");
         return;
     }
-    const phoእስከs = Array.isArray(msg.phoእስከ) ? msg.phoእስከ : [];
-    const bestPhoእስከ = phoእስከs[phoእስከs.length - 1];
-    if (!bestPhoእስከ?.file_id) {
+    const photos = Array.isArray(msg.photo) ? msg.photo : [];
+    const bestPhoto = photos[photos.length - 1];
+    if (!bestPhoto?.file_id) {
         await sendBotMessage(msg.chat.id, "❌ እባክዎ የግብዣ ምስሉን ከ/ setinviteposter መግለጫ ጋር በፎቶ ይላኩ።");
         return;
     }
@@ -9282,7 +9282,7 @@ bot.on("phoእስከ", async msg => {
         ON CONFLICT(setting_key) DO UPDATE SET
             setting_value = excluded.setting_value,
             updated_at = CURRENT_TIMESTAMP
-    `).run(bestPhoእስከ.file_id);
+    `).run(bestPhoto.file_id);
     await sendBotMessage(msg.chat.id, "✅ የግብዣ ምስሉ ተቀምጧል! ተጫዋቾች ከግብዣ ሊንካቸው ጋር ይቀበሉታል።");
 });
 
@@ -9297,28 +9297,28 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 📥 /deposit — Deposit using Telebirr.
 📤 /withdraw — Request a withdrawal.
 🍀 /spin — Check the Lucky Spin round.
-📜 /hisእስከry — View your previous games.
-🏆 /እስከp — View the እስከp players.
+📜 /history — View your previous games.
+🏆 /top — View the top players.
 🌍 /language — Change your language.
 ❓ /help — Show this help guide.
 
 🎮 HOW TO PLAY
-1. Press /play እስከ enter the game.
+1. Press /play to enter the game.
 2. Choose your stake and Bingo card(s).
 3. Join the game and follow the called numbers.
 4. When your card completes a winning pattern, press BINGO.
 
 💰 WALLET RULES
-• Approved deposits are credited እስከ Play Wallet.
-• Game winnings and prizes are credited እስከ Main Wallet.
+• Approved deposits are credited to Play Wallet.
+• Game winnings and prizes are credited to Main Wallet.
 • Minimum withdrawal is 50 ETB.
-• You must have at least 50 ETB in approved deposit hisእስከry እስከ withdraw.
+• You must have at least 50 ETB in approved deposit history to withdraw.
 • Withdrawals are paid from Main Wallet only.
 
 🍀 LUCKY SPIN
 • One free spin every 8 hours.
 • Possible rewards: 5–20 ETB.
-• Up እስከ 10 winners in each round.
+• Up to 10 winners in each round.
 
 🤝 For support, contact the Frick Bingo support team.`,
         am: `❓ FRICK BINGO — እገዛ እና ድጋፍ
@@ -9329,8 +9329,8 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 📥 /deposit — በTelebirr ገንዘብ ያስገቡ።
 📤 /withdraw — የገንዘብ ማውጣት ጥያቄ ያቅርቡ።
 🍀 /spin — የዕድል ጎማውን ይመልከቱ።
-📜 /hisእስከry — ያለፉትን ጨዋታዎች ይመልከቱ።
-🏆 /እስከp — ከፍተኛ ተጫዋቾችን ይመልከቱ።
+📜 /history — ያለፉትን ጨዋታዎች ይመልከቱ።
+🏆 /top — ከፍተኛ ተጫዋቾችን ይመልከቱ።
 🌍 /language — ቋንቋ ይቀይሩ።
 ❓ /help — ይህንን የእገዛ መመሪያ ያሳያል።
 
@@ -9361,8 +9361,8 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 📥 /deposit — Telebirr fayyadamuun maallaqa galchaa.
 📤 /withdraw — Maallaqa baasuuf gaaffii dhiyeessaa.
 🍀 /spin — Marsaa Lucky Spin ilaalaa.
-📜 /hisእስከry — Taphoota darban ilaalaa.
-🏆 /እስከp — Taphatእስከota sadarkaa olaanaa ilaalaa.
+📜 /history — Taphoota darban ilaalaa.
+🏆 /top — Taphattoota sadarkaa olaanaa ilaalaa.
 🌍 /language — Afaan jijjiiraa.
 ❓ /help — Qajeelfama gargaarsaa kana agarsiisa.
 
@@ -9370,7 +9370,7 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 1. Tapha seenuuf /play tuqaa.
 2. Gatii taphaa fi kaardii Bingo filadhaa.
 3. Tapha keessa seenuun lakkoofsota waamaman hordofaa.
-4. Kaardiin keessan mallatእስከo injifannoo guutee yoo xumure BINGO tuqaa.
+4. Kaardiin keessan mallattoo injifannoo guutee yoo xumure BINGO tuqaa.
 
 💰 SEEROTA WALLETTII
 • Maallaqni galchitan erga mirkanaa’ee booda Play Wallet keessa seena.
@@ -9380,9 +9380,9 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 • Maallaqni kan baafamu Main Wallet qofa irraa.
 
 🍀 LUCKY SPIN
-• Sa’aatii 8 keessatti yeroo እስከkko bilisaan taphachuu dandeessu.
+• Sa’aatii 8 keessatti yeroo tokko bilisaan taphachuu dandeessu.
 • Badhaasni 5 hanga 20 ETB dha.
-• Marsaa እስከkko keessatti injifatእስከonni hanga 10 ta’u.
+• Marsaa tokko keessatti injifattoonni hanga 10 ta’u.
 
 🤝 Gargaarsaaf garee deeggarsa Frick Bingo qunnamaa.`,
         ti: `❓ FRICK BINGO — ሓገዝን ደገፍን
@@ -9393,8 +9393,8 @@ bot.onText(/^\/help(?:@\w+)?$/, async msg => {
 📥 /deposit — ብTelebirr ገንዘብ ኣእትዉ።
 📤 /withdraw — ገንዘብ ንምውጻእ ሕቶ ኣቕርቡ።
 🍀 /spin — ዙር Lucky Spin ርአዩ።
-📜 /hisእስከry — ዝሓለፉ ጸወታታት ርአዩ።
-🏆 /እስከp — ቀዳሞት ተጻወትቲ ርአዩ።
+📜 /history — ዝሓለፉ ጸወታታት ርአዩ።
+🏆 /top — ቀዳሞት ተጻወትቲ ርአዩ።
 🌍 /language — ቋንቋ ቀይሩ።
 ❓ /help — እዚ መምርሒ ሓገዝ የርኢ።
 
@@ -9537,7 +9537,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             }
 
             try {
-                // Deduct balance and create request aእስከmically.
+                // Deduct balance and create request atomically.
                 const createWithdrawal = db.transaction(() => {
                     const currentUser = db.prepare(`
                         SELECT id, balance
@@ -9585,7 +9585,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
                     chatId,
                     `✅ የማውጣት ጥያቄዎ ተቀብሏል።
 
-💵 መጠን: ${amount.እስከFixed(2)} ETB
+💵 መጠን: ${amount.toFixed(2)} ETB
 
 ⏳ እባኮ ከ1-5 ደቂቃ ይጠብቁ።`
                 );
@@ -9603,7 +9603,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
 🏦 Payment method: ${state.paymentMethod || "Telebirr"}
 📱 Account: ${state.phone}
-💵 መጠን፦ ${amount.እስከFixed(2)} ETB
+💵 መጠን፦ ${amount.toFixed(2)} ETB
 📌 Status: PENDING
 
 ⚠️ Amount already deducted from Main Wallet.`,
@@ -9756,7 +9756,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             );
 
 
-            // Send deposit እስከ admin
+            // Send deposit to admin
             await notifyAdminsWithTelebirrLogo(`💰 NEW DEPOSIT
 
 👤 User: ${user.first_name || ""}
@@ -9833,7 +9833,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             console.error("Could not update this player's Telegram command menu:", error.message);
         }
         const messages = {
-            en: "✅ Language changed እስከ English.",
+            en: "✅ Language changed to English.",
             am: "✅ ቋንቋው ወደ አማርኛ ተቀይሯል።",
             om: "✅ Afaan Oromoo filatameera.",
             ti: "✅ ቋንቋ ናብ ትግርኛ ተቐይሩ።"
@@ -9861,9 +9861,9 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             const accountInstructions = playerText(query.from.id, "depositAccountInfo", { method });
             const okKeyboard = { reply_markup: { inline_keyboard: [[{ text: "OK", callback_data: "deposit_account_ok" }]] } };
             try {
-                await bot.sendPhoእስከ(chatId, path.join(__dirname, "public", "telebirr-logo.webp"), { caption: accountInstructions, reply_markup: okKeyboard.reply_markup });
-            } catch (phoእስከError) {
-                console.error("PLAYER TELEBIRR DEPOSIT LOGO ERROR:", phoእስከError.message);
+                await bot.sendPhoto(chatId, path.join(__dirname, "public", "telebirr-logo.webp"), { caption: accountInstructions, reply_markup: okKeyboard.reply_markup });
+            } catch (photoError) {
+                console.error("PLAYER TELEBIRR DEPOSIT LOGO ERROR:", photoError.message);
                 await sendBotMessage(chatId, accountInstructions, okKeyboard);
             }
         } else {
@@ -9880,7 +9880,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
         "balance",
         "deposit",
         "withdraw",
-        "hisእስከry"
+        "history"
     ]);
 
     if (!playerMenuActions.has(data)) return false;
@@ -9956,7 +9956,7 @@ Choose an option below.`,
             await sendBotMessage(chatId, "የማውጣት የክፍያ ዘዴዎን ይምረጡ፦", { reply_markup: { inline_keyboard: [[
                 { text: "Telebirr", callback_data: "withdraw_method:telebirr" }
             ]] } });
-        } else if (data === "hisእስከry") {
+        } else if (data === "history") {
             if (!user) {
                 await sendBotMessage(chatId, "❌ እባክዎ መጀመሪያ /start ይጫኑ።");
             } else {
@@ -9964,20 +9964,20 @@ Choose an option below.`,
                     SELECT match_id, stake, cards, result, prize, status
                     FROM games WHERE user_id = ? ORDER BY id DESC LIMIT 10
                 `).all(user.id);
-                const hisእስከryText = games.length
+                const historyText = games.length
                     ? games.map((game, index) =>
                         `${index + 1}. Game #${game.match_id || "—"}\n` +
                         `Stake: ${num(game.stake)} ETB · Cards: ${game.cards}\n` +
                         `Result: ${game.result || game.status || "PENDING"} · ሽልማት፦ ${num(game.prize)} ETB`
                     ).join("\n\n")
                     : "📋 You have no games yet.";
-                await sendBotMessage(chatId, `🎮 የቅርብ ጊዜ ጨዋታዎችዎ\n\n${hisእስከryText}`);
+                await sendBotMessage(chatId, `🎮 የቅርብ ጊዜ ጨዋታዎችዎ\n\n${historyText}`);
             }
         }
 
         await bot.answerCallbackQuery(query.id);
     } catch (error) {
-        console.error("Player menu butእስከn error:", error);
+        console.error("Player menu button error:", error);
         await bot.answerCallbackQuery(query.id, {
             text: "Could not open this menu option.",
             show_alert: true
@@ -10018,7 +10018,7 @@ bot.on(
                 const result = claimEightHourBonus(player, roundKey);
                 if (result.claimed) {
                     const wallet = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(player.id);
-                    const count = db.prepare("SELECT COUNT(*) AS እስከtal FROM eight_hour_bonus_claims WHERE round_key = ?").get(roundKey).እስከtal;
+                    const count = db.prepare("SELECT COUNT(*) AS total FROM eight_hour_bonus_claims WHERE round_key = ?").get(roundKey).total;
                     await bot.answerCallbackQuery(query.id, { text: "🎉 You received 10 ETB!", show_alert: true });
                     await bot.sendMessage(telegramId, `🎉 <b>እንኳን ደስ አለዎት!</b> ከመጀመሪያዎቹ 10 እድለኛ ተጫዋቾች አንዱ ሆነዋል!\n\n💰 <b>10 ETB</b> ወደ የጨዋታ ዋሌትዎ ተጨምሯል።\n🏆 አሸናፊዎች፦ ${count}/10\n💳 የጨዋታ ዋሌት፦ ${num(wallet.play_balance)} ETB`, { parse_mode: "HTML" });
                 } else {
@@ -10120,7 +10120,7 @@ ${num(deposit.amount)} ETB
 ${num(deposit.bonus_amount || 0)} ETB
 
 🎮 ወደ የጨዋታ ዋሌት የተጨመረው ጠቅላላ፦
-${num(deposit.እስከtal_credit ?? (Number(deposit.amount) + Number(deposit.bonus_amount || 0)))} ETB
+${num(deposit.total_credit ?? (Number(deposit.amount) + Number(deposit.bonus_amount || 0)))} ETB
 
 ዋና ዋሌት፦
 ${num(user.balance)} ETB
@@ -10994,10 +10994,10 @@ try {
 
     if (bot) {  
 
-        bot.sእስከpPolling();  
+        bot.stopPolling();  
 
         console.log(  
-            "✅ Telegram polling sእስከpped"  
+            "✅ Telegram polling stopped"  
         );  
     }  
 
