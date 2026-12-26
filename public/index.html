@@ -2205,7 +2205,8 @@ button{
   
 .winner-title{  
     font-size:28px;  
-    font-weight:1000;  
+    font-weight:1000;
+    transform:translateY(6px);  
   
     color:var(--yellow);  
   
@@ -13013,7 +13014,12 @@ if (winnerName) {
 
 if (winnerNumber) {
     const winningCardNumber = Array.isArray(winnerCards)
-        ? winnerCards.find(winner => {
+        ? winnerCards.find(winner =>
+            Array.isArray(winner?.winningCard) &&
+            winner.winningCard.length === 25 &&
+            Number.isInteger(Number(winner?.cardNumber)) &&
+            Number(winner.cardNumber) > 0
+        ) || winnerCards.find(winner => {
             const cardNumber = Number(winner?.cardNumber);
             return Number.isInteger(cardNumber) && cardNumber > 0;
         })
@@ -13125,12 +13131,13 @@ setWinnerPrize(
                         💰 Won: ${money(prize)} ETB
                     </div>
 
+                    ${winner === displayedCardWinner ? `
                     <div style="
                         font-size:14px;
                         margin-top:5px;
                     ">
                         Card #${winner.cardNumber}
-                    </div>
+                    </div>` : ""}
                 `;
 
                 winnerList.appendChild(
