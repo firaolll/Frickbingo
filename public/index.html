@@ -6031,6 +6031,20 @@ html,body{
     </button>
 </div>
 
+<div class="content-panel daily-bonus-panel" id="joinRewardsPanel">
+    <div class="content-title">🎁 JOIN & EARN — 10 ETB</div>
+    <div style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
+        Join our Telegram channel and chat group. Earn 5 ETB for each verified membership. Both rewards go to your Play Wallet.
+    </div>
+    <div id="joinChannelReward" style="font-size:12px;margin:8px 0;">📢 Channel reward: 5 ETB</div>
+    <a id="joinChannelLink" href="https://t.me/frickbingo" target="_blank" rel="noopener" class="action-btn" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;">JOIN FRICK BINGO CHANNEL</a>
+    <button id="claimChannelRewardBtn" class="action-btn green" type="button" onclick="claimJoinReward('channel')" disabled>CLAIM 5 ETB</button>
+    <div id="joinGroupReward" style="font-size:12px;margin:14px 0 8px;">👥 Group reward: 5 ETB</div>
+    <a id="joinGroupLink" href="https://t.me/Frickbingochat" target="_blank" rel="noopener" class="action-btn" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;">JOIN FRICK BINGO CHAT</a>
+    <button id="claimGroupRewardBtn" class="action-btn green" type="button" onclick="claimJoinReward('group')" disabled>CLAIM 5 ETB</button>
+    <div id="joinRewardsStatus" style="font-size:11px;color:#c8b8e8;margin-top:10px;" aria-live="polite">Join both destinations, then verify your membership.</div>
+</div>
+
 <div class="content-panel daily-bonus-panel" id="eightHourBonusPanel">
     <div class="content-title" id="eightHourBonusTitle">🍀 Lucky Player Bonus</div>
     <div id="eightHourBonusDescription" style="font-size:12px;line-height:1.6;color:#ddd;margin-bottom:10px;">
@@ -6617,6 +6631,8 @@ function applyAppLanguage(language) {
     }
     const dailyBonusButtonForRefresh = document.getElementById("dailyBonusBtn");
     if (dailyBonusButtonForRefresh) loadDailyBonusStatus();
+    const joinRewardsPanelForRefresh = document.getElementById("joinRewardsPanel");
+    if (joinRewardsPanelForRefresh) loadJoinRewardStatus();
     const luckyBonusButtonForRefresh = document.getElementById("eightHourBonusBtn");
     if (luckyBonusButtonForRefresh) loadEightHourBonusStatus();
 
@@ -7006,6 +7022,59 @@ function formatBonusCountdown(ms) {
     const minutes = Math.floor((total % 3600) / 60);
     const seconds = total % 60;
     return hours > 0 ? `${hours}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s` : `${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
+}
+
+async function loadJoinRewardStatus() {
+    const status = document.getElementById("joinRewardsStatus");
+    const channelButton = document.getElementById("claimChannelRewardBtn");
+    const groupButton = document.getElementById("claimGroupRewardBtn");
+    if (!status || !channelButton || !groupButton) return;
+    channelButton.disabled = true;
+    groupButton.disabled = true;
+    status.textContent = "Checking your Telegram channel and group membership...";
+    try {
+        const data = await apiFetch("/api/join-rewards/status");
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not verify membership.");
+        for (const type of ["channel", "group"]) {
+            const reward = data.rewards[type];
+            const button = document.getElementById(type === "channel" ? "claimChannelRewardBtn" : "claimGroupRewardBtn");
+            const label = document.getElementById(type === "channel" ? "joinChannelReward" : "joinGroupReward");
+            label.textContent = (type === "channel" ? "📢 Channel" : "👥 Chat group") + ": " +
+                (reward.claimed ? "✅ 5 ETB claimed" : reward.joined ? "✅ Joined — 5 ETB ready" : "Join to earn 5 ETB");
+            button.disabled = !reward.joined || reward.claimed;
+            button.textContent = reward.claimed ? "CLAIMED ✓" : reward.joined ? "CLAIM 5 ETB" : "JOIN FIRST";
+        }
+        status.textContent = "Earned " + data.totalEarned + " / 10 ETB. Rewards are credited only to your Play Wallet.";
+    } catch (error) {
+        console.error("JOIN REWARDS STATUS ERROR:", error);
+        status.textContent = error.message || "Could not verify membership. Try again.";
+    }
+}
+
+async function claimJoinReward(type) {
+    const button = document.getElementById(type === "channel" ? "claimChannelRewardBtn" : "claimGroupRewardBtn");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    button.textContent = "VERIFYING...";
+    try {
+        const data = await apiFetch("/api/join-rewards/claim", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type })
+        });
+        if (!data || data.success !== true) throw new Error(data?.error || "Could not claim reward.");
+        await refreshBalance();
+        showToast(data.claimed ? "5 ETB added to Play Wallet!" : "This reward was already claimed.");
+        haptic(data.claimed ? "success" : "error");
+        await loadJoinRewardStatus();
+    } catch (error) {
+        console.error("JOIN REWARD CLAIM ERROR:", error);
+        button.textContent = "TRY AGAIN";
+        button.disabled = false;
+        const status = document.getElementById("joinRewardsStatus");
+        if (status) status.textContent = error.message || "Could not claim reward. Join first and try again.";
+        haptic("error");
+    }
 }
 
 async function loadDailyBonusStatus() {
