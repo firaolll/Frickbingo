@@ -1796,9 +1796,9 @@ async function announceWeeklyCompetition() {
     if (already || !bot) return;
     const rows = db.prepare("SELECT player_name, games_played, rank, reward FROM weekly_competition_results WHERE week_start = ? ORDER BY rank").all(week.weekStart);
     const lines = rows.length
-        ? rows.map(row => `${row.rank}. ${row.player_name} — ${row.games_played} games — ${row.reward} ETB`).join("\n")
+        ? rows.map(row => `${row.rank}. ${row.player_name} — ${row.games_played} ጨዋታዎች — ${row.reward} ETB`).join("\n")
         : "በዚህ ሳምንት ብቁ የሆኑ የተጠናቀቁ ጨዋታዎች የሉም።";
-    const message = `🏆 <b>FRICK BINGO — የሳምንቱ ምርጥ ተጫዋች</b>\n📅 ${week.weekStart} to ${week.weekEnd} (የኢትዮጵያ ሰዓት)\n\n${lines}\n\n💰 ሽልማቶች ወደ የጨዋታ ዋሌት ይገባሉ። የሳምንቱን ሽልማት ከዋሌት ክፍል ይቀበሉ።\n\nየሳምንቱ ጠቅላላ ሽልማት፦ 530 ETB`;
+    const message = `🏆 <b>FRICK BINGO — የሳምንቱ ምርጥ ተጫዋች</b>\n📅 ${week.weekStart} እስከ ${week.weekEnd} (የኢትዮጵያ ሰዓት)\n\n${lines}\n\n💰 ሽልማቶች ወደ የጨዋታ ዋሌት ይገባሉ። የሳምንቱን ሽልማት ከዋሌት ክፍል ይቀበሉ።\n\nየሳምንቱ ጠቅላላ ሽልማት፦ 530 ETB`;
     let sent = false;
     try {
         await bot.sendMessage(BINGO_CHANNEL_TARGET, message, { parse_mode: "HTML" });
