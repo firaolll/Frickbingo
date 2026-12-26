@@ -7764,7 +7764,7 @@ try {
                 error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
                 approvedDepositTotal,
                 requiredApprovedDeposits: MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL,
-                የቀረውApprovedDeposits: የቀረው
+                remainingApprovedDeposits: የቀረው
             });
         }
 
@@ -8449,16 +8449,16 @@ async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, m
     }
 }
 
-function getEightHourBonusAnnouncementText(stage, የቀረውHours = 0) {
+function getEightHourBonusAnnouncementText(stage, remainingHours = 0) {
     if (stage === "open") return "🎁 <b>የ8 ሰዓት ቦነስ አሁን ተከፍቷል!</b>\n\nየመጀመሪያዎቹ 10 ተጫዋቾች <b>10 ETB</b> አሁኑኑ መቀበል ይችላሉ። ከታች ያለውን ቁልፍ በ5 ደቂቃ ውስጥ ይጫኑ። ቀድመው የጠየቁ ያሸንፋሉ! 🏆";
     if (stage === "final5") return "⏰ <b>5 ደቂቃ ብቻ ቀርቷል!</b>\n\nየ10 ETB ቦነስ መቀበያ ቁልፍ በ5 ደቂቃ ውስጥ በFrick Bingo ቦት ላይ ይታያል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ይሸለማሉ። ይዘጋጁ! 🎁";
-    return `🎁 <b>FRICK BINGO — የቦነስ ማስታወሻ</b>\n\nቀጣዩ <b>10 ETB ሽልማት</b> በግምት <b>${የቀረውHours} ሰዓት</b> ውስጥ ይከፈታል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ሊቀበሉት ይችላሉ። ይዘጋጁ! 🏆`;
+    return `🎁 <b>FRICK BINGO — የቦነስ ማስታወሻ</b>\n\nቀጣዩ <b>10 ETB ሽልማት</b> በግምት <b>${remainingHours} ሰዓት</b> ውስጥ ይከፈታል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ሊቀበሉት ይችላሉ። ይዘጋጁ! 🏆`;
 }
 
-async function announceEightHourBonusStage(round, stage, የቀረውHours = 0) {
+async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
     if (db.prepare("SELECT 1 FROM eight_hour_bonus_announcements WHERE round_key = ? AND stage = ?").get(round.round_key, stage)) return;
     const isOpen = stage === "open";
-    const message = getEightHourBonusAnnouncementText(stage, የቀረውHours);
+    const message = getEightHourBonusAnnouncementText(stage, remainingHours);
     const markup = isOpen ? { inline_keyboard: [[{
         text: "🎁 10 ETB ይቀበሉ — የመጀመሪያ 10",
         callback_data: `claim_8h_bonus:${round.round_key}`
