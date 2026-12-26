@@ -8720,11 +8720,11 @@ if (bot) {
 bot.onText(/^\/language(?:@\w+)?$|^🌍 Language$|^🌍 ቋንቋ$|^🌍 Afaan$|^🌍 ቋንቋ$/, async msg => {
     const user = getUserByTelegramId(msg.from.id);
     if (!user) {
-        await sendBotMessage(msg.chat.id, "Please register with /start first.");
+        await sendBotMessage(msg.chat.id, "እባክዎ መጀመሪያ /start በመጫን ይመዝገቡ።");
         return;
     }
     const current = normalizeLanguage(user.language);
-    await sendBotMessage(msg.chat.id, "🌍 Choose your language / ቋንቋ ይምረጡ:", {
+    await sendBotMessage(msg.chat.id, "🌍 ቋንቋ ይምረጡ፦", {
         reply_markup: { inline_keyboard: [
             [
                 { text: "English" + (current === "en" ? " ✓" : ""), callback_data: "language:en" },
@@ -8826,7 +8826,7 @@ bot.onText(
                     {
                         reply_markup: {
                             inline_keyboard: [[{
-                                text: "🎮 PLAY FRICK BINGO",
+                                text: "🎮 FRICK BINGO ይጫወቱ",
                                 web_app: { url: WEB_APP_URL }
                             }]]
                         }
@@ -9012,7 +9012,7 @@ bot.onText(
                         [  
                             {  
                                 text:  
-                                    "🎮 PLAY FRICK BINGO",  
+                                    "🎮 FRICK BINGO ይጫወቱ",  
                                 web_app: {  
                                     url: WEB_APP_URL  
                                 }  
@@ -9046,7 +9046,7 @@ bot.onText(
 
                 await sendBotMessage(  
                     msg.chat.id,  
-                    "❌ Please use /start first."  
+                    "❌ እባክዎ መጀመሪያ /start ይጫኑ።"  
                 );  
 
                 return;  
@@ -9206,7 +9206,7 @@ bot.onText(/^\/top(?:@\w+)?$/, async msg => {
         const lines = leaders.map((p, i) =>
             `${["🥇", "🥈", "🥉"][i] || `${i + 1}.`} ${p.player_name}\n   🎮 ${p.games_played} የተጠናቀቁ ጨዋታዎች  •  💰 ${num(p.prizes)} ETB ሽልማቶች`
         ).join("\n\n");
-        await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — TOP 10 PLAYERS\n\n${lines}\n\nመጫወትዎን ይቀጥሉና በደረጃ ሰንጠረዡ ላይ ከፍ ይበሉ! 🚀`);
+        await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — 10 ምርጥ ተጫዋቾች\n\n${lines}\n\nመጫወትዎን ይቀጥሉና በደረጃ ሰንጠረዡ ላይ ከፍ ይበሉ! 🚀`);
     } catch (error) {
         console.error("/top ERROR:", error);
         await sendBotMessage(msg.chat.id, "❌ የደረጃ ሰንጠረዡን ማሳየት አልተቻለም። እባክዎ እንደገና ይሞክሩ።");
@@ -9267,13 +9267,13 @@ bot.on("photo", async msg => {
     const caption = String(msg.caption || "").trim();
     if (caption !== "/setinviteposter") return;
     if (!isAdmin(msg.from?.id)) {
-        await sendBotMessage(msg.chat.id, "❌ Only the bot admin can set the invitation poster.");
+        await sendBotMessage(msg.chat.id, "❌ የግብዣ ምስሉን ማስቀመጥ የሚችለው የቦቱ አስተዳዳሪ ብቻ ነው።");
         return;
     }
     const photos = Array.isArray(msg.photo) ? msg.photo : [];
     const bestPhoto = photos[photos.length - 1];
     if (!bestPhoto?.file_id) {
-        await sendBotMessage(msg.chat.id, "❌ Please send the poster as a photo with caption /setinviteposter.");
+        await sendBotMessage(msg.chat.id, "❌ እባክዎ የግብዣ ምስሉን ከ/ setinviteposter መግለጫ ጋር በፎቶ ይላኩ።");
         return;
     }
     db.prepare(`
@@ -9283,7 +9283,7 @@ bot.on("photo", async msg => {
             setting_value = excluded.setting_value,
             updated_at = CURRENT_TIMESTAMP
     `).run(bestPhoto.file_id);
-    await sendBotMessage(msg.chat.id, "✅ Invitation poster saved! Players will now receive it with their invitation link.");
+    await sendBotMessage(msg.chat.id, "✅ የግብዣ ምስሉ ተቀምጧል! ተጫዋቾች ከግብዣ ሊንካቸው ጋር ይቀበሉታል።");
 });
 
 bot.onText(/^\/help(?:@\w+)?$/, async msg => {
@@ -9527,8 +9527,8 @@ bot.on(
                     chatId,
                     `❌ ማውጣት ለመቻል ቢያንስ 50 ETB የተፈቀደ የተቀማጭ ታሪክ ሊኖርዎት ይገባል።
 
-የተፈቀደ ተቀማጭ: ${approvedDepositTotal} ETB
-ተጨማሪ የሚያስፈልግ: ${remaining} ETB
+የተፈቀደ ተቀማጭ ገንዘብ፦ ${approvedDepositTotal} ETB
+ተጨማሪ የሚያስፈልገው፦ ${remaining} ETB
 
 Pending ወይም rejected deposits አይቆጠሩም።`
                 );
@@ -9804,7 +9804,7 @@ bot.onText(/^\/withdraw$|^💸 Withdraw$|^💸 ገንዘብ አውጣ$|^💸 Maa
         const chatId = msg.chat.id;
 
         userState[chatId] = { step: "withdraw_method" };
-        await sendBotMessage(chatId, `💸 Withdrawal\n\nMinimum: ${MIN_WITHDRAW} ETB\nChoose your payment method:`, {
+        await sendBotMessage(chatId, `💸 ገንዘብ ማውጣት\n\nዝቅተኛ መጠን፦ ${MIN_WITHDRAW} ETB\nየክፍያ ዘዴዎን ይምረጡ፦`, {
             reply_markup: { inline_keyboard: [[
                 { text: "Telebirr", callback_data: "withdraw_method:telebirr" }
             ]] }
@@ -9927,7 +9927,7 @@ Telegram ID: ${user.telegram_id}
             );
         } else if (data === "balance") {
             if (!user) {
-                await sendBotMessage(chatId, "❌ Please use /start first.");
+                await sendBotMessage(chatId, "❌ እባክዎ መጀመሪያ /start ይጫኑ።");
             } else {
                 await sendBotMessage(
                     chatId,
@@ -9958,7 +9958,7 @@ Telegram ID: ${user.telegram_id}
             ]] } });
         } else if (data === "history") {
             if (!user) {
-                await sendBotMessage(chatId, "❌ Please use /start first.");
+                await sendBotMessage(chatId, "❌ እባክዎ መጀመሪያ /start ይጫኑ።");
             } else {
                 const games = db.prepare(`
                     SELECT match_id, stake, cards, result, prize, status
@@ -10119,7 +10119,7 @@ ${num(deposit.amount)} ETB
 🎁 20% ቦነስ፦
 ${num(deposit.bonus_amount || 0)} ETB
 
-🎮 Total added to የጨዋታ ዋሌት፦
+🎮 ወደ የጨዋታ ዋሌት የተጨመረው ጠቅላላ፦
 ${num(deposit.total_credit ?? (Number(deposit.amount) + Number(deposit.bonus_amount || 0)))} ETB
 
 ዋና ዋሌት፦
