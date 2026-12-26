@@ -1351,7 +1351,7 @@ function processExpiredWinnerClaimWindows() {
             // called-ball history. The server validates the card again
             // in /api/game/finish, and payout remains locked after paid=1.
 
-            // Continue calling balls for the remaining active players.
+            // Continue calling balls for the የቀረው active players.
             db.prepare(`
                 UPDATE matches
                 SET status = 'PLAYING',
@@ -1797,7 +1797,7 @@ async function announceWeeklyCompetition() {
     const rows = db.prepare("SELECT player_name, games_played, rank, reward FROM weekly_competition_results WHERE week_start = ? ORDER BY rank").all(week.weekStart);
     const lines = rows.length
         ? rows.map(row => `${row.rank}. ${row.player_name} — ${row.games_played} games — ${row.reward} ETB`).join("\n")
-        : "No eligible completed games this week.";
+        : "No eligible የተጠናቀቁ ጨዋታዎች this week.";
     const message = `🏆 <b>FRICK BINGO — PLAYER OF THE WEEK</b>\n📅 ${week.weekStart} to ${week.weekEnd} (Ethiopia time)\n\n${lines}\n\n💰 Rewards are credited to Play Balance. Claim your weekly prize in the Wallet section.\n\nTotal weekly prizes: 530 ETB`;
     let sent = false;
     try {
@@ -1832,9 +1832,9 @@ app.get("/api/lucky-spin/status", auth, (req,res)=>{
         const mySpin = db.prepare("SELECT result,reward FROM lucky_spin_spins WHERE event_id=? AND user_id=?").get(event.id,req.user.id);
         const spunCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
         const winnerCount = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_winners WHERE event_id=?").get(event.id).count;
-        const remaining = event.ends_at - Date.now();
+        const የቀረው = event.ends_at - Date.now();
         return res.json({success:true,eventId:event.id,endsAt:event.ends_at,participantCount,joined,
-            announced:!!event.announced,canJoin:remaining>0,closed:remaining<=0,spinOpen:remaining<=0,
+            announced:!!event.announced,canJoin:የቀረው>0,closed:የቀረው<=0,spinOpen:የቀረው<=0,
             spun:!!mySpin,myResult:mySpin?.result||null,myReward:Number(mySpin?.reward||0),
             spunCount,winnerCount,winnerLimit:10});
     }catch(error){
@@ -1880,7 +1880,7 @@ app.post("/api/lucky-spin/spin", auth, (req,res)=>{
         const entrants=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
         if(entrants>0&&spun>=entrants) completeLuckySpin(event).catch(error=>console.error("LUCKY SPIN CLOSE ERROR:",error));
         const user=db.prepare("SELECT telegram_id FROM users WHERE id=?").get(req.user.id);
-        if(outcome.result==="WIN"&&bot&&user) sendBotMessage(user.telegram_id,`🎉 Congratulations! You won ${outcome.reward} ETB in Lucky Spin. It has been added to your Play Balance.`).catch(error=>console.error("LUCKY SPIN WIN DM ERROR:",error.message));
+        if(outcome.result==="WIN"&&bot&&user) sendBotMessage(user.telegram_id,`🎉 እንኳን ደስ አለዎት! በዕድል ጎማው ${outcome.reward} ETB አሸንፈዋል። ገንዘቡ ወደ የጨዋታ ዋሌትዎ ተጨምሯል።`).catch(error=>console.error("LUCKY SPIN WIN DM ERROR:",error.message));
         return res.json({success:true,...outcome});
     }catch(error){
         console.error("LUCKY SPIN SPIN ERROR:",error);
@@ -5631,9 +5631,9 @@ function finalizeMatchPayout(matchId) {
                     complete: true,
                     alreadyPaid: true,
                     totalCost: 0,
-                    totalPrize: 0,
+                    totalሽልማት፦ 0,
                     winnerCount: 0,
-                    winnerPrize: 0
+                    winnerሽልማት፦ 0
                 };
 
             }
@@ -5705,9 +5705,9 @@ console.log(
                     complete: false,
                     alreadyPaid: false,
                     totalCost: 0,
-                    totalPrize: 0,
+                    totalሽልማት፦ 0,
                     winnerCount: 0,
-                    winnerPrize: 0
+                    winnerሽልማት፦ 0
                 };
 
             }
@@ -5949,13 +5949,13 @@ console.log(
                 totalCost:
                     Number(totalCost),
 
-                totalPrize:
+                totalሽልማት፦
                     Number(totalPrize),
 
                 winnerCount:
                     Number(winnerCount),
 
-                winnerPrize:
+                winnerሽልማት፦
                     Number(winnerPrize)
 
             };
@@ -6920,7 +6920,7 @@ app.post("/api/game/finish", auth, (req, res) => {
                 prize:
                     estimatedPrize,
 
-                totalPrize:
+                totalሽልማት፦
                     calculatedPrizePool,
 
                 winnerCount:
@@ -7284,7 +7284,7 @@ winningPattern:
             totalPlayerCost:
                 totalCost,
 
-            totalPrize:
+            totalሽልማት፦
                 calculatedPrizePool,
 
             winnerCount:
@@ -7758,13 +7758,13 @@ try {
 
         const approvedDepositTotal = getApprovedDepositTotal(req.user.id);
         if (approvedDepositTotal < MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL) {
-            const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
+            const የቀረው = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
             return res.status(403).json({
                 success: false,
-                error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${remaining} ETB more.`,
+                error: `Withdrawal requires at least 50 ETB in approved deposit history. Your approved deposits: ${approvedDepositTotal} ETB. You need ${የቀረው} ETB more.`,
                 approvedDepositTotal,
                 requiredApprovedDeposits: MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL,
-                remainingApprovedDeposits: remaining
+                የቀረውApprovedDeposits: የቀረው
             });
         }
 
@@ -8317,11 +8317,11 @@ async function processLuckySpin(){
     luckySpinSchedulerBusy = true;
     try{
         const event = getOpenLuckySpin();
-        const remaining = event.ends_at - Date.now();
-        if(remaining <= LUCKY_SPIN_ANNOUNCE_MS && remaining > 0 && !event.announced){
+        const የቀረው = event.ends_at - Date.now();
+        if(የቀረው <= LUCKY_SPIN_ANNOUNCE_MS && የቀረው > 0 && !event.announced){
             await broadcastLuckySpinStart(event);
         }
-        if(remaining <= 0){
+        if(የቀረው <= 0){
             const entrants=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id=?").get(event.id).count;
             const spun=db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_spins WHERE event_id=?").get(event.id).count;
             if(entrants===0||spun>=entrants) await completeLuckySpin(event);
@@ -8449,16 +8449,16 @@ async function deliverScheduledBroadcast(audience, slotKey, recipientId, text, m
     }
 }
 
-function getEightHourBonusAnnouncementText(stage, remainingHours = 0) {
+function getEightHourBonusAnnouncementText(stage, የቀረውHours = 0) {
     if (stage === "open") return "🎁 <b>የ8 ሰዓት ቦነስ አሁን ተከፍቷል!</b>\n\nየመጀመሪያዎቹ 10 ተጫዋቾች <b>10 ETB</b> አሁኑኑ መቀበል ይችላሉ። ከታች ያለውን ቁልፍ በ5 ደቂቃ ውስጥ ይጫኑ። ቀድመው የጠየቁ ያሸንፋሉ! 🏆";
     if (stage === "final5") return "⏰ <b>5 ደቂቃ ብቻ ቀርቷል!</b>\n\nየ10 ETB ቦነስ መቀበያ ቁልፍ በ5 ደቂቃ ውስጥ በFrick Bingo ቦት ላይ ይታያል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ይሸለማሉ። ይዘጋጁ! 🎁";
-    return `🎁 <b>FRICK BINGO — የቦነስ ማስታወሻ</b>\n\nቀጣዩ <b>10 ETB ሽልማት</b> በግምት <b>${remainingHours} ሰዓት</b> ውስጥ ይከፈታል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ሊቀበሉት ይችላሉ። ይዘጋጁ! 🏆`;
+    return `🎁 <b>FRICK BINGO — የቦነስ ማስታወሻ</b>\n\nቀጣዩ <b>10 ETB ሽልማት</b> በግምት <b>${የቀረውHours} ሰዓት</b> ውስጥ ይከፈታል። የመጀመሪያዎቹ 10 ተጫዋቾች ብቻ ሊቀበሉት ይችላሉ። ይዘጋጁ! 🏆`;
 }
 
-async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
+async function announceEightHourBonusStage(round, stage, የቀረውHours = 0) {
     if (db.prepare("SELECT 1 FROM eight_hour_bonus_announcements WHERE round_key = ? AND stage = ?").get(round.round_key, stage)) return;
     const isOpen = stage === "open";
-    const message = getEightHourBonusAnnouncementText(stage, remainingHours);
+    const message = getEightHourBonusAnnouncementText(stage, የቀረውHours);
     const markup = isOpen ? { inline_keyboard: [[{
         text: "🎁 10 ETB ይቀበሉ — የመጀመሪያ 10",
         callback_data: `claim_8h_bonus:${round.round_key}`
@@ -8492,14 +8492,14 @@ async function processEightHourBonusAnnouncements(now = Date.now()) {
         db.prepare("UPDATE eight_hour_bonus_rounds SET status = 'EXPIRED' WHERE round_key = ?").run(round.round_key);
         return;
     }
-    const remaining = round.opens_at - now;
-    if (remaining <= 5 * 60 * 1000) {
+    const የቀረው = round.opens_at - now;
+    if (የቀረው <= 5 * 60 * 1000) {
         await announceEightHourBonusStage(round, "final5");
         return;
     }
-    const hours = Math.ceil(remaining / (60 * 60 * 1000));
+    const hours = Math.ceil(የቀረው / (60 * 60 * 1000));
     const hourFloor = (hours - 1) * 60 * 60 * 1000;
-    if (remaining <= hours * 60 * 60 * 1000 && remaining > hourFloor) {
+    if (የቀረው <= hours * 60 * 60 * 1000 && የቀረው > hourFloor) {
         await announceEightHourBonusStage(round, `hour_${hours}`, hours);
     }
 }
@@ -8763,13 +8763,13 @@ bot.onText(
             if (!user) {
                 await sendBotMessage(
                     chatId,
-                    `🎉 Welcome to Frick Bingo!
+                    `🎉 ወደ Frick Bingo እንኳን በደህና መጡ!
 
-Hello ${telegramUser.first_name || "Player"}!
+ሰላም ${telegramUser.first_name || "ተጫዋች"}!
 
-Before entering the game, please register your player information.
+ወደ ጨዋታው ከመግባትዎ በፊት እባክዎ የተጫዋች መረጃዎን ይመዝግቡ።
 
-Tap 📝 Register below to save your Telegram account.`,
+የTelegram መለያዎን ለመመዝገብ ከታች ያለውን 📝 ይመዝገቡ ይጫኑ።`,
                     {
                         reply_markup: {
                             keyboard: [[{ text: "📝 Register" }]],
@@ -8784,14 +8784,14 @@ Tap 📝 Register below to save your Telegram account.`,
 
             await sendBotMessage(
                 chatId,
-                `🎉 Welcome back to Frick Bingo!
+                `🎉 ወደ Frick Bingo እንኳን በደህና ተመለሱ!
 
-Player: ${user.first_name || "Player"}
+ተጫዋች፦ ${user.first_name || "ተጫዋች"}
 
 💰 ዋና ዋሌት፦ ${num(user.balance)} ETB
 🎮 የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB
 
-Your account is registered. Choose an option below.`,
+መለያዎ ተመዝግቧል። ከታች ያለውን አማራጭ ይምረጡ።`,
                 { reply_markup: buildPlayerReplyKeyboard(telegramUser.id) }
             );
 
@@ -8822,7 +8822,7 @@ Your account is registered. Choose an option below.`,
             if (startPayload === "play" && WEB_APP_URL) {
                 await sendBotMessage(
                     chatId,
-                    "🎮 Tap below to open Frick Bingo.",
+                    "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።",
                     {
                         reply_markup: {
                             inline_keyboard: [[{
@@ -9004,7 +9004,7 @@ bot.onText(
 
             msg.chat.id,  
 
-            "🎮 Tap below to open Frick Bingo.",  
+            "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።",  
 
             {  
                 reply_markup: {  
@@ -9106,7 +9106,7 @@ bot.onText(
                         `Result: ${game.result}\n`;  
 
                     text +=  
-                        `Prize: ${num(game.prize)} ETB\n`;  
+                        `ሽልማት፦ ${num(game.prize)} ETB\n`;  
 
                     text +=  
                         `Status: ${game.status}\n\n`;  
@@ -9142,38 +9142,38 @@ bot.onText(/^\/spin(?:@\w+)?$/, async msg => {
     try {
         const user = getUserByTelegramId(msg.from.id);
         if (!user) {
-            await sendBotMessage(msg.chat.id, "📝 Please register first with /start to use Lucky Spin.");
+            await sendBotMessage(msg.chat.id, "📝 የዕድል ጎማውን ለመጠቀም እባክዎ መጀመሪያ /start በመጫን ይመዝገቡ።");
             return;
         }
         const event = getOpenLuckySpin();
         const entries = db.prepare("SELECT COUNT(*) AS count FROM lucky_spin_entries WHERE event_id = ?").get(event.id).count;
         const joined = !!db.prepare("SELECT 1 FROM lucky_spin_entries WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
         const mySpin = db.prepare("SELECT result, reward FROM lucky_spin_spins WHERE event_id = ? AND user_id = ?").get(event.id, user.id);
-        const remaining = Math.max(0, event.ends_at - Date.now());
-        const hours = Math.floor(remaining / 3600000);
-        const minutes = Math.floor((remaining % 3600000) / 60000);
-        const seconds = Math.floor((remaining % 60000) / 1000);
+        const የቀረው = Math.max(0, event.ends_at - Date.now());
+        const hours = Math.floor(የቀረው / 3600000);
+        const minutes = Math.floor((የቀረው % 3600000) / 60000);
+        const seconds = Math.floor((የቀረው % 60000) / 1000);
         const state = mySpin
-            ? (mySpin.result === "WIN" ? `🎉 You won ${num(mySpin.reward)} ETB in this round!` : "🙂 You already spun this round. Better luck next time!")
+            ? (mySpin.result === "WIN" ? `🎉 በዚህ ዙር ${num(mySpin.reward)} ETB አሸንፈዋል!` : "🙂 በዚህ ዙር የዕድል ጎማውን አስቀድመው አዙረዋል። በሚቀጥለው ዙር መልካም ዕድል!")
             : joined
-                ? (remaining > 0 ? "✅ You have joined. Your spin becomes available when the countdown ends." : "🎡 The round is ready. Open the game to spin now.")
-                : (remaining > 0 ? "Join the round in the Mini App before the countdown ends." : "This round is closed for joining. Check the Mini App for the next round.");
+                ? (የቀረው > 0 ? "✅ ተቀላቅለዋል። ቆጠራው ሲያበቃ የዕድል ጎማውን ማዞር ይችላሉ።" : "🎡 ዙሩ ተዘጋጅቷል። አሁኑኑ ለማዞር ጨዋታውን ይክፈቱ።")
+                : (የቀረው > 0 ? "ቆጠራው ከማለቁ በፊት በMini App ውስጥ ዙሩን ይቀላቀሉ።" : "ይህ ዙር ለመቀላቀል ተዘግቷል። ለቀጣዩ ዙር Mini Appን ይመልከቱ።");
         await sendBotMessage(msg.chat.id,
             `🍀 FRICK BINGO — LUCKY SPIN
 
-⏳ ${remaining > 0 ? `${hours}h ${minutes}m ${seconds}s remaining` : "Spin round is ready"}
-👥 Players joined: ${entries}
-🎁 Prize: 5–20 ETB
-🏆 Maximum winners: 10
+⏳ ${የቀረው > 0 ? `${hours}h ${minutes}m ${seconds}s የቀረው` : "ዙሩ ለማዞር ተዘጋጅቷል"}
+👥 የተቀላቀሉ ተጫዋቾች፦ ${entries}
+🎁 ሽልማት፦ 5–20 ETB
+🏆 ከፍተኛ የአሸናፊዎች ብዛት፦ 10
 
 ${state}
 
-One free spin every 8 hours. Rewards are credited to your Play Wallet.`,
+በየ8 ሰዓቱ አንድ ነፃ የዕድል ጎማ ማዞር ይችላሉ። ሽልማቶች ወደ የጨዋታ ዋሌትዎ ይገባሉ።`,
             WEB_APP_URL ? { reply_markup: { inline_keyboard: [[{ text: "🍀 OPEN LUCKY SPIN", web_app: { url: WEB_APP_URL } }]] } } : {}
         );
     } catch (error) {
         console.error("/spin ERROR:", error);
-        await sendBotMessage(msg.chat.id, "❌ Could not load Lucky Spin right now. Please try again.");
+        await sendBotMessage(msg.chat.id, "❌ የዕድል ጎማውን አሁን ማሳየት አልተቻለም። እባክዎ እንደገና ይሞክሩ።");
     }
 });
 
@@ -9200,13 +9200,13 @@ bot.onText(/^\/top(?:@\w+)?$/, async msg => {
         `).all();
 
         if (!leaders.length) {
-            await sendBotMessage(msg.chat.id, "🏆 The leaderboard is waiting for its first completed games. Be the first champion!");
+            await sendBotMessage(msg.chat.id, "🏆 የደረጃ ሰንጠረዡ የመጀመሪያ ጨዋታዎችን ይጠብቃል። የመጀመሪያው አሸናፊ ይሁኑ!");
             return;
         }
         const lines = leaders.map((p, i) =>
-            `${["🥇", "🥈", "🥉"][i] || `${i + 1}.`} ${p.player_name}\n   🎮 ${p.games_played} completed games  •  💰 ${num(p.prizes)} ETB prizes`
+            `${["🥇", "🥈", "🥉"][i] || `${i + 1}.`} ${p.player_name}\n   🎮 ${p.games_played} የተጠናቀቁ ጨዋታዎች  •  💰 ${num(p.prizes)} ETB ሽልማቶች`
         ).join("\n\n");
-        await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — TOP 10 PLAYERS\n\n${lines}\n\nKeep playing and climb the leaderboard! 🚀`);
+        await sendBotMessage(msg.chat.id, `🏆 FRICK BINGO — TOP 10 PLAYERS\n\n${lines}\n\nመጫወትዎን ይቀጥሉና በደረጃ ሰንጠረዡ ላይ ከፍ ይበሉ! 🚀`);
     } catch (error) {
         console.error("/top ERROR:", error);
         await sendBotMessage(msg.chat.id, "❌ የደረጃ ሰንጠረዡን ማሳየት አልተቻለም። እባክዎ እንደገና ይሞክሩ።");
@@ -9218,7 +9218,7 @@ bot.onText(
     async msg => {
         const referralLink = await createReferralLink(msg.from.id);
         if (!referralLink) {
-            await sendBotMessage(msg.chat.id, "❌ Could not create your invite link right now.");
+            await sendBotMessage(msg.chat.id, "❌ የግብዣ ሊንክዎን አሁን መፍጠር አልተቻለም።");
             return;
         }
 
@@ -9226,7 +9226,7 @@ bot.onText(
             "https://t.me/share/url?url=" +
             encodeURIComponent(referralLink) +
             "&text=" +
-            encodeURIComponent("Join me on Frick Bingo!");
+            encodeURIComponent("ከእኔ ጋር Frick Bingoን ይቀላቀሉ!");
 
         const inviteCaption =
             `🎁 ጓደኞችዎን Frick Bingo ላይ ይጋብዙ!\n\n` +
@@ -9522,13 +9522,13 @@ bot.on(
 
             const approvedDepositTotal = getApprovedDepositTotal(user.id);
             if (approvedDepositTotal < MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL) {
-                const remaining = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
+                const የቀረው = num(MIN_APPROVED_DEPOSITS_FOR_WITHDRAWAL - approvedDepositTotal);
                 await sendBotMessage(
                     chatId,
                     `❌ ማውጣት ለመቻል ቢያንስ 50 ETB የተፈቀደ የተቀማጭ ታሪክ ሊኖርዎት ይገባል።
 
 የተፈቀደ ተቀማጭ: ${approvedDepositTotal} ETB
-ተጨማሪ የሚያስፈልግ: ${remaining} ETB
+ተጨማሪ የሚያስፈልግ: ${የቀረው} ETB
 
 Pending ወይም rejected deposits አይቆጠሩም።`
                 );
@@ -9813,7 +9813,7 @@ bot.onText(/^\/withdraw$|^💸 Withdraw$|^💸 ገንዘብ አውጣ$|^💸 Maa
         console.error("Withdraw start error:", error);
         await sendBotMessage(
             msg.chat.id,
-            "❌ Unable to start withdrawal. Please try again."
+            "❌ የማውጣት ጥያቄውን መጀመር አልተቻለም። እባክዎ እንደገና ይሞክሩ።"
         );
     }
 });
@@ -9868,7 +9868,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             }
         } else {
             userState[chatId] = { step: "withdraw_phone", paymentMethod: method };
-            await sendBotMessage(chatId, `Withdrawal method: ${method}\n\nEnter the ${method} phone number where you want to receive the money.\nMinimum withdrawal: ${MIN_WITHDRAW} ETB.`);
+            await sendBotMessage(chatId, `የማውጣት ዘዴ፦ ${method}\n\nገንዘቡን ለመቀበል የሚፈልጉበትን የ${method} ስልክ ቁጥር ያስገቡ።\nዝቅተኛ የማውጣት መጠን፦ ${MIN_WITHDRAW} ETB።`);
         }
         await bot.answerCallbackQuery(query.id, { text: `${method} selected` });
         return true;
@@ -9906,7 +9906,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             }
             await sendBotMessage(
                 chatId,
-                `🎉 Welcome back to Frick Bingo!
+                `🎉 ወደ Frick Bingo እንኳን በደህና ተመለሱ!
 
 💰 ዋና ዋሌት፦ ${num(user.balance)} ETB
 🎮 የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB
@@ -9920,7 +9920,7 @@ Choose an option below.`,
                 chatId,
                 `✅ Registration successful!
 
-Player: ${user.first_name || "Player"}
+ተጫዋች፦ ${user.first_name || "ተጫዋች"}
 Telegram ID: ${user.telegram_id}
 ዋና ዋሌት፦ ${num(user.balance)} ETB
 የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB`
@@ -9935,7 +9935,7 @@ Telegram ID: ${user.telegram_id}
 
 ዋና ዋሌት፦ ${num(user.balance)} ETB
 የጨዋታ ዋሌት፦ ${num(user.play_balance)} ETB
-Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
+ጠቅላላ፦ ${num(Number(user.balance) + Number(user.play_balance))} ETB`
                 );
             }
         } else if (data === "deposit") {
@@ -9968,7 +9968,7 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
                     ? games.map((game, index) =>
                         `${index + 1}. Game #${game.match_id || "—"}\n` +
                         `Stake: ${num(game.stake)} ETB · Cards: ${game.cards}\n` +
-                        `Result: ${game.result || game.status || "PENDING"} · Prize: ${num(game.prize)} ETB`
+                        `Result: ${game.result || game.status || "PENDING"} · ሽልማት፦ ${num(game.prize)} ETB`
                     ).join("\n\n")
                     : "📋 You have no games yet.";
                 await sendBotMessage(chatId, `🎮 የቅርብ ጊዜ ጨዋታዎችዎ\n\n${historyText}`);
