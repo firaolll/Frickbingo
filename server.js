@@ -1611,6 +1611,12 @@ function playerText(telegramId, key, values = {}) {
             om: "2. Erga maallaqa ergtanii booda OK tuqaa, achiis maallaqa ergitan galchaa (xiqqaate {min} ETB).",
             ti: "2. ድሕሪ ገንዘብ ምስዳድኩም OK ጠውቑ፣ ድሕሪኡ ዝሰደድኩምዎ መጠን ኣእትዉ (ብውሑዱ {min} ETB)።"
         },
+        depositEnterAmount: {
+            en: "💰 Enter the amount you sent. Minimum deposit: {min} ETB.",
+            am: "💰 የላኩትን ገንዘብ መጠን ያስገቡ። ዝቅተኛው ተቀማጭ: {min} ETB።",
+            om: "💰 Maallaqa ergitan galchaa. Maallaqa galchuu xiqqaan: {min} ETB.",
+            ti: "💰 መጠን እቲ ዝሰደድኩምዎ ገንዘብ ኣእትዉ። ዝተሓተ ተቐማጢ: {min} ETB።"
+        },
         depositSend: {
             en: "1. Send your deposit to this {method} account:\n\nName: Firaol\nPhone: 0948437921\n\n2. Enter the amount sent (minimum {min} ETB).",
             am: "1. ተቀማጭ ገንዘብዎን ወደዚህ {method} አካውንት ይላኩ፦\n\nስም፦ Firaol\nስልክ፦ 0948437921\n\n2. የላኩትን መጠን ያስገቡ (ቢያንስ {min} ETB)።",
