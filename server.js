@@ -1805,14 +1805,8 @@ async function announceWeeklyCompetition() {
     } catch (error) {
         console.error("WEEKLY CHANNEL ANNOUNCEMENT ERROR:", error.message);
     }
-    if (ADMIN_CHAT_ID) {
-        try {
-            await bot.sendMessage(ADMIN_CHAT_ID, message, { parse_mode: "HTML" });
-            sent = true;
-        } catch (error) {
-            console.error("WEEKLY ADMIN ANNOUNCEMENT ERROR:", error.message);
-        }
-    }
+    // Admins receive payment requests only. Weekly/game/promotional notices
+    // stay in the player channel and are never sent to admin private chats.
     if (sent) db.prepare("INSERT OR IGNORE INTO weekly_competition_announcements (week_start) VALUES (?)").run(week.weekStart);
 }
 
