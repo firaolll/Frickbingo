@@ -2103,7 +2103,7 @@ app.get("/api/eight-hour-bonus/status", auth, async (req, res) => {
         const botUsername = await getBotUsername();
         return res.json({ success: true, bonus: DAILY_LOGIN_BONUS, roundKey: round.round_key,
             opensAt: round.opens_at, expiresAt: round.expires_at, serverTime: now,
-            claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS, maxአሸናፊዎች፦ EIGHT_HOUR_BONUS_MAX_WINNERS,
+            claimWindowMs: EIGHT_HOUR_BONUS_CLAIM_MS, maxWinners: EIGHT_HOUR_BONUS_MAX_WINNERS,
             winnerCount, claimed: Boolean(claim),
             isOpen: now >= round.opens_at && now < round.expires_at && winnerCount < EIGHT_HOUR_BONUS_MAX_WINNERS,
             full: winnerCount >= EIGHT_HOUR_BONUS_MAX_WINNERS,
@@ -5631,9 +5631,9 @@ function finalizeMatchPayout(matchId) {
                     complete: true,
                     alreadyPaid: true,
                     totalCost: 0,
-                    totalሽልማት፦ 0,
+                    totalPrize: 0,
                     winnerCount: 0,
-                    winnerሽልማት፦ 0
+                    winnerPrize: 0
                 };
 
             }
@@ -5705,9 +5705,9 @@ console.log(
                     complete: false,
                     alreadyPaid: false,
                     totalCost: 0,
-                    totalሽልማት፦ 0,
+                    totalPrize: 0,
                     winnerCount: 0,
-                    winnerሽልማት፦ 0
+                    winnerPrize: 0
                 };
 
             }
@@ -5949,13 +5949,13 @@ console.log(
                 totalCost:
                     Number(totalCost),
 
-                totalሽልማት፦
+                totalPrize:
                     Number(totalPrize),
 
                 winnerCount:
                     Number(winnerCount),
 
-                winnerሽልማት፦
+                winnerPrize:
                     Number(winnerPrize)
 
             };
@@ -6920,7 +6920,7 @@ app.post("/api/game/finish", auth, (req, res) => {
                 prize:
                     estimatedPrize,
 
-                totalሽልማት፦
+                totalPrize:
                     calculatedPrizePool,
 
                 winnerCount:
@@ -7284,7 +7284,7 @@ winningPattern:
             totalPlayerCost:
                 totalCost,
 
-            totalሽልማት፦
+            totalPrize:
                 calculatedPrizePool,
 
             winnerCount:
