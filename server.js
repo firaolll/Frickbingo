@@ -1583,13 +1583,14 @@ try {
 }
 const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"];
 function playerLanguage(telegramId) {
-    return normalizeLanguage(getUserByTelegramId(telegramId)?.language);
+    // Player-facing bot messages are standardized in Amharic.
+    return "am";
 }
 function playerText(telegramId, key, values = {}) {
     const lang = playerLanguage(telegramId);
     const messages = {
         openGame: { en: "🎮 FRICK BINGO — PLAY", am: "🎮 FRICK BINGO ተጫወት", om: "🎮 FRICK BINGO TAPHI", ti: "🎮 FRICK BINGO ተጻወት" },
-        playPrompt: { en: "🎮 Tap below to open Frick Bingo.", am: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", om: "🎮 Frick Bingo banuuf armaan gadii tuqaa.", ti: "🎮 Frick Bingo ንምኽፋት ኣብ ታሕቲ ጠውቑ።" },
+        playPrompt: { en: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", am: "🎮 Frick Bingoን ለመክፈት ከታች ይጫኑ።", om: "🎮 Frick Bingo banuuf armaan gadii tuqaa.", ti: "🎮 Frick Bingo ንምኽፋት ኣብ ታሕቲ ጠውቑ።" },
         openSpin: { en: "🍀 OPEN LUCKY SPIN", am: "🍀 የዕድል ጎማ ክፈት", om: "🍀 LUCKY SPIN BANI", ti: "🍀 LUCKY SPIN ክፈት" },
         depositChoose: {
             en: "Choose your deposit payment method:",
@@ -8459,7 +8460,7 @@ async function announceEightHourBonusStage(round, stage, remainingHours = 0) {
     const isOpen = stage === "open";
     const message = getEightHourBonusAnnouncementText(stage, remainingHours);
     const markup = isOpen ? { inline_keyboard: [[{
-        text: "🎁 CLAIM 10 ETB — FIRST 10",
+        text: "🎁 10 ETB ይቀበሉ — የመጀመሪያ 10",
         callback_data: `claim_8h_bonus:${round.round_key}`
     }]] } : undefined;
     let attempted = false;
@@ -8802,19 +8803,19 @@ Your account is registered. Choose an option below.`,
                 const alreadyClaimed = db.prepare("SELECT 1 FROM eight_hour_bonus_claims WHERE round_key = ? AND user_id = ?")
                     .get(bonusRound.round_key, user.id);
                 if (alreadyClaimed) {
-                    await sendBotMessage(chatId, "🍀 You have already received the lucky bonus for this round.");
+                    await sendBotMessage(chatId, "🍀 የዚህን ዙር የዕድል ቦነስ አስቀድመው ተቀብለዋል።");
                 } else if (now >= bonusRound.opens_at && now < bonusRound.expires_at && bonusCount < EIGHT_HOUR_BONUS_MAX_WINNERS) {
                     await sendBotMessage(chatId,
                         "🎁 <b>LUCKY PLAYER BONUS IS OPEN!</b>\n\nThe first 10 players can receive <b>10 ETB</b>. Tap CLAIM now. This button expires when the 5-minute window ends.",
                         { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{
-                            text: "🎁 CLAIM 10 ETB — FIRST 10",
+                            text: "🎁 10 ETB ይቀበሉ — የመጀመሪያ 10",
                             callback_data: `claim_8h_bonus:${bonusRound.round_key}`
                         }]] } }
                     );
                 } else if (bonusCount >= EIGHT_HOUR_BONUS_MAX_WINNERS) {
-                    await sendBotMessage(chatId, "🍀 Sorry, all 10 lucky rewards for this round have already been claimed. Please wait for the next 8-hour round.");
+                    await sendBotMessage(chatId, "🍀 ይቅርታ፣ የዚህ ዙር 10 የዕድል ሽልማቶች በሙሉ ተወስደዋል። እባክዎ ቀጣዩን የ8 ሰዓት ዙር ይጠብቁ።");
                 } else {
-                    await sendBotMessage(chatId, "⏳ The lucky bonus claim button is not open yet or the 5-minute claim window has expired. Please wait for the next 8-hour round.");
+                    await sendBotMessage(chatId, "⏳ የቦነስ መቀበያ ቁልፉ ገና አልተከፈተም ወይም የ5 ደቂቃ ጊዜው አልፏል። እባክዎ ቀጣዩን የ8 ሰዓት ዙር ይጠብቁ።");
                 }
             }
 
@@ -8842,7 +8843,7 @@ Your account is registered. Choose an option below.`,
 
             await sendBotMessage(  
                 chatId,  
-                "❌ Something went wrong."  
+                "❌ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"  
             );  
         }  
 
@@ -8900,7 +8901,7 @@ ${num(user.play_balance)} ETB`,
 
             await sendBotMessage(  
                 msg.chat.id,  
-                "❌ Registration failed."  
+                "❌ ምዝገባው አልተሳካም። እባክዎ እንደገና ይሞክሩ።"  
             );  
         }  
 
@@ -8926,7 +8927,7 @@ bot.onText(
 
                 await sendBotMessage(  
                     msg.chat.id,  
-                    "❌ Please use /start first."  
+                    "❌ እባክዎ መጀመሪያ /start ይጫኑ።"  
                 );  
 
                 return;  
@@ -8961,7 +8962,7 @@ user.play_balance
 
             await sendBotMessage(  
                 msg.chat.id,  
-                "❌ Could not load balance."  
+                "❌ ቀሪ ሂሳብዎን ማሳየት አልተቻለም። እባክዎ ቆይተው ይሞክሩ።"  
             );  
         }  
 
@@ -8979,7 +8980,7 @@ bot.onText(
         if (!getUserByTelegramId(msg.from.id)) {
             await sendBotMessage(
                 msg.chat.id,
-                "📝 Please register first before entering the game.",
+                "📝 ወደ ጨዋታው ከመግባትዎ በፊት እባክዎ መጀመሪያ ይመዝገቡ።",
                 {
                     reply_markup: {
                         keyboard: [[{ text: "📝 Register" }]],
@@ -8994,7 +8995,7 @@ bot.onText(
         if (!WEB_APP_URL) {
             await sendBotMessage(
                 msg.chat.id,
-                "❌ Game URL is not configured."
+                "❌ የጨዋታው አድራሻ አልተዘጋጀም። እባክዎ ድጋፍን ያነጋግሩ።"
             );
             return;
         }  
@@ -9079,7 +9080,7 @@ bot.onText(
 
                 await sendBotMessage(  
                     msg.chat.id,  
-                    "📋 You have no games yet."  
+                    "📋 እስካሁን ምንም ጨዋታ አልተጫወቱም።"  
                 );  
 
                 return;  
@@ -9126,7 +9127,7 @@ bot.onText(
 
             await sendBotMessage(  
                 msg.chat.id,  
-                "❌ Could not load games."  
+                "❌ የጨዋታ ታሪክዎን ማሳየት አልተቻለም።"  
             );  
         }  
 
@@ -9892,7 +9893,7 @@ async function handlePlayerMenuCallback(query, data, chatId) {
             if (!user) {
                 await sendBotMessage(
                     chatId,
-                    "Please register first by pressing 📝 Register.",
+                    "እባክዎ መጀመሪያ 📝 ይመዝገቡ የሚለውን ይጫኑ።",
                     {
                         reply_markup: {
                             keyboard: [[{ text: "📝 Register" }]],
@@ -9952,7 +9953,7 @@ Total: ${num(Number(user.balance) + Number(user.play_balance))} ETB`
             );
         } else if (data === "withdraw") {
             userState[chatId] = { step: "withdraw_method" };
-            await sendBotMessage(chatId, "Choose your withdrawal payment method:", { reply_markup: { inline_keyboard: [[
+            await sendBotMessage(chatId, "የማውጣት የክፍያ ዘዴዎን ይምረጡ፦", { reply_markup: { inline_keyboard: [[
                 { text: "Telebirr", callback_data: "withdraw_method:telebirr" }
             ]] } });
         } else if (data === "history") {
