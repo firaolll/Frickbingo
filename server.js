@@ -9307,7 +9307,7 @@ bot.onText(
 
 // Admin uploads notification posters by sending a photo with its command as caption.
 bot.on("photo", async msg => {
-    const caption = String(msg.caption || "").trim().split(/\\s+/)[0];
+    const caption = String(msg.caption || "").trim().split(/\s+/)[0];
     const posterCommands = {
         "/setinviteposter": ["invite_poster_file_id", "✅ የግብዣ ምስሉ ተቀምጧል!"],
         "/setdepositpromoposter": ["deposit_promo_poster_file_id", "✅ የ20% ተቀማጭ ቦነስ ምስል ተቀምጧል!"],
