@@ -2799,7 +2799,29 @@ button{
 }
 
 
-/* Keep the full five-row card preview clear of the fixed bottom navigation. */
+/* Keep Page 2 content scrollable within the space above the fixed bottom navigation. */
+#page2.page.active{
+    height:calc(100dvh - 61px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 61px - env(safe-area-inset-bottom));
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding-bottom:12px;
+}
+#page2.page.active::-webkit-scrollbar{display:none;}
+#page2 .card-selection-heading{
+    margin:7px 0 5px;
+    text-align:center;
+    color:#ffe27a;
+    font-size:13px;
+    line-height:1.35;
+    font-weight:1000;
+    letter-spacing:.2px;
+    text-shadow:0 0 7px rgba(255,210,80,.42);
+}
+/* Keep the selector box dimensions unchanged. */
 #page2 .selector-panel{height:220px;}
 #page2 .card-number-board{height:183px;}
 #page2 .shared-players-section{
@@ -5624,6 +5646,8 @@ html,body{
 
 
 
+
+<div class="card-selection-heading">Select Your Card(Cartela)</div>
 
 <div class="selector-panel">  
 
