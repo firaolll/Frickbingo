@@ -12029,9 +12029,25 @@ function speakNumber(letter, number){
 
 // Dedicated win audio: bypass the ball-call queue so the announcement starts
 // at the same moment the verified winner overlay appears.
-const frickBingoWinAudio = new Audio("/voice/BINGO.ogg?v=11");
+const frickBingoWinAudio = new Audio("/voice/BINGO.ogg?v=12");
 frickBingoWinAudio.preload = "auto";
 frickBingoWinAudio.volume = 1;
+frickBingoWinAudio.load();
+
+// Unlock the dedicated winner player on the first user gesture (mobile browsers).
+let frickBingoWinAudioUnlocked = false;
+function unlockFrickBingoWinAudio() {
+ if (frickBingoWinAudioUnlocked) return;
+ frickBingoWinAudio.muted = true;
+ const p = frickBingoWinAudio.play();
+ if (p && typeof p.then === "function") p.then(() => {
+  frickBingoWinAudio.pause();
+  try { frickBingoWinAudio.currentTime = 0; } catch (_) {}
+  frickBingoWinAudio.muted = false;
+  frickBingoWinAudioUnlocked = true;
+ }).catch(() => { frickBingoWinAudio.muted = false; });
+}
+document.addEventListener("pointerdown", unlockFrickBingoWinAudio, { once: true, capture: true });
 
 function announceBingoFinished() {
  if (!voiceMode) return;
@@ -12055,6 +12071,7 @@ function announceBingoFinished() {
  frickBingoWinAudio.pause();
  try { frickBingoWinAudio.currentTime = 0; } catch (_) {}
  frickBingoWinAudio.volume = 1;
+ frickBingoWinAudio.muted = false;
  frickBingoWinAudio.play().catch(error => {
   if (window.frickBingoFinishVoiceMatchKey === matchKey) {
    window.frickBingoFinishVoiceMatchKey = null;
