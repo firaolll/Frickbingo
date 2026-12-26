@@ -13237,16 +13237,30 @@ setWinnerPrize(
                     if (value === "FREE") {
                         cell.classList.add("free");
                         cell.style.fontSize = "9px";
+                        cell.style.background = "linear-gradient(135deg,#8b5cf6,#512da8)";
+                        cell.style.color = "#fff";
                     }
 
-                    // Highlight winning cells
+                    // Winning cells stay green. Other called/marked numbers
+                    // on the shared winner card are highlighted orange.
                     if (winningCells.includes(cellIndex)) {
-                        cell.style.background = "#00ff88";
-                        cell.style.color = "#000";
-                        cell.style.border = "2px solid white";
-                        cell.style.boxShadow = "0 0 8px #00ff88";
+                        cell.style.background = "linear-gradient(135deg,#a7ffcf,#00c96b)";
+                        cell.style.color = "#062416";
+                        cell.style.border = "2px solid #eafff3";
+                        cell.style.boxShadow = "0 0 8px #00ff88, inset 0 0 5px rgba(255,255,255,.45)";
                         cell.style.position = "relative";
-                        cell.style.zIndex = "1";
+                        cell.style.zIndex = "2";
+                    } else if (
+                        value !== "FREE" &&
+                        calledNumbers.includes(Number(value))
+                    ) {
+                        cell.style.background = "linear-gradient(135deg,#ffe27a,#f5a623 58%,#d97706)";
+                        cell.style.color = "#17152a";
+                        cell.style.border = "1.5px solid #fff0ad";
+                        cell.style.boxShadow = "0 0 8px rgba(255,190,55,.82), 0 0 15px rgba(255,157,30,.40)";
+                    } else if (value !== "FREE") {
+                        cell.style.background = "linear-gradient(145deg,#25213f,#11172d)";
+                        cell.style.color = "#fff";
                     }
 
                     card.appendChild(cell);
