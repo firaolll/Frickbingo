@@ -8258,21 +8258,39 @@ console.log(
     "✅ Telegram bot polling started"  
 );
 
-// Announce the one-time Join & Earn promotion in both player Telegram spaces.
+// Announce Join & Earn in all four supported languages in both Telegram spaces.
 setTimeout(async () => {
     try {
-        const key = "join_earn_10_etb_announcement_v1";
+        const key = "join_earn_10_etb_announcement_four_languages_v2";
         if (db.prepare("SELECT setting_value FROM bot_settings WHERE setting_key = ?").get(key)) return;
-        const message = "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>\\n\\n" +
-            "📢 Join our official channel and receive <b>5 ETB</b>: https://t.me/frickbingo\\n" +
-            "👥 Join our chat group and receive <b>5 ETB</b>: https://t.me/Frickbingochat\\n\\n" +
-            "✅ Join both and claim each reward in the Frick Bingo Mini App Wallet.\\n" +
-            "💰 Both rewards are credited to your <b>Play Wallet</b>. Each reward can be claimed once after Telegram membership verification.";
+        const message = [
+            "🎁 <b>FRICK BINGO — JOIN & EARN 10 ETB!</b>",
+            "",
+            "🇬🇧 <b>ENGLISH</b>",
+            "📢 Join our channel and earn 5 ETB: https://t.me/frickbingo",
+            "👥 Join our chat group and earn 5 ETB: https://t.me/Frickbingochat",
+            "Claim each reward in the Mini App Wallet after membership verification. Both rewards go only to your Play Wallet.",
+            "",
+            "🇪🇹 <b>አማርኛ</b>",
+            "📢 የቴሌግራም ቻናላችንን ይቀላቀሉና 5 ETB ያግኙ፦ https://t.me/frickbingo",
+            "👥 የውይይት ቡድናችንን ይቀላቀሉና 5 ETB ያግኙ፦ https://t.me/Frickbingochat",
+            "አባልነትዎ ከተረጋገጠ በኋላ እያንዳንዱን ሽልማት በMini App Wallet ይቀበሉ። ሁለቱም ሽልማቶች ወደ Play Wallet ብቻ ይገባሉ።",
+            "",
+            "🇪🇹 <b>AFAN OROMOO</b>",
+            "📢 Chaanaalii keenya makamaa, 5 ETB argadhaa: https://t.me/frickbingo",
+            "👥 Garee marii keenya makamaa, 5 ETB argadhaa: https://t.me/Frickbingochat",
+            "Miseensummaan keessan erga mirkanaa'ee booda badhaasa tokkoon tokkoon isaa Mini App Wallet keessatti fudhadhaa. Badhaasni lamaan Play Wallet qofa keessatti dabalamu.",
+            "",
+            "🇪🇹 <b>ትግርኛ</b>",
+            "📢 ናብ ቻናልና ተጸንበሩን 5 ETB ርኸቡን፦ https://t.me/frickbingo",
+            "👥 ናብ ጉጅለ ዘተና ተጸንበሩን 5 ETB ርኸቡን፦ https://t.me/Frickbingochat",
+            "ኣባልነትኩም ምስ ተረጋገጸ ነፍሲ ወከፍ ሽልማት ኣብ Mini App Wallet ተቐበሉ። ክልቲኦም ሽልማታት ናብ Play Wallet ጥራይ ይኣትዉ።"
+        ].join("\n");
         await bot.sendMessage("@frickbingo", message, { parse_mode: "HTML", disable_web_page_preview: true });
         await bot.sendMessage("@Frickbingochat", message, { parse_mode: "HTML", disable_web_page_preview: true });
         db.prepare("INSERT OR REPLACE INTO bot_settings (setting_key, setting_value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)")
             .run(key, "sent");
-        console.log("JOIN & EARN promotion announced in channel and group.");
+        console.log("Four-language JOIN & EARN promotion announced in channel and group.");
     } catch (error) {
         console.error("JOIN & EARN ANNOUNCEMENT ERROR:", error.message);
     }
