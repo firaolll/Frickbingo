@@ -7151,7 +7151,8 @@ function toggleClassicalSelectionMusic() {
 
 function showPage(pageId) {
     const wasPage2Active = document.getElementById("page2")?.classList.contains("active");
-    if (pageId !== "page2" && wasPage2Active) stopClassicalSelectionMusic();
+    // Always silence selection music before entering the live Bingo game.
+    if (pageId === "page3" || (pageId !== "page2" && wasPage2Active)) stopClassicalSelectionMusic();
 
 
     // Stop Page 2 refresh when leaving it
