@@ -7074,7 +7074,15 @@ function stopClassicalSelectionMusic() {
 async function playCurrentClassicalTrack() {
     if (!classicalSelectionActive || classicalMuted || classicalAudio) return;
     const trackNumber = String(classicalTrackIndex).padStart(2, "0");
-    const audio = new Audio(`/voice/classical-${trackNumber}.mp3`);
+    const classicalTrackPaths = {
+        "01": "/voice/Classical%20-01.mp3",
+        "02": "/voice/classical%20-02.mp3",
+        "03": "/voice/classical%20-03.mp3",
+        "04": "/voice/classical%20-04.mp3",
+        "05": "/voice/classical%20-05.mp3"
+    };
+    const trackUrl = classicalTrackPaths[trackNumber] || `/voice/classical-${trackNumber}.mp3`;
+    const audio = new Audio(trackUrl);
     audio.preload = "auto";
     audio.volume = 0.65;
     audio.muted = classicalMuted;
