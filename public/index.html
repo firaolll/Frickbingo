@@ -2819,14 +2819,36 @@ button{
 }
 #page2 .classical-music-toggle{
     position:absolute;right:0;top:50%;transform:translateY(-50%);
-    width:30px;height:27px;padding:0;border-radius:8px;
-    border:1px solid rgba(255,210,80,.55);
-    background:linear-gradient(145deg,#2b1748,#100b20);
-    color:#ffe27a;font-size:15px;line-height:1;
-    box-shadow:0 0 8px rgba(255,210,80,.18);
+    width:34px;height:30px;padding:0;border-radius:9px;
+    border:1px solid rgba(255,210,80,.78);
+    background:linear-gradient(145deg,#3a225c,#100b20);
+    color:#ffe27a;font-size:17px;line-height:1;
+    box-shadow:0 0 10px rgba(255,210,80,.28),inset 0 0 7px rgba(255,210,80,.12);
+    transform-origin:center;
+    transition:filter .2s ease,box-shadow .2s ease,background .2s ease;
+}
+#page2 .classical-music-toggle.is-playing{
+    animation:classicalSpeakerSway .85s ease-in-out infinite alternate,
+              classicalSpeakerGlow 1.5s ease-in-out infinite;
+}
+#page2 .classical-music-toggle.is-muted{
+    animation:none;
+    filter:saturate(.65);
+    box-shadow:0 0 5px rgba(255,210,80,.12);
 }
 #page2 .classical-music-toggle:active{transform:translateY(-50%) scale(.94);}
 #page2 .classical-music-toggle:focus-visible{outline:2px solid #ffe27a;outline-offset:2px;}
+@keyframes classicalSpeakerSway{
+    from{translate:-2px 0;rotate:-9deg;}
+    to{translate:2px 0;rotate:9deg;}
+}
+@keyframes classicalSpeakerGlow{
+    0%,100%{box-shadow:0 0 7px rgba(255,210,80,.25),0 0 0 0 rgba(255,210,80,.0);}
+    50%{box-shadow:0 0 15px rgba(255,210,80,.75),0 0 0 5px rgba(255,210,80,.10);}
+}
+@media(prefers-reduced-motion:reduce){
+    #page2 .classical-music-toggle.is-playing{animation:none;}
+}
 /* Keep the selector box dimensions unchanged. */
 #page2 .selector-panel{height:220px;}
 #page2 .card-number-board{height:183px;}
@@ -7053,6 +7075,8 @@ function updateClassicalMusicButton() {
     const button = document.getElementById("classicalMusicToggle");
     if (!button) return;
     button.textContent = classicalMuted ? "🔇" : "🔊";
+    button.classList.toggle("is-playing", classicalSelectionActive && !classicalMuted);
+    button.classList.toggle("is-muted", classicalMuted || !classicalSelectionActive);
     button.setAttribute("aria-pressed", classicalMuted ? "true" : "false");
     button.setAttribute("aria-label", classicalMuted ? "Unmute classical music" : "Mute classical music");
 }
