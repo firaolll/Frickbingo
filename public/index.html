@@ -5653,8 +5653,8 @@ html,body{
 
 
 
-<div class="card-selection-heading" data-i18n="selectYourCardTitle">
-    <span>Select Your Card(Cartela)</span>
+<div class="card-selection-heading">
+    <span data-i18n="selectYourCardTitle">Select Your Card(Cartela)</span>
     <button id="classicalMusicToggle" class="classical-music-toggle" type="button"
         aria-label="Mute classical music" aria-pressed="false"
         onclick="toggleClassicalSelectionMusic()">🔊</button>
@@ -7104,6 +7104,11 @@ function startClassicalSelectionMusic() {
 }
 
 function toggleClassicalSelectionMusic() {
+    // If autoplay was blocked, the first tap starts the current track.
+    if (classicalSelectionActive && !classicalMuted && !classicalAudio) {
+        void playCurrentClassicalTrack();
+        return;
+    }
     classicalMuted = !classicalMuted;
     if (classicalAudio) classicalAudio.muted = classicalMuted;
     updateClassicalMusicButton();
