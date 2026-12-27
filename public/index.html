@@ -2812,15 +2812,21 @@ button{
 }
 #page2.page.active::-webkit-scrollbar{display:none;}
 #page2 .card-selection-heading{
-    margin:7px 0 5px;
-    text-align:center;
-    color:#ffe27a;
-    font-size:13px;
-    line-height:1.35;
-    font-weight:1000;
-    letter-spacing:.2px;
+    position:relative;display:flex;align-items:center;justify-content:center;
+    margin:7px 0 5px;text-align:center;color:#ffe27a;font-size:13px;
+    line-height:1.35;font-weight:1000;letter-spacing:.2px;
     text-shadow:0 0 7px rgba(255,210,80,.42);
 }
+#page2 .classical-music-toggle{
+    position:absolute;right:0;top:50%;transform:translateY(-50%);
+    width:30px;height:27px;padding:0;border-radius:8px;
+    border:1px solid rgba(255,210,80,.55);
+    background:linear-gradient(145deg,#2b1748,#100b20);
+    color:#ffe27a;font-size:15px;line-height:1;
+    box-shadow:0 0 8px rgba(255,210,80,.18);
+}
+#page2 .classical-music-toggle:active{transform:translateY(-50%) scale(.94);}
+#page2 .classical-music-toggle:focus-visible{outline:2px solid #ffe27a;outline-offset:2px;}
 /* Keep the selector box dimensions unchanged. */
 #page2 .selector-panel{height:220px;}
 #page2 .card-number-board{height:183px;}
@@ -5647,7 +5653,12 @@ html,body{
 
 
 
-<div class="card-selection-heading" data-i18n="selectYourCardTitle">Select Your Card(Cartela)</div>
+<div class="card-selection-heading" data-i18n="selectYourCardTitle">
+    <span>Select Your Card(Cartela)</span>
+    <button id="classicalMusicToggle" class="classical-music-toggle" type="button"
+        aria-label="Mute classical music" aria-pressed="false"
+        onclick="toggleClassicalSelectionMusic()">🔊</button>
+</div>
 
 <div class="selector-panel">  
 
@@ -7029,7 +7040,82 @@ async function apiFetch(endpoint, options = {}) {
 ================================================== */ 
 
 
+/* CARD-SELECTION CLASSICAL MUSIC: upload classical-01.mp3 through classical-10.mp3 to public/voice/. */
+const CLASSICAL_TRACK_COUNT = 10;
+const CLASSICAL_TRACK_LIMIT_MS = 40000;
+let classicalTrackIndex = 0;
+let classicalAudio = null;
+let classicalMuted = false;
+let classicalSelectionActive = false;
+let classicalMusicTimeout = null;
+
+function updateClassicalMusicButton() {
+    const button = document.getElementById("classicalMusicToggle");
+    if (!button) return;
+    button.textContent = classicalMuted ? "🔇" : "🔊";
+    button.setAttribute("aria-pressed", classicalMuted ? "true" : "false");
+    button.setAttribute("aria-label", classicalMuted ? "Unmute classical music" : "Mute classical music");
+}
+
+function stopClassicalSelectionMusic() {
+    classicalSelectionActive = false;
+    if (classicalMusicTimeout) {
+        clearTimeout(classicalMusicTimeout);
+        classicalMusicTimeout = null;
+    }
+    if (classicalAudio) {
+        classicalAudio.pause();
+        classicalAudio.currentTime = 0;
+        classicalAudio = null;
+    }
+    updateClassicalMusicButton();
+}
+
+async function playCurrentClassicalTrack() {
+    if (!classicalSelectionActive || classicalMuted || classicalAudio) return;
+    const trackNumber = String(classicalTrackIndex).padStart(2, "0");
+    const audio = new Audio(`/voice/classical-${trackNumber}.mp3`);
+    audio.preload = "auto";
+    audio.volume = 0.65;
+    audio.muted = classicalMuted;
+    classicalAudio = audio;
+    audio.addEventListener("ended", () => {
+        if (classicalAudio === audio) classicalAudio = null;
+    }, { once: true });
+    audio.addEventListener("error", () => {
+        if (classicalAudio === audio) classicalAudio = null;
+        console.warn("Classical track could not be loaded:", trackNumber);
+    }, { once: true });
+    try {
+        await audio.play();
+    } catch (error) {
+        if (classicalAudio === audio) classicalAudio = null;
+        console.warn("Classical music playback needs a user tap:", error);
+    }
+}
+
+function startClassicalSelectionMusic() {
+    stopClassicalSelectionMusic();
+    classicalTrackIndex = (classicalTrackIndex % CLASSICAL_TRACK_COUNT) + 1;
+    classicalSelectionActive = true;
+    updateClassicalMusicButton();
+    void playCurrentClassicalTrack();
+    classicalMusicTimeout = setTimeout(stopClassicalSelectionMusic, CLASSICAL_TRACK_LIMIT_MS);
+}
+
+function toggleClassicalSelectionMusic() {
+    classicalMuted = !classicalMuted;
+    if (classicalAudio) classicalAudio.muted = classicalMuted;
+    updateClassicalMusicButton();
+    if (!classicalMuted && classicalSelectionActive && !classicalAudio) {
+        void playCurrentClassicalTrack();
+    }
+}
+
 function showPage(pageId) {
+    const wasPage2Active = document.getElementById("page2")?.classList.contains("active");
+    if (pageId !== "page2" && wasPage2Active) stopClassicalSelectionMusic();
+
 
     // Stop Page 2 refresh when leaving it
     if (pageId !== "page2") {
@@ -7081,6 +7167,9 @@ function showPage(pageId) {
             );
         }
     }
+
+    // One classical track per new card-selection round.
+    if (pageId === "page2" && !wasPage2Active) startClassicalSelectionMusic();
 
     // Start shared-state refresh on Page 2
     if (pageId === "page2") {
@@ -11184,6 +11273,8 @@ function stopPage2Sync() {
 ===================================================== */  
   
 async function finishSelectionPeriod(){
+    stopClassicalSelectionMusic();
+
 
     stopSelectionTimer();
 
