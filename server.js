@@ -7634,9 +7634,6 @@ Reference         ${parsedSms.reference || "NOT FOUND"}
 ↕️ Direction: ${parsedSms.direction.toUpperCase()}
 📌 SMS Status: ${parsedSms.status || "NOT FOUND"}
 
-📄 ORIGINAL SMS:
-${reference}
-
 ⚠️ Check the official Telebirr account history before approving. SMS extraction is only a comparison aid; approval remains MANUAL.`,
                 {
                     reply_markup: {
@@ -10272,24 +10269,28 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             }
 
 
-            // Save deposit as PENDING
+            // Parse the submitted Telebirr SMS once and store structured fields.
+            // Keep the original SMS privately in the deposit record for audit/debugging;
+            // it is never included in the admin notification.
+            const parsedSms = parseTelebirrTransaction(sms);
             const result = db.prepare(`
                 INSERT INTO deposits (
-                    user_id,
-                    amount,
-                    reference,
-                    status
+                    user_id, amount, reference, status,
+                    extracted_date, extracted_time, extracted_amount,
+                    extracted_reference, extracted_status, extracted_from, extracted_to
                 )
-                VALUES (
-                    ?,
-                    ?,
-                    ?,
-                    'pending'
-                )
+                VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)
             `).run(
                 user.id,
                 state.amount,
-                `[${state.paymentMethod || "Telebirr"}] ${sms}`
+                `[${state.paymentMethod || "Telebirr"}] ${sms}`,
+                parsedSms.date || null,
+                parsedSms.time || null,
+                Number.isFinite(parsedSms.amount) ? parsedSms.amount : null,
+                parsedSms.reference || null,
+                parsedSms.status || null,
+                parsedSms.from || null,
+                parsedSms.to || null
             );
 
 
@@ -10309,22 +10310,29 @@ Pending ወይም rejected deposits አይቆጠሩም።`
 
 
             // Send deposit to admin
-            await notifyAdminsWithTelebirrLogo(`🟢🟩━━━━━━━━━━━━━━━━━━
-💚 NEW DEPOSIT REQUEST
-🟢 DEPOSIT • BOT
-━━━━━━━━━━━━━━━━━━
+            await notifyAdminsWithTelebirrLogo(`🟢 NEW FRICK BINGO DEPOSIT
+━━━━━━━━━━━━━━━━━━━━
+🆔 Request: ${depositId}
+👤 Player: ${user.first_name || "Unknown"}
+📛 Username: ${user.username ? "@" + user.username : "No username"}
+🆔 Telegram ID: ${user.telegram_id}
 
-🆔 Request ID: ${depositId}
-👤 User: ${user.first_name || ""}
-🆔 የTelegram መለያ፦ ${user.telegram_id}
+📊 TELEBIRR COMPARISON
+━━━━━━━━━━━━━━━━━━━━
+Date              ${parsedSms.date || "NOT FOUND"}
+Time              ${parsedSms.time || "NOT FOUND"}
+Player amount     ${Number(state.amount).toFixed(2)} ETB
+SMS amount        ${Number.isFinite(parsedSms.amount) ? parsedSms.amount.toFixed(2) + " ETB" : "NOT FOUND"}
+Amount result     ${Number.isFinite(parsedSms.amount) ? (Math.abs(parsedSms.amount - Number(state.amount)) < 0.005 ? "MATCH ✅" : "MISMATCH ⚠️") : "NOT FOUND"}
+Reference         ${parsedSms.reference || "NOT FOUND"}
+━━━━━━━━━━━━━━━━━━━━
+📤 From: ${parsedSms.from || "NOT FOUND"}
+📥 To: ${parsedSms.to || "NOT FOUND"}
+↕️ Direction: ${String(parsedSms.direction || "unknown").toUpperCase()}
+📌 SMS Status: ${parsedSms.status || "NOT FOUND"}
 
-💵 መጠን፦ ${state.amount} ETB
-🏦 Payment method: ${state.paymentMethod || "Telebirr"}
-
-🧾 Payment SMS / reference:
-${sms}
-
-📌 Status: PENDING`,
+📌 Request status: PENDING
+⚠️ Verify the transaction in the official Telebirr account history before approving.`,
                 {
                     reply_markup: {
                         inline_keyboard: [
