@@ -7799,8 +7799,8 @@ function approveDeposit(depositId, adminId = "admin") {
 
         // Admin manually checks the genuine Telebirr receipt before pressing Approve.
         // Extract a transaction number only for duplicate protection; do not auto-validate payment direction or amount.
-        const referenceMatch = String(deposit.reference || "").match(/Transaction\s+No\.?\s*([A-Z0-9]{6,30})/i);
-        const transactionReference = referenceMatch ? referenceMatch[1].toUpperCase() : null;
+        const parsedDepositSms = parseTelebirrTransaction(deposit.reference || "");
+        const transactionReference = parsedDepositSms.reference || null;
         if (transactionReference) {
             const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
                 .get(transactionReference);
@@ -7866,32 +7866,30 @@ function rejectDeposit(depositId, adminId = "admin") {
 
 function parseTelebirrTransaction(record) {
     const value = String(record || "");
-    const refMatch = value.match(/Transaction\s+No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i);
-    const amountMatch = value.match(/Transaction\s+Amount\s*[:：]?\s*([+-])\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i);
-    const fromMatch = value.match(/Transaction\s+From\s*[:：]?\s*([^\r\n]+)/i);
-    const toMatch = value.match(/Transaction\s+To\s*[:：]?\s*([^\r\n]+)/i);
-    const statusMatch = value.match(/Transaction\s+Status\s*[:：]?\s*([^\r\n]+)/i);
-    const dateMatch = value.match(/Transaction\s+Date\s*[:：]?\s*([^\r\n]+)/i);
-    const timeMatch = value.match(/Transaction\s+Time\s*[:：]?\s*([^\r\n]+)/i);
-    const dateTimeMatch = value.match(/(?:Transaction\s+)?Date\s*(?:\/|&|and)\s*Time\s*[:：]?\s*([^\r\n]+)/i);
-    const datePattern = value.match(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]20\d{2})\b/);
-    const timePattern = value.match(/\b(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b/i);
-    const cleanField = match => match ? match[1].trim().replace(/[;,]+$/, "") : "";
-    const combinedDateTime = cleanField(dateTimeMatch);
-    const combinedTime = combinedDateTime.match(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?\b/i);
-    const extractedTime = cleanField(timeMatch) || (combinedTime ? combinedTime[0].trim() : "") || (timePattern ? timePattern[1].trim() : "");
-    const rawDate = cleanField(dateMatch) || (datePattern ? datePattern[1] : "") || combinedDateTime;
-    const extractedDate = rawDate.replace(extractedTime, "").replace(/[;,\s]+$/, "").trim();
+    const refMatch = value.match(/Transaction\s*No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i) || value.match(/የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i);
+    const amountMatch = value.match(/Transaction\s*Amount\s*[:：]?\s*([+-]?)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) || value.match(/([0-9,]+(?:\.[0-9]{1,2})?)\s*ብር/);
+    const signed = value.match(/Transaction\s*Amount\s*[:：]?\s*([+-])\s*[0-9,]+(?:\.[0-9]{1,2})?\s*ETB/i);
+    const timeMatch = value.match(/\b\d{1,2}:\d{2}:?\d{0,2}\b/);
+    const dateMatch = value.match(/\b(?:20\d{2}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/);
+    const statusMatch = value.match(/Transaction\s*Status\s*[:：]?\s*([^\r\n]+)/i);
+    const fromMatch = value.match(/Transaction\s*From\s*[:：]?\s*([^\r\n]+)/i);
+    const toMatch = value.match(/Transaction\s*To\s*[:：]?\s*([^\r\n]+)/i);
+    const amharicFrom = value.match(/ውድ\s*([^\r\n]+?)(?=\s+ወደ\s+)/);
+    const amharicTo = value.match(/ወደ\s*([^(፣\r\n]+(?:\([^)]*\))?)/);
+    const clean = m => m ? m[1].trim().replace(/[;,።]+$/, "") : "";
+    const amountText = amountMatch ? (amountMatch[2] || amountMatch[1]) : "";
+    const amount = amountText ? Number(amountText.replace(/,/g, "")) : NaN;
+    const status = clean(statusMatch).toLowerCase();
     return {
         reference: refMatch ? refMatch[1].toUpperCase() : "",
-        amount: amountMatch ? Number(amountMatch[2].replace(/,/g, "")) : NaN,
-        direction: amountMatch ? (amountMatch[1] === "+" ? "incoming" : "outgoing") : "unknown",
-        from: cleanField(fromMatch),
-        to: cleanField(toMatch),
-        status: cleanField(statusMatch).toLowerCase(),
-        date: extractedDate,
-        time: extractedTime,
-        valid: Boolean(refMatch && amountMatch && statusMatch && cleanField(statusMatch).toLowerCase() === "completed")
+        amount: Number.isFinite(amount) ? Math.abs(amount) : NaN,
+        direction: signed ? (signed[1] === "+" ? "incoming" : "outgoing") : (/ልከዋል|Send\s*Money/i.test(value) ? "outgoing" : "unknown"),
+        from: clean(fromMatch) || (amharicFrom ? amharicFrom[1].trim() : ""),
+        to: clean(toMatch) || (amharicTo ? amharicTo[1].trim() : ""),
+        status: status || (/ልከዋል|Send\s*Money/i.test(value) ? "completed" : ""),
+        date: dateMatch ? dateMatch[0] : "",
+        time: timeMatch ? timeMatch[0] : "",
+        valid: Boolean(refMatch && amountMatch && (status === "completed" || /ልከዋል/i.test(value)))
     };
 }
 
