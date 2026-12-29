@@ -3731,6 +3731,74 @@ const playerCount = db.prepare(`
 
 });
 
+// Restore the most recent real game owned by the authenticated player.
+// This is checked before spectator routing so reconnecting players recover their
+// original cards and can see the final result even if another round is waiting.
+app.get("/api/game/recent", auth, (req, res) => {
+    try {
+        const row = db.prepare(`
+            SELECT
+                g.id AS playerGameId,
+                g.match_id AS matchId,
+                g.stake,
+                g.cards,
+                g.card_numbers,
+                g.generated_cards,
+                g.status AS gameStatus,
+                g.result,
+                g.prize,
+                g.winner_card_number AS winnerCardNumber,
+                m.status AS matchStatus,
+                m.called_balls AS calledBalls,
+                m.current_ball AS currentBall,
+                m.prize_pool AS prizePool,
+                m.paid
+            FROM games g
+            JOIN matches m ON m.id = g.match_id
+            WHERE g.user_id = ?
+              AND COALESCE(g.cards, 0) > 0
+              AND g.card_numbers IS NOT NULL
+              AND TRIM(g.card_numbers) != ''
+              AND TRIM(g.card_numbers) != '[]'
+            ORDER BY g.id DESC
+            LIMIT 1
+        `).get(req.user.id);
+
+        if (!row) return res.json({ success: true, game: null });
+
+        let cardNumbers = [];
+        let generatedCards = {};
+        let calledBalls = [];
+        try { cardNumbers = JSON.parse(row.card_numbers || "[]"); } catch (_) {}
+        try { generatedCards = JSON.parse(row.generated_cards || "{}"); } catch (_) {}
+        try { calledBalls = JSON.parse(row.calledBalls || "[]"); } catch (_) {}
+
+        return res.json({
+            success: true,
+            game: {
+                playerGameId: Number(row.playerGameId),
+                matchId: Number(row.matchId),
+                stake: Number(row.stake),
+                cards: Number(row.cards || 0),
+                cardNumbers: Array.isArray(cardNumbers) ? cardNumbers.map(Number) : [],
+                generatedCards: generatedCards && typeof generatedCards === "object" ? generatedCards : {},
+                gameStatus: row.gameStatus,
+                result: row.result,
+                prize: num(row.prize),
+                winnerCardNumber: row.winnerCardNumber == null ? null : Number(row.winnerCardNumber),
+                matchStatus: row.matchStatus,
+                calledBalls: Array.isArray(calledBalls) ? calledBalls.map(Number) : [],
+                currentBall: row.currentBall || null,
+                prizePool: num(row.prizePool),
+                paid: Boolean(row.paid)
+            }
+        });
+    } catch (error) {
+        console.error("RECENT PLAYER GAME ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not restore your previous game." });
+    }
+});
+
 app.get("/api/match/:matchId", auth, (req, res) => {
 
     try {
