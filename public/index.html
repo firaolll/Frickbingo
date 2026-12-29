@@ -7887,12 +7887,6 @@ async function openCardSelection(){
         return;
     }
 
-    if (!selectedStake) {
-        showToast("Please choose your stake first.");
-        haptic("error");
-        return;
-    }
-
     try {
         // Refresh Telegram authentication and wallet data before checking matches.
         if (typeof initializeTelegram === "function") {
@@ -9685,6 +9679,14 @@ async function goToCardSelection() {
             // startSharedGameSync performs the immediate authoritative
             // fetch and continues polling for live or final match state.
             haptic("success");
+            return;
+        }
+
+        // Only require a stake after checking whether this player has
+        // an existing game to recover. selectedStake resets on app reopen.
+        if (!selectedStake) {
+            showToast("Please choose your stake first.");
+            haptic("error");
             return;
         }
 
