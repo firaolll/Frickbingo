@@ -9682,9 +9682,8 @@ async function goToCardSelection() {
             startSharedGameSync();
             requestBingoWakeLock();
 
-            // Immediately fetch the authoritative result/state. This also
-            // shows the final winner/loser screen when the round ended offline.
-            void syncSharedGameState();
+            // startSharedGameSync performs the immediate authoritative
+            // fetch and continues polling for live or final match state.
             haptic("success");
             return;
         }
