@@ -7840,19 +7840,29 @@ function rejectDeposit(depositId, adminId = "admin") {
 
 function parseTelebirrTransaction(record) {
     const value = String(record || "");
-    const refMatch = value.match(/Transaction\s+No\.?\s*([A-Z0-9]{6,30})/i);
-    const amountMatch = value.match(/Transaction\s+Amount\s*([+-])\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i);
-    const fromMatch = value.match(/Transaction\s+From\s*([^\r\n]+)/i);
-    const toMatch = value.match(/Transaction\s+To\s*([^\r\n]+)/i);
-    const statusMatch = value.match(/Transaction\s+Status\s*([^\r\n]+)/i);
+    const refMatch = value.match(/Transaction\s+No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i);
+    const amountMatch = value.match(/Transaction\s+Amount\s*[:：]?\s*([+-])\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i);
+    const fromMatch = value.match(/Transaction\s+From\s*[:：]?\s*([^\r\n]+)/i);
+    const toMatch = value.match(/Transaction\s+To\s*[:：]?\s*([^\r\n]+)/i);
+    const statusMatch = value.match(/Transaction\s+Status\s*[:：]?\s*([^\r\n]+)/i);
+    const dateMatch = value.match(/Transaction\s+Date\s*[:：]?\s*([^\r\n]+)/i);
+    const timeMatch = value.match(/Transaction\s+Time\s*[:：]?\s*([^\r\n]+)/i);
+    const dateTimeMatch = value.match(/(?:Transaction\s+)?Date\s*(?:\/|&|and)\s*Time\s*[:：]?\s*([^\r\n]+)/i);
+    const datePattern = value.match(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]20\d{2})\b/);
+    const timePattern = value.match(/\b(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b/i);
+    const cleanField = match => match ? match[1].trim().replace(/[;,]+$/, "") : "";
+    const combinedDateTime = cleanField(dateTimeMatch);
+    const combinedTime = combinedDateTime.match(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?\b/i);
     return {
         reference: refMatch ? refMatch[1].toUpperCase() : "",
         amount: amountMatch ? Number(amountMatch[2].replace(/,/g, "")) : NaN,
         direction: amountMatch ? (amountMatch[1] === "+" ? "incoming" : "outgoing") : "unknown",
-        from: fromMatch ? fromMatch[1].trim() : "",
-        to: toMatch ? toMatch[1].trim() : "",
-        status: statusMatch ? statusMatch[1].trim().toLowerCase() : "",
-        valid: Boolean(refMatch && amountMatch && statusMatch && statusMatch[1].trim().toLowerCase() === "completed")
+        from: cleanField(fromMatch),
+        to: cleanField(toMatch),
+        status: cleanField(statusMatch).toLowerCase(),
+        date: cleanField(dateMatch) || (datePattern ? datePattern[1] : "") || (combinedDateTime ? combinedDateTime.replace(combinedTime?.[0] || "", "").trim() : ""),
+        time: cleanField(timeMatch) || (combinedTime ? combinedTime[0].trim() : "") || (timePattern ? timePattern[1].trim() : ""),
+        valid: Boolean(refMatch && amountMatch && statusMatch && cleanField(statusMatch).toLowerCase() === "completed")
     };
 }
 
