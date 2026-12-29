@@ -400,6 +400,13 @@ addColumnIfMissing(
 
 addColumnIfMissing("deposits", "verified_transaction_ref", "TEXT");
 addColumnIfMissing("deposits", "verification_sms", "TEXT");
+addColumnIfMissing("deposits", "extracted_date", "TEXT");
+addColumnIfMissing("deposits", "extracted_time", "TEXT");
+addColumnIfMissing("deposits", "extracted_amount", "REAL");
+addColumnIfMissing("deposits", "extracted_reference", "TEXT");
+addColumnIfMissing("deposits", "extracted_status", "TEXT");
+addColumnIfMissing("deposits", "extracted_from", "TEXT");
+addColumnIfMissing("deposits", "extracted_to", "TEXT");
 addColumnIfMissing("deposits", "reviewed_by", "TEXT");
 addColumnIfMissing("deposits", "review_note", "TEXT");
 addColumnIfMissing("deposits", "bonus_amount", "REAL NOT NULL DEFAULT 0");
@@ -7535,11 +7542,8 @@ try {
         }
         const amount = num(rawAmount);
 
-        const reference =  
-            String(  
-                req.body.reference ||  
-                ""  
-            ).trim();  
+        const reference = String(req.body.reference || "").trim();
+        const parsedSms = parseTelebirrTransaction(reference);  
 
         if (  
             amount <  
@@ -7573,19 +7577,28 @@ try {
                 INSERT INTO deposits (  
                     user_id,  
                     amount,  
-                    reference,  
-                    status  
-                )  
-                VALUES (  
-                    ?,  
-                    ?,  
-                    ?,  
-                    'pending'  
-                )  
+                    reference,
+                    status,
+                    extracted_date,
+                    extracted_time,
+                    extracted_amount,
+                    extracted_reference,
+                    extracted_status,
+                    extracted_from,
+                    extracted_to
+                )
+                VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)  
             `).run(  
-                req.user.id,  
-                amount,  
-                reference  
+                req.user.id,
+                amount,
+                reference,
+                parsedSms.date || null,
+                parsedSms.time || null,
+                Number.isFinite(parsedSms.amount) ? parsedSms.amount : null,
+                parsedSms.reference || null,
+                parsedSms.status || null,
+                parsedSms.from || null,
+                parsedSms.to || null
             );  
 
         const depositId =  
@@ -7610,13 +7623,25 @@ try {
 📛 Username: ${adminUsername}
 🆔 የTelegram መለያ፦ ${telegramUser.id || req.user.telegram_id}
 
-💵 መጠን፦ ${amount} ETB
-🧾 Payment SMS / reference:
+💵 PLAYER ENTERED AMOUNT: ${amount} ETB
+
+🔎 EXTRACTED FROM PLAYER SMS
+📅 Date: ${parsedSms.date || "NOT FOUND"}
+🕒 Time: ${parsedSms.time || "NOT FOUND"}
+💰 SMS Amount: ${Number.isFinite(parsedSms.amount) ? parsedSms.amount + " ETB" : "NOT FOUND"}
+🧾 Transaction Ref: ${parsedSms.reference || "NOT FOUND"}
+📤 From: ${parsedSms.from || "NOT FOUND"}
+📥 To: ${parsedSms.to || "NOT FOUND"}
+📌 SMS Status: ${parsedSms.status || "NOT FOUND"}
+
+⚖️ AMOUNT CHECK: ${Number.isFinite(parsedSms.amount) ? (Math.abs(parsedSms.amount - amount) < 0.005 ? "MATCH ✅" : "MISMATCH ⚠️") : "CANNOT COMPARE ⚠️"}
+
+📄 FULL PLAYER SMS:
 ${reference}
 
-📌 Status: PENDING
+📌 Request Status: PENDING
 
-Admin action: Check the payment in the official Telebirr account history, then use the Approve or Reject buttons below. Approval is manual only.`,
+Admin: Compare the extracted details with the official Telebirr account history. This is a review aid only; payment approval remains MANUAL. Use Approve or Reject below.`,
                 {
                     reply_markup: {
                         inline_keyboard: [[
