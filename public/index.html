@@ -9638,6 +9638,58 @@ async function goToCardSelection() {
     try {
 
         // ==================================================
+        // RECOVER THIS PLAYER'S OWN PREVIOUS GAME FIRST
+        // ==================================================
+        // A Mini App closing is not a game exit. Restore the player's
+        // persisted cards before the generic active-match spectator check.
+        const recentResponse = await apiFetch("/api/game/recent");
+        const recentGame = recentResponse?.game || null;
+        const recentStatus = String(recentGame?.matchStatus || "").toUpperCase();
+
+        if (
+            recentGame &&
+            ["PLAYING", "CLAIM_WINDOW", "FINISHED"].includes(recentStatus) &&
+            Number(recentGame.matchId) > 0 &&
+            Array.isArray(recentGame.cardNumbers) &&
+            recentGame.cardNumbers.length > 0
+        ) {
+            console.log("🔁 RESTORING PLAYER'S OWN GAME:", recentGame);
+
+            selectedStake = Number(recentGame.stake);
+            selectedCards = recentGame.cardNumbers.map(Number);
+            serverGeneratedCards = recentGame.generatedCards || {};
+            currentGameId = Number(recentGame.matchId);
+            calledNumbers = Array.isArray(recentGame.calledBalls)
+                ? recentGame.calledBalls.map(Number)
+                : [];
+            lastCalledNumber = Number(recentGame.currentBall) || null;
+
+            // This is the original paying player, not a spectator or late joiner.
+            window.isSpectator = false;
+            actualGameStarted = true;
+            gameRunning = recentStatus === "PLAYING";
+            playerReady = true;
+            winnerShown = false;
+            sharedResultHandledMatchId = null;
+
+            if (typeof stopSelectionTimer === "function") {
+                stopSelectionTimer();
+            }
+
+            updateSelectedCards();
+            showPage("page3");
+            renderPlayingPage();
+            startSharedGameSync();
+            requestBingoWakeLock();
+
+            // Immediately fetch the authoritative result/state. This also
+            // shows the final winner/loser screen when the round ended offline.
+            void syncSharedGameState();
+            haptic("success");
+            return;
+        }
+
+        // ==================================================
         // CHECK WHETHER THIS STAKE HAS A RUNNING MATCH
         // ==================================================
 
