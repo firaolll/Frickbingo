@@ -7632,6 +7632,7 @@ try {
 🧾 Transaction Ref: ${parsedSms.reference || "NOT FOUND"}
 📤 From: ${parsedSms.from || "NOT FOUND"}
 📥 To: ${parsedSms.to || "NOT FOUND"}
+↕️ Direction: ${parsedSms.direction.toUpperCase()}
 📌 SMS Status: ${parsedSms.status || "NOT FOUND"}
 
 ⚖️ AMOUNT CHECK: ${Number.isFinite(parsedSms.amount) ? (Math.abs(parsedSms.amount - amount) < 0.005 ? "MATCH ✅" : "MISMATCH ⚠️") : "CANNOT COMPARE ⚠️"}
@@ -7878,6 +7879,9 @@ function parseTelebirrTransaction(record) {
     const cleanField = match => match ? match[1].trim().replace(/[;,]+$/, "") : "";
     const combinedDateTime = cleanField(dateTimeMatch);
     const combinedTime = combinedDateTime.match(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?\b/i);
+    const extractedTime = cleanField(timeMatch) || (combinedTime ? combinedTime[0].trim() : "") || (timePattern ? timePattern[1].trim() : "");
+    const rawDate = cleanField(dateMatch) || (datePattern ? datePattern[1] : "") || combinedDateTime;
+    const extractedDate = rawDate.replace(extractedTime, "").replace(/[;,\s]+$/, "").trim();
     return {
         reference: refMatch ? refMatch[1].toUpperCase() : "",
         amount: amountMatch ? Number(amountMatch[2].replace(/,/g, "")) : NaN,
@@ -7885,8 +7889,8 @@ function parseTelebirrTransaction(record) {
         from: cleanField(fromMatch),
         to: cleanField(toMatch),
         status: cleanField(statusMatch).toLowerCase(),
-        date: cleanField(dateMatch) || (datePattern ? datePattern[1] : "") || (combinedDateTime ? combinedDateTime.replace(combinedTime?.[0] || "", "").trim() : ""),
-        time: cleanField(timeMatch) || (combinedTime ? combinedTime[0].trim() : "") || (timePattern ? timePattern[1].trim() : ""),
+        date: extractedDate,
+        time: extractedTime,
         valid: Boolean(refMatch && amountMatch && statusMatch && cleanField(statusMatch).toLowerCase() === "completed")
     };
 }
