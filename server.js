@@ -7613,36 +7613,31 @@ try {
         const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
         let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
         try {
-            adminDelivery = await notifyAdminsWithTelebirrLogo(`🟢🟩━━━━━━━━━━━━━━━━━━
-💚 NEW DEPOSIT REQUEST
-🟢 DEPOSIT • MINI APP
-━━━━━━━━━━━━━━━━━━
-
-🆔 Request ID: ${depositId}
-👤 Name: ${adminName}
+            adminDelivery = await notifyAdminsWithTelebirrLogo(`🟢 NEW FRICK BINGO DEPOSIT
+━━━━━━━━━━━━━━━━━━━━
+🆔 Request: ${depositId}
+👤 Player: ${adminName}
 📛 Username: ${adminUsername}
-🆔 የTelegram መለያ፦ ${telegramUser.id || req.user.telegram_id}
 
-💵 PLAYER ENTERED AMOUNT: ${amount} ETB
-
-🔎 EXTRACTED FROM PLAYER SMS
-📅 Date: ${parsedSms.date || "NOT FOUND"}
-🕒 Time: ${parsedSms.time || "NOT FOUND"}
-💰 SMS Amount: ${Number.isFinite(parsedSms.amount) ? parsedSms.amount + " ETB" : "NOT FOUND"}
-🧾 Transaction Ref: ${parsedSms.reference || "NOT FOUND"}
+📊 TELEBIRR COMPARISON
+━━━━━━━━━━━━━━━━━━━━
+FIELD             PLAYER / SMS
+Date              ${parsedSms.date || "NOT FOUND"}
+Time              ${parsedSms.time || "NOT FOUND"}
+Player amount     ${amount.toFixed(2)} ETB
+SMS amount        ${Number.isFinite(parsedSms.amount) ? parsedSms.amount.toFixed(2) + " ETB" : "NOT FOUND"}
+Amount result     ${Number.isFinite(parsedSms.amount) ? (Math.abs(parsedSms.amount - amount) < 0.005 ? "MATCH ✅" : "MISMATCH ⚠️") : "NOT FOUND"}
+Reference         ${parsedSms.reference || "NOT FOUND"}
+━━━━━━━━━━━━━━━━━━━━
 📤 From: ${parsedSms.from || "NOT FOUND"}
 📥 To: ${parsedSms.to || "NOT FOUND"}
 ↕️ Direction: ${parsedSms.direction.toUpperCase()}
 📌 SMS Status: ${parsedSms.status || "NOT FOUND"}
 
-⚖️ AMOUNT CHECK: ${Number.isFinite(parsedSms.amount) ? (Math.abs(parsedSms.amount - amount) < 0.005 ? "MATCH ✅" : "MISMATCH ⚠️") : "CANNOT COMPARE ⚠️"}
-
-📄 FULL PLAYER SMS:
+📄 ORIGINAL SMS:
 ${reference}
 
-📌 Request Status: PENDING
-
-Admin: Compare the extracted details with the official Telebirr account history. This is a review aid only; payment approval remains MANUAL. Use Approve or Reject below.`,
+⚠️ Check the official Telebirr account history before approving. SMS extraction is only a comparison aid; approval remains MANUAL.`,
                 {
                     reply_markup: {
                         inline_keyboard: [[
