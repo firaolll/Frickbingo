@@ -7517,6 +7517,21 @@ winningPattern:
     }
 
 });
+// Reject a submitted Telebirr reference if it already exists in any deposit
+// state (pending, approved, or rejected). Reference matching is case-insensitive.
+function findExistingDepositByTelebirrReference(reference) {
+    const normalized = String(reference || "").trim().toUpperCase();
+    if (!normalized) return null;
+    return db.prepare(`
+        SELECT id, status
+        FROM deposits
+        WHERE UPPER(COALESCE(extracted_reference, '')) = ?
+           OR UPPER(COALESCE(verified_transaction_ref, '')) = ?
+        ORDER BY id ASC
+        LIMIT 1
+    `).get(normalized, normalized) || null;
+}
+
 // ======================================================
 // CREATE DEPOSIT
 // ======================================================
@@ -7571,6 +7586,16 @@ try {
 
             });  
         }  
+
+        const existingReference = findExistingDepositByTelebirrReference(parsedSms.reference);
+        if (existingReference) {
+            return res.status(409).json({
+                success: false,
+                status: "REJECTED",
+                duplicate: true,
+                error: `This Telebirr transaction reference was already submitted (Request #${existingReference.id}). Each reference can be used only once. This deposit request has been rejected automatically.`
+            });
+        }
 
         const result =  
             db.prepare(`  
@@ -10273,6 +10298,15 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             // Keep the original SMS privately in the deposit record for audit/debugging;
             // it is never included in the admin notification.
             const parsedSms = parseTelebirrTransaction(sms);
+            const existingReference = findExistingDepositByTelebirrReference(parsedSms.reference);
+            if (existingReference) {
+                delete userState[chatId];
+                await sendBotMessage(
+                    chatId,
+                    `❌ Deposit rejected automatically. This Telebirr transaction reference has already been submitted (Request #${existingReference.id}). Each reference can be used only once. Please submit a new genuine payment reference.`
+                );
+                return;
+            }
             const result = db.prepare(`
                 INSERT INTO deposits (
                     user_id, amount, reference, status,
