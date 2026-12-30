@@ -10322,6 +10322,20 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             // Keep the original SMS privately in the deposit record for audit/debugging;
             // it is never included in the admin notification.
             const parsedSms = parseTelebirrTransaction(sms);
+
+            // Reject invalid, outgoing, or amount-mismatched SMS before creating a
+            // deposit record or sending any notification to administrators.
+            const smsAmountMatches = Number.isFinite(parsedSms.amount) &&
+                Math.abs(parsedSms.amount - Number(state.amount)) < 0.005;
+            const smsIsIncoming = parsedSms.direction === "incoming";
+            if (!parsedSms.valid || !parsedSms.reference || !smsAmountMatches || !smsIsIncoming) {
+                await sendBotMessage(
+                    chatId,
+                    playerText(chatId, "depositMismatch")
+                );
+                return;
+            }
+
             const existingReference = findExistingDepositByTelebirrReference(parsedSms.reference);
             if (existingReference) {
                 delete userState[chatId];
