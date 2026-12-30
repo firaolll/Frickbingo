@@ -7887,6 +7887,17 @@ async function openCardSelection(){
         return;
     }
 
+    // A finished match is historical, not an active session to restore.
+    // Clear any previous result overlay before starting a fresh stake flow.
+    if (winnerResetInterval) {
+        clearInterval(winnerResetInterval);
+        winnerResetInterval = null;
+    }
+    document.getElementById("winnerOverlay")?.classList.remove("show");
+    winnerShown = false;
+    sharedResultHandledMatchId = null;
+    window.sharedWinnerHandledKey = null;
+
     try {
         // Refresh Telegram authentication and wallet data before checking matches.
         if (typeof initializeTelegram === "function") {
@@ -7913,7 +7924,7 @@ async function openCardSelection(){
 
         if (
             recentGame &&
-            ["PLAYING", "CLAIM_WINDOW", "FINISHED"].includes(recentStatus) &&
+            ["PLAYING", "CLAIM_WINDOW"].includes(recentStatus) &&
             Number(recentGame.matchId) > 0 &&
             Array.isArray(recentGame.cardNumbers) &&
             recentGame.cardNumbers.length > 0
