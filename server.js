@@ -1686,6 +1686,12 @@ function playerText(telegramId, key, values = {}) {
             am: "✅ የተቀማጭ ጥያቄዎ ደርሶናል።\n\n💰 መጠን፦ {amount} ETB\n📌 ሁኔታ፦ በመጠባበቅ ላይ\n\n⏳ አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
             om: "✅ Gaaffiin maallaqa galchuu keessan nu gaheera.\n\n💰 Baay’ina: {amount} ETB\n📌 Haala: EEGGAA JIRA\n\n⏳ Erga admin mirkaneessee booda Play Wallet keessan keessa seena.",
             ti: "✅ ሕቶ ተቐማጢኹም ተቐቢልናዮ።\n\n💰 መጠን፦ {amount} ETB\n📌 ኩነታት፦ ይጽበ ኣሎ\n\n⏳ ኣማሓዳሪ ምስ ኣጽደቖ ገንዘብ ናብ Play Wallet ይኣቱ።"
+        },
+        depositDuplicate: {
+            en: "❌ Deposit rejected automatically. This Telebirr transaction reference has already been submitted (Request #{requestId}). Each reference can be used only once. Please submit a new genuine payment reference.",
+            am: "❌ ተቀማጭ ገንዘቡ በራስ-ሰር ተከልክሏል። ይህ የቴሌብር ግብይት መለያ ቁጥር ከዚህ በፊት ቀርቧል (የጥያቄ ቁጥር #{requestId})። እያንዳንዱ መለያ ቁጥር አንድ ጊዜ ብቻ መጠቀም ይቻላል። እባክዎ አዲስና ትክክለኛ የክፍያ መለያ ቁጥር ያስገቡ።",
+            om: "❌ Gaaffiin maallaqa galchuu ofumaan didameera. Lakkoofsi wabii daldala Telebirr kun duraan dhiyaateera (Lakkoofsa gaaffii #{requestId}). Lakkoofsi wabii tokko yeroo tokko qofa fayyadamuun ni danda’ama. Maaloo lakkoofsa wabii kaffaltii haaraa fi dhugaa galchaa.",
+            ti: "❌ ሕቶ ተቐማጢ ብኣውቶማቲክ ተነጺጉ። እዚ መለለዪ ቁጽሪ ግብይት Telebirr ቅድሚ ሕጂ ቀሪቡ እዩ (ቁጽሪ ሕቶ #{requestId})። ነፍሲ ወከፍ መለለዪ ቁጽሪ ሓንሳብ ጥራይ ክጥቀመሉ ይከኣል። በጃኹም ሓድሽን ቅኑዕን መለለዪ ቁጽሪ ክፍሊት ኣእትዉ።"
         }
     };
     let message = (messages[key] && messages[key][lang]) || messages[key]?.en || key;
@@ -7593,7 +7599,7 @@ try {
                 success: false,
                 status: "REJECTED",
                 duplicate: true,
-                error: `This Telebirr transaction reference was already submitted (Request #${existingReference.id}). Each reference can be used only once. This deposit request has been rejected automatically.`
+                error: playerText(req.telegramUser.id, "depositDuplicate", { requestId: existingReference.id })
             });
         }
 
@@ -10303,7 +10309,7 @@ Pending ወይም rejected deposits አይቆጠሩም።`
                 delete userState[chatId];
                 await sendBotMessage(
                     chatId,
-                    `❌ Deposit rejected automatically. This Telebirr transaction reference has already been submitted (Request #${existingReference.id}). Each reference can be used only once. Please submit a new genuine payment reference.`
+                    playerText(chatId, "depositDuplicate", { requestId: existingReference.id })
                 );
                 return;
             }
