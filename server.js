@@ -1687,6 +1687,12 @@ function playerText(telegramId, key, values = {}) {
             om: "✅ Gaaffiin maallaqa galchuu keessan nu gaheera.\n\n💰 Baay’ina: {amount} ETB\n📌 Haala: EEGGAA JIRA\n\n⏳ Erga admin mirkaneessee booda Play Wallet keessan keessa seena.",
             ti: "✅ ሕቶ ተቐማጢኹም ተቐቢልናዮ።\n\n💰 መጠን፦ {amount} ETB\n📌 ኩነታት፦ ይጽበ ኣሎ\n\n⏳ ኣማሓዳሪ ምስ ኣጽደቖ ገንዘብ ናብ Play Wallet ይኣቱ።"
         },
+        depositMismatch: {
+            en: "❌ Deposit not submitted. Your payment SMS does not match the amount or required transaction details. Please check that you pasted the complete successful incoming Telebirr SMS and that the SMS amount exactly matches the amount entered, then correct it and try again.",
+            am: "❌ ተቀማጭ ጥያቄው አልተላከም። የክፍያ SMSዎ ከገቡት መጠን ወይም ከሚያስፈልጉ የግብይት መረጃዎች ጋር አይዛመድም። ሙሉና የተሳካ ገቢ የቴሌብር SMS መሆኑን እና በSMS ያለው መጠን ካስገቡት መጠን ጋር በትክክል መመሳሰሉን ያረጋግጡ፤ ከዚያ አስተካክለው እንደገና ይሞክሩ።",
+            om: "❌ Gaaffiin maallaqa galchuu hin ergamne. SMS kaffaltii keessan maallaqa galchitan ykn odeeffannoo daldalaa barbaachisu waliin wal hin simu. SMS Telebirr guutuu, milkaa'aa fi maallaqa seenee ta'uu isaa, akkasumas maallaqni SMS keessa jiru maallaqa galchitan wajjin sirriitti walqixa ta'uu mirkaneessaa; sirreessitanii irra deebi'aa.",
+            ti: "❌ ሕቶ ተቐማጢ ኣይተላእከን። SMS ክፍሊትኩም ምስ ዝኣተወ መጠን ወይ ዘድሊ ሓበሬታ ግብይት ኣይሰማማዕን። ምሉእን ዝተዛዘመን ናይ ገቢ Telebirr SMS ምዃኑን ኣብ SMS ዘሎ መጠን ምስ ዝኣተኹሞ መጠን ብትኽክል ምስምማዑን ኣረጋግጹ፤ ኣስተኻኺልኩም ደጊምኩም ፈትኑ።"
+        },
         depositDuplicate: {
             en: "❌ Deposit rejected automatically. This Telebirr transaction reference has already been submitted (Request #{requestId}). Each reference can be used only once. Please submit a new genuine payment reference.",
             am: "❌ ተቀማጭ ገንዘቡ በራስ-ሰር ተከልክሏል። ይህ የቴሌብር ግብይት መለያ ቁጥር ከዚህ በፊት ቀርቧል (የጥያቄ ቁጥር #{requestId})። እያንዳንዱ መለያ ቁጥር አንድ ጊዜ ብቻ መጠቀም ይቻላል። እባክዎ አዲስና ትክክለኛ የክፍያ መለያ ቁጥር ያስገቡ።",
@@ -7592,6 +7598,18 @@ try {
 
             });  
         }  
+
+        // Stop mismatched or invalid SMS before creating any deposit request or notifying admins.
+        const smsAmountMatches = Number.isFinite(parsedSms.amount) && Math.abs(parsedSms.amount - amount) < 0.005;
+        const smsIsIncoming = parsedSms.direction === "incoming";
+        if (!parsedSms.valid || !parsedSms.reference || !smsAmountMatches || !smsIsIncoming) {
+            return res.status(400).json({
+                success: false,
+                status: "MISMATCH",
+                mismatch: true,
+                error: playerText(req.telegramUser.id, "depositMismatch")
+            });
+        }
 
         const existingReference = findExistingDepositByTelebirrReference(parsedSms.reference);
         if (existingReference) {
