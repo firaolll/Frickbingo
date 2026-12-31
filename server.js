@@ -82,6 +82,10 @@ const WINNER_CLAIM_WINDOW_MS = 3000;
 // EXPRESS
 // ======================================================
 
+// Read Telebirr SMS webhook bodies as raw text first. SMS messages can contain
+// literal line breaks, which are invalid inside JSON strings unless escaped.
+app.use("/api/webhooks/telebirr-sms", express.text({ type: "*/*", limit: "2mb" }));
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -7971,9 +7975,47 @@ app.post("/api/webhooks/telebirr-sms", (req, res) => {
             return res.status(401).json({ success: false, error: "Unauthorized" });
         }
 
-        const sender = String(req.body.sender || "").trim();
-        const body = String(req.body.body || "").trim();
-        const receivedDate = String(req.body.date || "").trim();
+        // Accept ordinary JSON, JSON containing unescaped SMS line breaks, and
+        // URL-encoded payloads. This keeps the SMS Forwarder template unchanged.
+        let payload = req.body;
+        if (typeof payload === "string") {
+            try {
+                payload = JSON.parse(payload);
+            } catch (_) {
+                // Escape literal CR/LF only while inside JSON strings, then parse.
+                let repaired = "";
+                let inString = false;
+                let escaped = false;
+                for (const ch of payload) {
+                    if (inString && (ch === "\n" || ch === "\r")) {
+                        repaired += ch === "\n" ? "\\n" : "\\r";
+                        escaped = false;
+                        continue;
+                    }
+                    repaired += ch;
+                    if (inString) {
+                        if (escaped) escaped = false;
+                        else if (ch === "\\") escaped = true;
+                        else if (ch === '"') inString = false;
+                    } else if (ch === '"') {
+                        inString = true;
+                    }
+                }
+                try {
+                    payload = JSON.parse(repaired);
+                } catch (_) {
+                    const form = new URLSearchParams(payload);
+                    payload = Object.fromEntries(form.entries());
+                }
+            }
+        }
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            return res.status(400).json({ success: false, error: "Invalid SMS payload" });
+        }
+
+        const sender = String(payload.sender || "").trim();
+        const body = String(payload.body || "").trim();
+        const receivedDate = String(payload.date || "").trim();
         if (sender !== "127" || !body || body.length > 5000) {
             return res.status(400).json({ success: false, error: "Invalid SMS payload" });
         }
