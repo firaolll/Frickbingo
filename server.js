@@ -7935,7 +7935,23 @@ function completeTwoSidedTelebirrDeposit(depositId) {
     const receiverParsed = parseTelebirrTransaction(receiverSms.message_body || "");
     const amountMatches = Math.abs(Number(deposit.amount) - playerSms.amount) < 0.005 &&
         Math.abs(Number(deposit.amount) - Number(receiverSms.amount)) < 0.005;
-    const dateMatches = Boolean(playerSms.date && receiverParsed.date && playerSms.date === receiverParsed.date);
+    const normalizeTelebirrDate = raw => {
+        const value = String(raw || "").replace(/-/g, "/");
+        let match = value.match(/^(20\\d{2})\\/(\\d{1,2})\\/(\\d{1,2})$/);
+        if (match) {
+            const year = match[1], first = Number(match[2]), second = Number(match[3]);
+            // Telebirr sender receipt can use YYYY/DD/MM (e.g. 2026/31/12),
+            // while receiver SMS uses DD/MM/YYYY (e.g. 31/12/2026).
+            return first > 12
+                ? `${String(first).padStart(2, "0")}/${String(second).padStart(2, "0")}/${year}`
+                : `${String(second).padStart(2, "0")}/${String(first).padStart(2, "0")}/${year}`;
+        }
+        match = value.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(20\\d{2})$/);
+        if (match) return `${String(Number(match[1])).padStart(2, "0")}/${String(Number(match[2])).padStart(2, "0")}/${match[3]}`;
+        return "";
+    };
+    const dateMatches = Boolean(normalizeTelebirrDate(playerSms.date) &&
+        normalizeTelebirrDate(playerSms.date) === normalizeTelebirrDate(receiverParsed.date));
     const timeMatches = Boolean(playerSms.time && receiverParsed.time && playerSms.time === receiverParsed.time);
     const senderName = String(playerSms.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
     const receiverName = String(receiverParsed.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
