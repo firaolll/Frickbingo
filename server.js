@@ -7888,7 +7888,7 @@ function parseTelebirrTransaction(record) {
     const refMatch =
         value.match(/Transaction\s*No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i) ||
         value.match(/transaction\s+number\s+is\s+([A-Z0-9]{6,30})/i) ||
-        value.match(/የሂሳብ\s*እንቅስቃጴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i);
+        value.match(/የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i);
     const amountMatch =
         value.match(/Transaction\s*Amount\s*[:：]?\s*([+-]?)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) ||
         value.match(/(?:received\s+ETB\s*|ETB\s*)([0-9,]+(?:\.[0-9]{1,2})?)/i) ||
@@ -7982,11 +7982,10 @@ function completeTwoSidedTelebirrDeposit(depositId) {
 
 // ======================================================
 // TELEBIRR SMS WEBHOOK
-// SMS is captured and matched for review; forwarded SMS is not
-// trusted as proof of settlement and never credits a wallet.
+// SMS is compared with the player's sender-side confirmation before any wallet credit.
 // ======================================================
 
-app.post("/api/webhooks/telebirr-sms", (req, res) => {
+app.post("/api/webhooks/telebirr-sms", async (req, res) => {
     try {
         if (!TELEBIRR_SMS_WEBHOOK_TOKEN) {
             console.error("Telebirr SMS webhook disabled: token is not configured");
