@@ -53,6 +53,7 @@ const WEB_APP_URL = String(process.env.WEB_APP_URL || "").trim();
 const ADMIN_CHAT_ID = String(process.env.ADMIN_CHAT_ID || "8880903910").trim();
 const ADMIN_IDS = [...new Set([ADMIN_CHAT_ID, "8006029091", "8880903910", "5152548736", ...String(process.env.ADMIN_IDS || "").split(",").map(id => id.trim())].filter(Boolean))];
 const PAYMENT_ADDRESS = String(process.env.PAYMENT_ADDRESS || "").trim();
+const TELEBIRR_SMS_WEBHOOK_TOKEN = String(process.env.TELEBIRR_SMS_WEBHOOK_TOKEN || "").trim();
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
 
@@ -428,6 +429,20 @@ db.exec(`
         details TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY(deposit_id) REFERENCES deposits(id)
+    );
+    CREATE TABLE IF NOT EXISTS telebirr_sms_inbox (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sender TEXT NOT NULL,
+        message_body TEXT NOT NULL,
+        received_date TEXT,
+        transaction_ref TEXT,
+        amount REAL,
+        direction TEXT,
+        transaction_status TEXT,
+        matched_deposit_id INTEGER,
+        processing_status TEXT NOT NULL DEFAULT 'RECEIVED',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(transaction_ref)
     );
 `);
 
@@ -7933,6 +7948,81 @@ function parseTelebirrTransaction(record) {
         valid: Boolean(refMatch && amountMatch && (status === "completed" || /ልከዋል/i.test(value)))
     };
 }
+
+// ======================================================
+// TELEBIRR SMS WEBHOOK
+// SMS is captured and matched for review; forwarded SMS is not
+// trusted as proof of settlement and never credits a wallet.
+// ======================================================
+
+app.post("/api/webhooks/telebirr-sms", (req, res) => {
+    try {
+        if (!TELEBIRR_SMS_WEBHOOK_TOKEN) {
+            console.error("Telebirr SMS webhook disabled: token is not configured");
+            return res.status(503).json({ success: false, error: "Webhook is not configured" });
+        }
+
+        const authorization = String(req.headers.authorization || "");
+        const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+        const expectedBuffer = Buffer.from(TELEBIRR_SMS_WEBHOOK_TOKEN);
+        const suppliedBuffer = Buffer.from(supplied);
+        if (!supplied || suppliedBuffer.length !== expectedBuffer.length ||
+            !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+            return res.status(401).json({ success: false, error: "Unauthorized" });
+        }
+
+        const sender = String(req.body.sender || "").trim();
+        const body = String(req.body.body || "").trim();
+        const receivedDate = String(req.body.date || "").trim();
+        if (sender !== "127" || !body || body.length > 5000) {
+            return res.status(400).json({ success: false, error: "Invalid SMS payload" });
+        }
+
+        const parsed = parseTelebirrTransaction(body);
+        if (!parsed.reference || !Number.isFinite(parsed.amount) || parsed.amount <= 0) {
+            return res.status(202).json({ success: true, status: "RECEIVED_UNPARSED" });
+        }
+
+        const existingInbox = db.prepare(
+            "SELECT id FROM telebirr_sms_inbox WHERE transaction_ref = ?"
+        ).get(parsed.reference);
+
+        if (existingInbox) {
+            return res.status(200).json({ success: true, status: "DUPLICATE_SMS", inboxId: existingInbox.id });
+        }
+
+        const pending = db.prepare(`
+            SELECT id, amount FROM deposits
+            WHERE status = 'pending'
+              AND UPPER(COALESCE(extracted_reference, '')) = ?
+            ORDER BY id ASC LIMIT 1
+        `).get(parsed.reference);
+
+        const inserted = db.prepare(`
+            INSERT INTO telebirr_sms_inbox
+            (sender, message_body, received_date, transaction_ref, amount, direction,
+             transaction_status, matched_deposit_id, processing_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+            sender, body, receivedDate, parsed.reference, parsed.amount,
+            parsed.direction, parsed.status, pending ? pending.id : null,
+            pending && Math.abs(Number(pending.amount) - parsed.amount) < 0.005
+                ? "MATCHED_AWAITING_TRUSTED_VERIFICATION" : "RECEIVED_FOR_REVIEW"
+        );
+
+        return res.status(200).json({
+            success: true,
+            status: pending && Math.abs(Number(pending.amount) - parsed.amount) < 0.005
+                ? "MATCHED_AWAITING_TRUSTED_VERIFICATION" : "RECEIVED_FOR_REVIEW",
+            inboxId: Number(inserted.lastInsertRowid),
+            matchedDepositId: pending ? Number(pending.id) : null,
+            walletCredited: false
+        });
+    } catch (error) {
+        console.error("TELEBIRR SMS WEBHOOK ERROR:", error);
+        return res.status(500).json({ success: false, error: "Could not process SMS" });
+    }
+});
 
 // ======================================================
 // CREATE WITHDRAWAL
