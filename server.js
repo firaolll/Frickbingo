@@ -7618,10 +7618,10 @@ try {
             });  
         }  
 
-        // Stop mismatched or invalid SMS before creating any deposit request or notifying admins.
+        // The player submits their own successful outgoing Send Money confirmation.
         const smsAmountMatches = Number.isFinite(parsedSms.amount) && Math.abs(parsedSms.amount - amount) < 0.005;
-        const smsIsIncoming = parsedSms.direction === "incoming";
-        if (!parsedSms.valid || !parsedSms.reference || !smsAmountMatches || !smsIsIncoming) {
+        const smsIsOutgoing = parsedSms.direction === "outgoing";
+        if (!parsedSms.valid || !parsedSms.reference || !smsAmountMatches || !smsIsOutgoing) {
             return res.status(400).json({
                 success: false,
                 status: "MISMATCH",
@@ -7676,65 +7676,24 @@ try {
 
         
 
-        const telegramUser = req.telegramUser || {};
-        const adminName = req.user.first_name || telegramUser.first_name || "Player";
-        const adminUsername = telegramUser.username ? "@" + telegramUser.username : "No username";
-        let adminDelivery = { delivered: 0, total: ADMIN_IDS.length, success: false };
-        try {
-            adminDelivery = await notifyAdminsWithTelebirrLogo(`🟢 NEW FRICK BINGO DEPOSIT
-━━━━━━━━━━━━━━━━━━━━
-🆔 Request: ${depositId}
-👤 Player: ${adminName}
-📛 Username: ${adminUsername}
-
-📊 TELEBIRR COMPARISON
-━━━━━━━━━━━━━━━━━━━━
-FIELD             PLAYER / SMS
-Date              ${parsedSms.date || "NOT FOUND"}
-Time              ${parsedSms.time || "NOT FOUND"}
-Player amount     ${amount.toFixed(2)} ETB
-SMS amount        ${Number.isFinite(parsedSms.amount) ? parsedSms.amount.toFixed(2) + " ETB" : "NOT FOUND"}
-Amount result     ${Number.isFinite(parsedSms.amount) ? (Math.abs(parsedSms.amount - amount) < 0.005 ? "MATCH ✅" : "MISMATCH ⚠️") : "NOT FOUND"}
-Reference         ${parsedSms.reference || "NOT FOUND"}
-━━━━━━━━━━━━━━━━━━━━
-📤 From: ${parsedSms.from || "NOT FOUND"}
-📥 To: ${parsedSms.to || "NOT FOUND"}
-↕️ Direction: ${parsedSms.direction.toUpperCase()}
-📌 SMS Status: ${parsedSms.status || "NOT FOUND"}
-
-⚠️ Check the official Telebirr account history before approving. SMS extraction is only a comparison aid; approval remains MANUAL.`,
-                {
-                    reply_markup: {
-                        inline_keyboard: [[
-                            { text: "✅ Approve", callback_data: `approve_deposit:${depositId}` },
-                            { text: "❌ Reject", callback_data: `reject_deposit:${depositId}` }
-                        ]]
-                    }
-                }
-            );
-        } catch (notifyError) {
-            console.error("MINI APP DEPOSIT ADMIN NOTIFICATION ERROR:", notifyError);
+        // Receiving-side SMS may already exist, or may arrive later.
+        const autoMatch = completeTwoSidedTelebirrDeposit(depositId);
+        if (autoMatch) {
+            const user = db.prepare("SELECT play_balance FROM users WHERE id = ?").get(autoMatch.userId);
+            await sendBotMessage(req.telegramUser.id,
+                `✅ Telebirr deposit verified automatically!\n\nAmount: ${autoMatch.amount.toFixed(2)} ETB\nReference: ${autoMatch.reference}\nAdded to Play Wallet: ${autoMatch.totalCredit.toFixed(2)} ETB\n\nPlay Wallet balance: ${num(user?.play_balance || 0).toFixed(2)} ETB`);
+            return res.json({
+                success: true, status: "APPROVED", automaticallyVerified: true,
+                depositId, amount, reference: parsedSms.reference,
+                creditedToPlayWallet: autoMatch.totalCredit
+            });
         }
 
-        res.json({  
-
-            success: true,  
-
-            depositId,  
-
-            amount,  
-
-            reference,  
-
-            status:  
-                "PENDING",  
-
-            adminNotified: adminDelivery.success,
-            message: adminDelivery.success
-                ? "Deposit submitted and admin notified."
-                : "Deposit saved, but Telegram admin notification failed. Please contact support."  
-
-        });  
+        return res.json({
+            success: true, depositId, amount, reference: parsedSms.reference,
+            status: "WAITING_FOR_RECEIVER_SMS", automaticallyVerified: false,
+            message: "Sender SMS received. Waiting for the receiving Telebirr SMS to match."
+        });
 
     } catch (error) {  
 
@@ -7926,8 +7885,14 @@ function rejectDeposit(depositId, adminId = "admin") {
 
 function parseTelebirrTransaction(record) {
     const value = String(record || "");
-    const refMatch = value.match(/Transaction\s*No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i) || value.match(/የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i);
-    const amountMatch = value.match(/Transaction\s*Amount\s*[:：]?\s*([+-]?)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) || value.match(/([0-9,]+(?:\.[0-9]{1,2})?)\s*ብር/);
+    const refMatch =
+        value.match(/Transaction\s*No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i) ||
+        value.match(/transaction\s+number\s+is\s+([A-Z0-9]{6,30})/i) ||
+        value.match(/የሂሳብ\s*እንቅስቃጴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i);
+    const amountMatch =
+        value.match(/Transaction\s*Amount\s*[:：]?\s*([+-]?)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) ||
+        value.match(/(?:received\s+ETB\s*|ETB\s*)([0-9,]+(?:\.[0-9]{1,2})?)/i) ||
+        value.match(/([0-9,]+(?:\.[0-9]{1,2})?)\s*ብር/);
     const signed = value.match(/Transaction\s*Amount\s*[:：]?\s*([+-])\s*[0-9,]+(?:\.[0-9]{1,2})?\s*ETB/i);
     const timeMatch = value.match(/\b\d{1,2}:\d{2}:?\d{0,2}\b/);
     const dateMatch = value.match(/\b(?:20\d{2}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/);
@@ -7936,21 +7901,83 @@ function parseTelebirrTransaction(record) {
     const toMatch = value.match(/Transaction\s*To\s*[:：]?\s*([^\r\n]+)/i);
     const amharicFrom = value.match(/ውድ\s*([^\r\n]+?)(?=\s+ወደ\s+)/);
     const amharicTo = value.match(/ወደ\s*([^(፣\r\n]+(?:\([^)]*\))?)/);
+    const receivedFrom = value.match(/received\s+ETB\s*[0-9,.]+\s+from\s+(.+?)\s+on\s+/i);
     const clean = m => m ? m[1].trim().replace(/[;,።]+$/, "") : "";
     const amountText = amountMatch ? (amountMatch[2] || amountMatch[1]) : "";
     const amount = amountText ? Number(amountText.replace(/,/g, "")) : NaN;
-    const status = clean(statusMatch).toLowerCase();
+    const isOutgoing = /ልከዋል|Send\s*Money/i.test(value);
+    const isIncoming = /you\s+have\s+received|received\s+ETB/i.test(value);
+    const status = clean(statusMatch).toLowerCase() || (isOutgoing ? "completed" : (isIncoming ? "received" : ""));
     return {
         reference: refMatch ? refMatch[1].toUpperCase() : "",
         amount: Number.isFinite(amount) ? Math.abs(amount) : NaN,
-        direction: signed ? (signed[1] === "+" ? "incoming" : "outgoing") : (/ልከዋል|Send\s*Money/i.test(value) ? "outgoing" : "unknown"),
-        from: clean(fromMatch) || (amharicFrom ? amharicFrom[1].trim() : ""),
+        direction: signed ? (signed[1] === "+" ? "incoming" : "outgoing") : (isOutgoing ? "outgoing" : (isIncoming ? "incoming" : "unknown")),
+        from: clean(fromMatch) || (amharicFrom ? amharicFrom[1].trim() : (receivedFrom ? receivedFrom[1].replace(/\([^)]*\)/g, "").trim() : "")),
         to: clean(toMatch) || (amharicTo ? amharicTo[1].trim() : ""),
-        status: status || (/ልከዋል|Send\s*Money/i.test(value) ? "completed" : ""),
+        status,
         date: dateMatch ? dateMatch[0] : "",
         time: timeMatch ? timeMatch[0] : "",
-        valid: Boolean(refMatch && amountMatch && (status === "completed" || /ልከዋል/i.test(value)))
+        valid: Boolean(refMatch && amountMatch && (status === "completed" || status === "received" || /ልከዋል/i.test(value) || isIncoming))
     };
+}
+
+
+// Match the player's outgoing confirmation against the receiving SIM's incoming SMS.
+// Wallet credit and the unique transaction-reference lock are committed atomically.
+function completeTwoSidedTelebirrDeposit(depositId) {
+    const deposit = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
+    if (!deposit || String(deposit.status).toLowerCase() !== "pending") return null;
+    const playerSms = parseTelebirrTransaction(deposit.reference || "");
+    if (!playerSms.valid || playerSms.direction !== "outgoing") return null;
+    const receiverSms = db.prepare("SELECT * FROM telebirr_sms_inbox WHERE transaction_ref = ?")
+        .get(playerSms.reference);
+    if (!receiverSms || receiverSms.direction !== "incoming") return null;
+    const receiverParsed = parseTelebirrTransaction(receiverSms.message_body || "");
+    const amountMatches = Math.abs(Number(deposit.amount) - playerSms.amount) < 0.005 &&
+        Math.abs(Number(deposit.amount) - Number(receiverSms.amount)) < 0.005;
+    const dateMatches = Boolean(playerSms.date && receiverParsed.date && playerSms.date === receiverParsed.date);
+    const timeMatches = Boolean(playerSms.time && receiverParsed.time && playerSms.time === receiverParsed.time);
+    const senderName = String(playerSms.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+    const receiverName = String(receiverParsed.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+    const nameMatches = Boolean(senderName && receiverName &&
+        (receiverName.startsWith(senderName) || senderName.startsWith(receiverName)));
+    if (playerSms.reference !== receiverSms.transaction_ref || !amountMatches ||
+        !dateMatches || !timeMatches || !nameMatches ||
+        !/^(completed|received)$/.test(String(receiverSms.transaction_status || "").toLowerCase())) {
+        db.prepare("UPDATE telebirr_sms_inbox SET processing_status = 'MISMATCH' WHERE id = ?")
+            .run(receiverSms.id);
+        return null;
+    }
+    const transaction = db.transaction(() => {
+        const fresh = db.prepare("SELECT * FROM deposits WHERE id = ?").get(depositId);
+        if (!fresh || String(fresh.status).toLowerCase() !== "pending") return null;
+        const used = db.prepare("SELECT id FROM deposits WHERE verified_transaction_ref = ? LIMIT 1")
+            .get(playerSms.reference);
+        if (used) return null;
+        const amount = Number(fresh.amount);
+        const bonusAmount = amount >= 200 ? Math.round(amount * 0.20 * 100) / 100 : 0;
+        const totalCredit = amount + bonusAmount;
+        const updated = db.prepare(`UPDATE deposits
+            SET status = 'approved', approved_at = CURRENT_TIMESTAMP,
+                reviewed_by = 'telebirr_sms_auto_match',
+                review_note = 'Automatically approved after two-sided Telebirr SMS match',
+                verified_transaction_ref = ?, bonus_amount = ?
+            WHERE id = ? AND LOWER(status) = 'pending'`)
+            .run(playerSms.reference, bonusAmount, depositId);
+        if (updated.changes !== 1) return null;
+        const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
+            .run(totalCredit, fresh.user_id);
+        if (wallet.changes !== 1) throw new Error("Could not credit Play Wallet");
+        db.prepare("UPDATE telebirr_sms_inbox SET matched_deposit_id = ?, processing_status = 'AUTO_CREDITED' WHERE id = ?")
+            .run(depositId, receiverSms.id);
+        db.prepare(`INSERT INTO deposit_verification_logs
+            (deposit_id, action, transaction_ref, player_amount, admin_id, details)
+            VALUES (?, 'AUTO_APPROVED_TWO_SIDED_SMS', ?, ?, 'system', ?)`)
+            .run(depositId, playerSms.reference, amount,
+                `Both sender and receiver SMS matched. Base credit: ${amount}; bonus: ${bonusAmount}; total: ${totalCredit} ETB.`);
+        return { userId: fresh.user_id, amount, bonusAmount, totalCredit, reference: playerSms.reference };
+    });
+    return transaction();
 }
 
 // ======================================================
@@ -8030,7 +8057,21 @@ app.post("/api/webhooks/telebirr-sms", (req, res) => {
         ).get(parsed.reference);
 
         if (existingInbox) {
-            return res.status(200).json({ success: true, status: "DUPLICATE_SMS", inboxId: existingInbox.id });
+            const linkedDeposit = db.prepare(`
+                SELECT id FROM deposits WHERE status = 'pending'
+                  AND UPPER(COALESCE(extracted_reference, '')) = ?
+                ORDER BY id ASC LIMIT 1
+            `).get(parsed.reference);
+            const autoMatch = linkedDeposit ? completeTwoSidedTelebirrDeposit(linkedDeposit.id) : null;
+            if (autoMatch) {
+                const user = db.prepare("SELECT play_balance, telegram_id FROM users WHERE id = ?").get(autoMatch.userId);
+                await sendBotMessage(user.telegram_id,
+                    `✅ Telebirr deposit verified automatically!\n\nAmount: ${autoMatch.amount.toFixed(2)} ETB\nReference: ${autoMatch.reference}\nAdded to Play Wallet: ${autoMatch.totalCredit.toFixed(2)} ETB\n\nPlay Wallet balance: ${num(user.play_balance).toFixed(2)} ETB`);
+            }
+            return res.status(200).json({
+                success: true, status: autoMatch ? "AUTO_CREDITED" : "DUPLICATE_SMS",
+                inboxId: existingInbox.id, walletCredited: Boolean(autoMatch)
+            });
         }
 
         const pending = db.prepare(`
@@ -8052,13 +8093,18 @@ app.post("/api/webhooks/telebirr-sms", (req, res) => {
                 ? "MATCHED_AWAITING_TRUSTED_VERIFICATION" : "RECEIVED_FOR_REVIEW"
         );
 
+        const autoMatch = pending ? completeTwoSidedTelebirrDeposit(pending.id) : null;
+        if (autoMatch) {
+            const user = db.prepare("SELECT play_balance, telegram_id FROM users WHERE id = ?").get(autoMatch.userId);
+            await sendBotMessage(user.telegram_id,
+                `✅ Telebirr deposit verified automatically!\n\nAmount: ${autoMatch.amount.toFixed(2)} ETB\nReference: ${autoMatch.reference}\nAdded to Play Wallet: ${autoMatch.totalCredit.toFixed(2)} ETB\n\nPlay Wallet balance: ${num(user.play_balance).toFixed(2)} ETB`);
+        }
         return res.status(200).json({
             success: true,
-            status: pending && Math.abs(Number(pending.amount) - parsed.amount) < 0.005
-                ? "MATCHED_AWAITING_TRUSTED_VERIFICATION" : "RECEIVED_FOR_REVIEW",
+            status: autoMatch ? "AUTO_CREDITED" : (pending ? "WAITING_FOR_FULL_MATCH" : "RECEIVED_FOR_REVIEW"),
             inboxId: Number(inserted.lastInsertRowid),
             matchedDepositId: pending ? Number(pending.id) : null,
-            walletCredited: false
+            walletCredited: Boolean(autoMatch)
         });
     } catch (error) {
         console.error("TELEBIRR SMS WEBHOOK ERROR:", error);
