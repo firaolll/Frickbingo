@@ -10652,8 +10652,8 @@ Pending ወይም rejected deposits አይቆጠሩም።`
             // deposit record or sending any notification to administrators.
             const smsAmountMatches = Number.isFinite(parsedSms.amount) &&
                 Math.abs(parsedSms.amount - Number(state.amount)) < 0.005;
-            const smsIsIncoming = parsedSms.direction === "incoming";
-            if (!parsedSms.valid || !parsedSms.reference || !smsAmountMatches || !smsIsIncoming) {
+            const smsHasPaymentDirection = parsedSms.direction === "incoming" || parsedSms.direction === "outgoing";
+            if (!parsedSms.valid || !parsedSms.reference || !smsAmountMatches || !smsHasPaymentDirection) {
                 await sendBotMessage(
                     chatId,
                     playerText(chatId, "depositMismatch")
