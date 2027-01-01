@@ -10086,6 +10086,96 @@ bot.onText(
 
 // Admin uploads notification posters by sending a photo with its command as caption.
 bot.on("photo", async msg => {
+    const chatId = msg.chat.id;
+    const state = userState[chatId];
+    // Player deposit screenshots are accepted only while the bot is waiting
+    // for Telebirr proof. Admin poster commands below remain unchanged.
+    if (state?.step === "deposit_sms" && !String(msg.caption || "").trim().startsWith("/set")) {
+        try {
+            const photos = Array.isArray(msg.photo) ? msg.photo : [];
+            const bestPhoto = photos[photos.length - 1];
+            if (!bestPhoto?.file_id) {
+                await sendBotMessage(chatId, playerText(chatId, "depositSmsInvalid"));
+                return;
+            }
+            await sendBotMessage(chatId, "📷 የTelebirr ስክሪንሾትዎን እያነበብኩ ነው። እባክዎ ይጠብቁ...");
+            const fileUrl = await bot.getFileLink(bestPhoto.file_id);
+            const ocr = await Tesseract.recognize(fileUrl, "eng+amh");
+            const extracted = String(ocr?.data?.text || "").trim();
+            if (extracted.length < 5) {
+                await sendBotMessage(chatId, playerText(chatId, "depositSmsInvalid"));
+                return;
+            }
+            const parsed = parseTelebirrTransaction(extracted);
+            const amountMatches = Number.isFinite(parsed.amount) &&
+                Math.abs(parsed.amount - Number(state.amount)) < 0.005;
+            const acceptedDirection = parsed.direction === "outgoing" || parsed.direction === "incoming";
+            if (!parsed.valid || !parsed.reference || !amountMatches || !acceptedDirection) {
+                await sendBotMessage(chatId,
+                    playerText(chatId, "depositMismatch") +
+                    "\n\nOCR: " + extracted.slice(0, 1200) +
+                    "\n\nእባክዎ የተነበበውን መረጃ ያረጋግጡ፤ ካልተሟላ ሙሉ SMS በጽሑፍ ይላኩ።");
+                return;
+            }
+            const existing = findExistingDepositByTelebirrReference(parsed.reference);
+            if (existing) {
+                delete userState[chatId];
+                await sendBotMessage(chatId, playerText(chatId, "depositDuplicate", { requestId: existing.id }));
+                return;
+            }
+            const user = getUserByTelegramId(chatId);
+            if (!user) {
+                delete userState[chatId];
+                await sendBotMessage(chatId, playerText(chatId, "depositMissingUser"));
+                return;
+            }
+            const result = db.prepare(`
+                INSERT INTO deposits (
+                    user_id, amount, reference, status,
+                    extracted_date, extracted_time, extracted_amount,
+                    extracted_reference, extracted_status, extracted_from, extracted_to
+                ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+                user.id, state.amount, `[${state.paymentMethod || "Telebirr"}] [Screenshot OCR] ${extracted}`,
+                parsed.date || null, parsed.time || null, parsed.amount,
+                parsed.reference, parsed.status || null, parsed.from || null, parsed.to || null
+            );
+            const depositId = Number(result.lastInsertRowid);
+            delete userState[chatId];
+            await sendBotMessage(chatId, playerText(chatId, "depositReceived", { amount: state.amount }));
+            await notifyAdminsWithTelebirrLogo(`🟢 NEW FRICK BINGO DEPOSIT
+━━━━━━━━━━━━━━━━━━━━
+🆔 Request: ${depositId}
+👤 Player: ${user.first_name || "Unknown"}
+📛 Username: ${user.username ? "@" + user.username : "No username"}
+🆔 Telegram ID: ${user.telegram_id}
+
+📊 TELEBIRR SCREENSHOT OCR
+━━━━━━━━━━━━━━━━━━━━
+Date: ${parsed.date || "NOT FOUND"}
+Time: ${parsed.time || "NOT FOUND"}
+Player amount: ${Number(state.amount).toFixed(2)} ETB
+Screenshot amount: ${parsed.amount.toFixed(2)} ETB
+Reference: ${parsed.reference}
+From: ${parsed.from || "NOT FOUND"}
+To: ${parsed.to || "NOT FOUND"}
+Type: ${parsed.transactionType || "NOT FOUND"}
+Status: ${parsed.status || "NOT FOUND"}
+
+📌 Request status: PENDING
+⚠️ Verify against the official receiving Telebirr SMS before approving.`, {
+                reply_markup: { inline_keyboard: [[
+                    { text: "✅ Approve", callback_data: `approve_deposit:${depositId}` },
+                    { text: "❌ Reject", callback_data: `reject_deposit:${depositId}` }
+                ]] }
+            });
+        } catch (error) {
+            console.error("Player Telebirr screenshot OCR error:", error);
+            await sendBotMessage(chatId, "❌ ምስሉን ማንበብ አልተቻለም። ግልጽ ስክሪንሾት ይላኩ ወይም SMS በጽሑፍ ይላኩ።");
+        }
+        return;
+    }
+
     const caption = String(msg.caption || "").trim().split(/\s+/)[0];
     const posterCommands = {
         "/setinviteposter": ["invite_poster_file_id", "✅ የግብዣ ምስሉ ተቀምጧል!"],
