@@ -7965,8 +7965,17 @@ function completeTwoSidedTelebirrDeposit(depositId) {
         Math.abs(playerTimeSeconds - receiverTimeSeconds) <= 5 * 60;
     const senderName = String(playerSms.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
     const receiverName = String(receiverParsed.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
-    const nameMatches = Boolean(senderName && receiverName &&
-        (receiverName.startsWith(senderName) || senderName.startsWith(receiverName)));
+    // Sender SMS text includes the sender name, while the Telebirr
+    // transaction-detail screenshot may show only "Transaction To: Firaol".
+    // For that screenshot format, verify the displayed recipient is our
+    // configured receiving account name instead of requiring sender-name OCR.
+    const screenshotRecipientMatches = !senderName &&
+        /^firaol(?:\\s+kifle)?$/i.test(String(playerSms.to || "").trim());
+    const nameMatches = Boolean(
+        (senderName && receiverName &&
+            (receiverName.startsWith(senderName) || senderName.startsWith(receiverName))) ||
+        screenshotRecipientMatches
+    );
     if (playerSms.reference !== receiverSms.transaction_ref || !amountMatches ||
         !dateMatches || !timeMatches || !nameMatches ||
         !/^(completed|received)$/.test(String(receiverSms.transaction_status || "").toLowerCase())) {
