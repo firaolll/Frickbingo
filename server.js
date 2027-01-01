@@ -7911,7 +7911,7 @@ function parseTelebirrTransaction(record) {
     const clean = m => m ? m[1].trim().replace(/[;,።]+$/, "") : "";
     const amountText = amountMatch ? (amountMatch[2] || amountMatch[1]) : "";
     const amount = amountText ? Number(amountText.replace(/,/g, "")) : NaN;
-    const isTransactionDetail = Boolean(refMatch && typeMatch && toMatch && /Transaction\s*Amount/i.test(value));
+    const isTransactionDetail = Boolean(refMatch && typeMatch && toMatch && statusMatch && amountMatch && /send\s*money/i.test(clean(typeMatch)) && /completed/i.test(clean(statusMatch)));
     const isOutgoing = /ልከዋል|Send\s*Money/i.test(value);
     const isIncoming = /you\s+have\s+received|received\s+ETB/i.test(value);
     const status = clean(statusMatch).toLowerCase() || (isOutgoing ? "completed" : (isIncoming ? "received" : ""));
@@ -7992,7 +7992,7 @@ function completeTwoSidedTelebirrDeposit(depositId) {
     // For that screenshot format, verify the displayed recipient is our
     // configured receiving account name instead of requiring sender-name OCR.
     const screenshotRecipientMatches = playerSms.format === "transaction_detail" &&
-        /^firaol(?:\\s+kifle)?$/i.test(String(playerSms.to || "").trim());
+        /^firaol(?:\s+kifle)?$/i.test(String(playerSms.to || "").trim());
     const nameMatches = Boolean(
         (senderName && receiverName &&
             (receiverName.startsWith(senderName) || senderName.startsWith(receiverName))) ||
