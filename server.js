@@ -1684,10 +1684,10 @@ function playerText(telegramId, key, values = {}) {
             ti: "❌ ብውሑዱ {min} ETB ዝኾነ ቅኑዕ መጠን ኣእትዉ።"
         },
         depositSmsPrompt: {
-            en: "3. Paste the full payment SMS / confirmation you received from {method}.",
-            am: "3. ከ{method} የደረሰዎትን ሙሉ የክፍያ SMS / ማረጋገጫ እዚህ ይለጥፉ።",
-            om: "3. SMS kaffaltii / mirkaneessa {method} irraa argattan guutuu asitti maxxansaa.",
-            ti: "3. ካብ {method} ዝተቐበልኩምዎ ምሉእ SMS ክፍሊት / መረጋገጺ ኣብዚ ለጥፉ።"
+            en: "3. Paste the full payment SMS / confirmation you received from {method}, or upload a screenshot of the payment you made.",
+            am: "3. ከ{method} የደረሰዎትን ሙሉ የክፍያ SMS / ማረጋገጫ እዚህ ይለጥፉ፤ ወይንም የላኩትን ክፍያ ስክሪንሹት ይጫኑ።",
+            om: "3. SMS kaffaltii / mirkaneessa {method} irraa argattan guutuu asitti maxxansaa; yookaan suuraa iskiriinii kaffaltii raawwattan olkaa'aa.",
+            ti: "3. ካብ {method} ዝተቐበልኩምዎ ምሉእ SMS ክፍሊት / መረጋገጺ ኣብዚ ለጥፉ፤ ወይ ስክሪንሾት ናይቲ ዝፈጸምኩምዎ ክፍሊት ስቐሉ።"
         },
         depositSmsInvalid: {
             en: "❌ Please paste the full payment SMS or confirmation.",
