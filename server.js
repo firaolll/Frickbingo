@@ -7893,14 +7893,18 @@ function parseTelebirrTransaction(record) {
     const amountMatch =
         value.match(/Transaction\s*Amount\s*[:：]?\s*([+-]?)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) ||
         value.match(/(?:received\s+ETB\s*|ETB\s*)([0-9,]+(?:\.[0-9]{1,2})?)/i) ||
+        value.match(/([+-]?[0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) ||
         value.match(/([0-9,]+(?:\.[0-9]{1,2})?)\s*ብር/);
     const signed = value.match(/Transaction\s*Amount\s*[:：]?\s*([+-])\s*[0-9,]+(?:\.[0-9]{1,2})?\s*ETB/i);
     const timeMatch = value.match(/\b\d{1,2}:\d{2}:?\d{0,2}\b/);
     const dateMatch = value.match(/\b(?:20\d{2}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/);
-    const statusMatch = value.match(/Transaction\s*Status\s*[:：]?\s*([^\r\n]+)/i);
-    const typeMatch = value.match(/Transaction\s*Type\s*[:：]?\s*([^\r\n]+)/i);
+    const statusMatch = value.match(/Transaction\s*Status\s*[:：]?\s*([^\r\n]+)/i) ||
+        value.match(/^\s*(Completed|Received)\s*$/im);
+    const typeMatch = value.match(/Transaction\s*Type\s*[:：]?\s*([^\r\n]+)/i) ||
+        value.match(/^\s*(Send\s*Money)\s*$/im);
     const fromMatch = value.match(/Transaction\s*From\s*[:：]?\s*([^\r\n]+)/i);
-    const toMatch = value.match(/Transaction\s*To\s*[:：]?\s*([^\r\n]+)/i);
+    const toMatch = value.match(/Transaction\s*To\s*[:：]?\s*([^\r\n]+)/i) ||
+        (typeMatch ? value.match(/^\s*(Firaol(?:\s+Kifle)?)\s*$/im) : null);
     const amharicFrom = value.match(/ውድ\s*([^\r\n]+?)(?=\s+ወደ\s+)/);
     const amharicTo = value.match(/ወደ\s*([^(፣\r\n]+(?:\([^)]*\))?)/);
     const receivedFrom = value.match(/received\s+ETB\s*[0-9,.]+\s+from\s+(.+?)\s+on\s+/i);
