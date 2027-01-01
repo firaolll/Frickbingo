@@ -7952,7 +7952,17 @@ function completeTwoSidedTelebirrDeposit(depositId) {
     };
     const dateMatches = Boolean(normalizeTelebirrDate(playerSms.date) &&
         normalizeTelebirrDate(playerSms.date) === normalizeTelebirrDate(receiverParsed.date));
-    const timeMatches = Boolean(playerSms.time && receiverParsed.time && playerSms.time === receiverParsed.time);
+    const timeToSeconds = raw => {
+        const parts = String(raw || "").split(":").map(Number);
+        if (parts.length < 2 || parts.length > 3 || parts.some(part => !Number.isFinite(part))) return null;
+        const [hours, minutes, seconds = 0] = parts;
+        if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) return null;
+        return hours * 3600 + minutes * 60 + seconds;
+    };
+    const playerTimeSeconds = timeToSeconds(playerSms.time);
+    const receiverTimeSeconds = timeToSeconds(receiverParsed.time);
+    const timeMatches = playerTimeSeconds !== null && receiverTimeSeconds !== null &&
+        Math.abs(playerTimeSeconds - receiverTimeSeconds) <= 5 * 60;
     const senderName = String(playerSms.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
     const receiverName = String(receiverParsed.from || "").trim().toLowerCase().replace(/[^a-z]/g, "");
     const nameMatches = Boolean(senderName && receiverName &&
