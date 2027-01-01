@@ -7897,6 +7897,7 @@ function parseTelebirrTransaction(record) {
     const timeMatch = value.match(/\b\d{1,2}:\d{2}:?\d{0,2}\b/);
     const dateMatch = value.match(/\b(?:20\d{2}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/);
     const statusMatch = value.match(/Transaction\s*Status\s*[:：]?\s*([^\r\n]+)/i);
+    const typeMatch = value.match(/Transaction\s*Type\s*[:：]?\s*([^\r\n]+)/i);
     const fromMatch = value.match(/Transaction\s*From\s*[:：]?\s*([^\r\n]+)/i);
     const toMatch = value.match(/Transaction\s*To\s*[:：]?\s*([^\r\n]+)/i);
     const amharicFrom = value.match(/ውድ\s*([^\r\n]+?)(?=\s+ወደ\s+)/);
@@ -7905,19 +7906,23 @@ function parseTelebirrTransaction(record) {
     const clean = m => m ? m[1].trim().replace(/[;,።]+$/, "") : "";
     const amountText = amountMatch ? (amountMatch[2] || amountMatch[1]) : "";
     const amount = amountText ? Number(amountText.replace(/,/g, "")) : NaN;
+    const isTransactionDetail = Boolean(refMatch && typeMatch && toMatch && /Transaction\s*Amount/i.test(value));
     const isOutgoing = /ልከዋል|Send\s*Money/i.test(value);
     const isIncoming = /you\s+have\s+received|received\s+ETB/i.test(value);
     const status = clean(statusMatch).toLowerCase() || (isOutgoing ? "completed" : (isIncoming ? "received" : ""));
+    const transactionType = clean(typeMatch).toLowerCase();
     return {
+        format: isTransactionDetail ? "transaction_detail" : (amharicFrom ? "amharic_sender_sms" : (isIncoming ? "receiver_sms" : "unknown")),
         reference: refMatch ? refMatch[1].toUpperCase() : "",
         amount: Number.isFinite(amount) ? Math.abs(amount) : NaN,
         direction: signed ? (signed[1] === "+" ? "incoming" : "outgoing") : (isOutgoing ? "outgoing" : (isIncoming ? "incoming" : "unknown")),
         from: clean(fromMatch) || (amharicFrom ? amharicFrom[1].trim() : (receivedFrom ? receivedFrom[1].replace(/\([^)]*\)/g, "").trim() : "")),
         to: clean(toMatch) || (amharicTo ? amharicTo[1].trim() : ""),
+        transactionType,
         status,
         date: dateMatch ? dateMatch[0] : "",
         time: timeMatch ? timeMatch[0] : "",
-        valid: Boolean(refMatch && amountMatch && (status === "completed" || status === "received" || /ልከዋል/i.test(value) || isIncoming))
+        valid: Boolean(refMatch && amountMatch && ((isTransactionDetail && transactionType === "send money" && status === "completed") || status === "received" || /ልከዋል/i.test(value) || isIncoming))
     };
 }
 
@@ -7969,7 +7974,7 @@ function completeTwoSidedTelebirrDeposit(depositId) {
     // transaction-detail screenshot may show only "Transaction To: Firaol".
     // For that screenshot format, verify the displayed recipient is our
     // configured receiving account name instead of requiring sender-name OCR.
-    const screenshotRecipientMatches = !senderName &&
+    const screenshotRecipientMatches = playerSms.format === "transaction_detail" &&
         /^firaol(?:\\s+kifle)?$/i.test(String(playerSms.to || "").trim());
     const nameMatches = Boolean(
         (senderName && receiverName &&
