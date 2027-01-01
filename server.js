@@ -6,6 +6,7 @@ const Database = require("better-sqlite3");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const Tesseract = require("tesseract.js");
 
 const app = express();
 
