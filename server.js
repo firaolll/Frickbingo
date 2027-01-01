@@ -7888,7 +7888,8 @@ function parseTelebirrTransaction(record) {
     const refMatch =
         value.match(/Transaction\s*No\.?\s*[:#-]?\s*([A-Z0-9]{6,30})/i) ||
         value.match(/transaction\s+number\s+is\s+([A-Z0-9]{6,30})/i) ||
-        value.match(/የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i);
+        value.match(/የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ?\s*([A-Z0-9]{6,30})/i) ||
+        value.match(/\b(DLV[A-Z0-9?]{6,30})\b/i);
     const amountMatch =
         value.match(/Transaction\s*Amount\s*[:：]?\s*([+-]?)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s*ETB/i) ||
         value.match(/(?:received\s+ETB\s*|ETB\s*)([0-9,]+(?:\.[0-9]{1,2})?)/i) ||
@@ -7934,9 +7935,21 @@ function completeTwoSidedTelebirrDeposit(depositId) {
     if (!deposit || String(deposit.status).toLowerCase() !== "pending") return null;
     const playerSms = parseTelebirrTransaction(deposit.reference || "");
     if (!playerSms.valid || playerSms.direction !== "outgoing") return null;
-    const receiverSms = db.prepare("SELECT * FROM telebirr_sms_inbox WHERE transaction_ref = ?")
-        .get(playerSms.reference);
+    // OCR can confuse one reference character with "?". Use the receiving
+    // SIM's actual transaction reference to resolve exactly one unknown OCR
+    // character; never guess a character without an exact incoming-SMS match.
+    const receiverCandidates = db.prepare(
+        "SELECT * FROM telebirr_sms_inbox WHERE direction = 'incoming' ORDER BY id DESC LIMIT 200"
+    ).all();
+    const receiverSms = receiverCandidates.find(row => {
+        const actual = String(row.transaction_ref || "").toUpperCase();
+        const ocrRef = String(playerSms.reference || "").toUpperCase();
+        if (actual === ocrRef) return true;
+        if ((ocrRef.match(/\?/g) || []).length !== 1 || actual.length !== ocrRef.length) return false;
+        return [...ocrRef].every((ch, index) => ch === "?" || ch === actual[index]);
+    });
     if (!receiverSms || receiverSms.direction !== "incoming") return null;
+    const verifiedReference = String(receiverSms.transaction_ref || "").toUpperCase();
     const receiverParsed = parseTelebirrTransaction(receiverSms.message_body || "");
     const amountMatches = Math.abs(Number(deposit.amount) - playerSms.amount) < 0.005 &&
         Math.abs(Number(deposit.amount) - Number(receiverSms.amount)) < 0.005;
@@ -7981,7 +7994,7 @@ function completeTwoSidedTelebirrDeposit(depositId) {
             (receiverName.startsWith(senderName) || senderName.startsWith(receiverName))) ||
         screenshotRecipientMatches
     );
-    if (playerSms.reference !== receiverSms.transaction_ref || !amountMatches ||
+    if (!amountMatches ||
         !dateMatches || !timeMatches || !nameMatches ||
         !/^(completed|received)$/.test(String(receiverSms.transaction_status || "").toLowerCase())) {
         db.prepare("UPDATE telebirr_sms_inbox SET processing_status = 'MISMATCH' WHERE id = ?")
@@ -8003,7 +8016,7 @@ function completeTwoSidedTelebirrDeposit(depositId) {
                 review_note = 'Automatically approved after two-sided Telebirr SMS match',
                 verified_transaction_ref = ?, bonus_amount = ?
             WHERE id = ? AND LOWER(status) = 'pending'`)
-            .run(playerSms.reference, bonusAmount, depositId);
+            .run(verifiedReference, bonusAmount, depositId);
         if (updated.changes !== 1) return null;
         const wallet = db.prepare("UPDATE users SET play_balance = COALESCE(play_balance, 0) + ? WHERE id = ?")
             .run(totalCredit, fresh.user_id);
