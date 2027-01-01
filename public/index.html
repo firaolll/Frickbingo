@@ -5502,6 +5502,7 @@ html,body{
 #depositGuideNote{margin:4px 0 0;color:#cfc2e5;text-align:center;font-size:10px;line-height:1.45}
 @media(max-width:360px){.telebirr-guide{padding:9px}.telebirr-brand{padding:6px}.telebirr-logo-image{width:42px;height:42px}.telebirr-word{font-size:14px}.guide-step-icon{width:49px;height:49px;font-size:25px}.telebirr-guide-step{font-size:9px;min-height:105px}.telebirr-guide-arrow{font-size:16px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>  <body>  <div class="app">  <!-- ==================================================  
      PAGE 1  
 ================================================== -->  <section id="page1" class="page active">  <header class="app-header">  
@@ -6220,6 +6221,12 @@ html,body{
     <input id="profileDepositAmount" type="number" min="10" max="1000" step="0.01" inputmode="decimal" placeholder="Enter deposit amount (10–1000 ETB)">
     <label class="profile-form-label" for="profileDepositSms">Telebirr SMS / transaction reference</label>
     <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste your Telebirr payment SMS or transaction details"></textarea>
+    <div class="profile-form-label" id="depositScreenshotLabel" style="margin-top:12px;">Or upload a screenshot of the sender-side Telebirr SMS</div>
+    <input id="profileDepositScreenshot" type="file" accept="image/*" style="width:100%;margin:6px 0;color:#fff;">
+    <img id="profileDepositScreenshotPreview" alt="Payment SMS screenshot preview" style="display:none;max-width:100%;max-height:220px;object-fit:contain;border:1px solid #7c4dba;border-radius:10px;margin:8px 0;">
+    <button id="depositScreenshotOcrBtn" type="button" class="profile-submit-btn" style="margin-top:6px;" onclick="extractTelebirrSmsFromScreenshot()">🔎 Read SMS from Screenshot</button>
+    <p class="profile-form-hint" id="depositScreenshotHint">After reading, check the extracted SMS carefully and correct any OCR mistakes before submitting.</p>
+    <p class="profile-form-hint" id="depositScreenshotStatus" aria-live="polite"></p>
     <p class="profile-form-hint" id="depositGuideApproval">Admin approval is required. Approved deposits are added to your Play Wallet.</p>
     <button id="profileDepositSubmit" type="button" class="profile-submit-btn" onclick="submitProfileDeposit()">📤 Submit Telebirr Deposit</button>
 </div>
@@ -13993,6 +14000,7 @@ const DEPOSIT_GUIDE_TEXT = {
     ti: { heading:"ብTelebirr ገንዘብ ኣእትዉ", step1:"ኣብ ተሌፎንኩም Telebirr ክፈቱ", step2:"ናብ ኣካውንትና ገንዘብ ስደዱ", step3:"ኣብ ታሕቲ SMS ወይ ዝርዝር ክፍሊት ለጥፉ", note:"ኣማሓዳሪ ክፍሊትኩም ኣረጋጊጹ ክሳብ ዘጽድቖ ተቐማጢኹም ኣብ ትጽቢት ይጸንሕ።", method:"ኣገባብ ክፍሊት", approval:"ኣማሓዳሪ ምስ ኣጽደቖ ገንዘብ ናብ Play Wallet ይኣቱ።" }
 };
 function renderDepositGuideLanguage(language) {
+    renderDepositScreenshotLanguage(language);
     const selected = Object.prototype.hasOwnProperty.call(DEPOSIT_GUIDE_TEXT, language) ? language : "en";
     const guide = DEPOSIT_GUIDE_TEXT[selected];
     const heading = document.getElementById("depositGuideHeading");
@@ -14005,6 +14013,66 @@ function renderDepositGuideLanguage(language) {
     if (methodLabel) methodLabel.textContent = guide.method;
     const approval = document.getElementById("depositGuideApproval");
     if (approval) approval.textContent = guide.approval;
+}
+const DEPOSIT_SCREENSHOT_TEXT = {
+    en: { label: "Or upload a screenshot of the sender-side Telebirr SMS", read: "🔎 Read SMS from Screenshot", hint: "After reading, check the extracted SMS carefully and correct any OCR mistakes before submitting.", reading: "Reading screenshot…", ready: "Text extracted. Please review it before submitting.", failed: "Could not read this screenshot. Please paste the SMS manually." },
+    am: { label: "ወይም የላኪውን የቴሌብር SMS ስክሪንሾት ይጫኑ", read: "🔎 SMS ከስክሪንሾት አንብብ", hint: "ከተነበበ በኋላ የወጣውን ጽሑፍ ያረጋግጡና ስህተቶችን ያስተካክሉ።", reading: "ስክሪንሾቱን በማንበብ ላይ…", ready: "ጽሑፉ ተወስዷል። ከመላክዎ በፊት ያረጋግጡ።", failed: "ስክሪንሾቱን ማንበብ አልተቻለም። SMS በእጅ ይለጥፉ።" },
+    om: { label: "Yookaan suuraa iskiriinii SMS Telebirr ergaa irratti olkaa'aa", read: "🔎 SMS suuraa irraa dubbisi", hint: "Erga dubbifamee booda barruu bahe sirreessaa; dogoggora OCR sirreessaa.", reading: "Suuraa dubbisaa jira…", ready: "Barruun baheera. Erguu dura mirkaneessaa.", failed: "Suuraa dubbisuun hin danda'amne. SMS harkaan maxxansaa." },
+    ti: { label: "ወይ ናይ ሰዳዲ SMS ስክሪንሾት ስቐሉ", read: "🔎 SMS ካብ ስክሪንሾት ኣንብብ", hint: "ድሕሪ ምንባቡ ዝወጸ ጽሑፍ ኣረጋግጹን ጌጋታት ኣስተኻኽሉን።", reading: "ስክሪንሾት ይንበብ ኣሎ…", ready: "ጽሑፍ ተወሲዱ። ቅድሚ ምልኣኽኩም ኣረጋግጹ።", failed: "ስክሪንሾት ምንባብ ኣይተኻእለን። SMS ብኢድኩም ለጥፉ።" }
+};
+function renderDepositScreenshotLanguage(language) {
+    const t = DEPOSIT_SCREENSHOT_TEXT[language] || DEPOSIT_SCREENSHOT_TEXT.en;
+    const label = document.getElementById("depositScreenshotLabel");
+    const button = document.getElementById("depositScreenshotOcrBtn");
+    const hint = document.getElementById("depositScreenshotHint");
+    if (label) label.textContent = t.label;
+    if (button) button.textContent = t.read;
+    if (hint) hint.textContent = t.hint;
+}
+document.getElementById("profileDepositScreenshot")?.addEventListener("change", event => {
+    const file = event.target.files?.[0];
+    const preview = document.getElementById("profileDepositScreenshotPreview");
+    const status = document.getElementById("depositScreenshotStatus");
+    if (!file) { if (preview) preview.style.display = "none"; return; }
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+        event.target.value = "";
+        if (status) status.textContent = "Please choose an image smaller than 5 MB.";
+        if (preview) preview.style.display = "none";
+        return;
+    }
+    if (preview) {
+        if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+        const url = URL.createObjectURL(file);
+        preview.dataset.objectUrl = url;
+        preview.src = url;
+        preview.style.display = "block";
+    }
+    if (status) status.textContent = "";
+});
+async function extractTelebirrSmsFromScreenshot() {
+    const file = document.getElementById("profileDepositScreenshot")?.files?.[0];
+    const status = document.getElementById("depositScreenshotStatus");
+    const button = document.getElementById("depositScreenshotOcrBtn");
+    const t = DEPOSIT_SCREENSHOT_TEXT[appLanguage] || DEPOSIT_SCREENSHOT_TEXT.en;
+    if (!file) { if (status) status.textContent = t.failed; return; }
+    if (!window.Tesseract) { if (status) status.textContent = t.failed + " OCR library unavailable."; return; }
+    if (button) button.disabled = true;
+    if (status) status.textContent = t.reading;
+    try {
+        const result = await Tesseract.recognize(file, "eng+amh");
+        const extracted = String(result?.data?.text || "").trim();
+        if (extracted.length < 5) throw new Error("No readable SMS text found");
+        const smsField = document.getElementById("profileDepositSms");
+        if (smsField) smsField.value = extracted;
+        if (status) status.textContent = t.ready;
+        haptic("success");
+    } catch (error) {
+        console.warn("Telebirr screenshot OCR failed:", error);
+        if (status) status.textContent = t.failed;
+        haptic("error");
+    } finally {
+        if (button) button.disabled = false;
+    }
 }
 async function submitProfileDeposit() {
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
