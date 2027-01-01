@@ -55,6 +55,7 @@ const ADMIN_CHAT_ID = String(process.env.ADMIN_CHAT_ID || "8880903910").trim();
 const ADMIN_IDS = [...new Set([ADMIN_CHAT_ID, "8006029091", "8880903910", "5152548736", ...String(process.env.ADMIN_IDS || "").split(",").map(id => id.trim())].filter(Boolean))];
 const PAYMENT_ADDRESS = String(process.env.PAYMENT_ADDRESS || "").trim();
 const TELEBIRR_SMS_WEBHOOK_TOKEN = String(process.env.TELEBIRR_SMS_WEBHOOK_TOKEN || "").trim();
+const TELEBIRR_ALLOWED_SIM_NUMBER = String(process.env.TELEBIRR_ALLOWED_SIM_NUMBER || "0991929790").trim();
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
 
@@ -8097,9 +8098,37 @@ app.post("/api/webhooks/telebirr-sms", async (req, res) => {
             return res.status(400).json({ success: false, error: "Invalid SMS payload" });
         }
 
-        const sender = String(payload.sender || "").trim();
-        const body = String(payload.body || "").trim();
-        const receivedDate = String(payload.date || "").trim();
+        const nested = payload.payload && typeof payload.payload === "object" ? payload.payload : payload;
+        const sender = String(nested.sender || nested.from || payload.sender || "").trim();
+        const body = String(nested.body || nested.message || nested.content || payload.body || "").trim();
+        const receivedDate = String(nested.date || nested.receivedAt || nested.time || payload.date || "").trim();
+
+        // Only accept real receiving-SIM metadata supplied by the forwarder.
+        // Do not trust a static SIM number typed into a custom JSON template.
+        const simCandidates = [
+            nested.recipient, nested.simPhoneNumber, nested.sim_phone_number,
+            nested.phoneNumber, nested.sim, nested.simNumberPhone,
+            payload.recipient, payload.simPhoneNumber, payload.sim_phone_number,
+            payload.phoneNumber, payload.sim
+        ].filter(value => value !== undefined && value !== null && String(value).trim() !== "");
+        const normalizePhone = value => {
+            let digits = String(value || "").replace(/[^0-9]/g, "");
+            if (digits.startsWith("251")) digits = "0" + digits.slice(3);
+            else if (digits.length === 9 && digits.startsWith("9")) digits = "0" + digits;
+            return digits;
+        };
+        const allowedSim = normalizePhone(TELEBIRR_ALLOWED_SIM_NUMBER);
+        const receivedSim = simCandidates.map(normalizePhone).find(value => value && value === allowedSim);
+        if (!allowedSim || !receivedSim) {
+            console.warn("Rejected Telebirr SMS: missing or disallowed receiving SIM metadata", {
+                sender, receivedSimFields: simCandidates.length
+            });
+            return res.status(403).json({
+                success: false,
+                error: "SMS rejected: receiving SIM is not verified. Only the registered Telebirr SIM is accepted."
+            });
+        }
+
         if (sender !== "127" || !body || body.length > 5000) {
             return res.status(400).json({ success: false, error: "Invalid SMS payload" });
         }
