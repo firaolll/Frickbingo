@@ -6218,7 +6218,7 @@ html,body{
         </div>
     </div>
     <label class="profile-form-label" for="profileDepositAmount">Deposit amount (ETB)</label>
-    <input id="profileDepositAmount" type="number" min="10" max="1000" step="0.01" inputmode="decimal" placeholder="Enter deposit amount (10–1000 ETB)">
+    <input id="profileDepositAmount" type="number" min="1" max="1000" step="0.01" inputmode="decimal" placeholder="Enter deposit amount (1–1000 ETB)">
     <label class="profile-form-label" for="profileDepositSms">Telebirr SMS / transaction reference</label>
     <textarea id="profileDepositSms" rows="4" maxlength="3000" placeholder="Paste your Telebirr payment SMS or transaction details"></textarea>
     <div class="profile-form-label" id="depositScreenshotLabel" style="margin-top:12px;">Or upload a screenshot of the sender-side Telebirr SMS</div>
@@ -6875,7 +6875,7 @@ function applyAppLanguage(language) {
             depositAccountName: "Telebirr account name", depositAccountPhone: "Deposit phone number", copyDepositPhone: "📋 Copy phone number", phoneCopied: "Phone number copied!", copyFailed: "Could not copy phone number. Please copy it manually.",
             depositDescription: "Choose the payment method you used, enter the transferred amount, and paste the full payment SMS. Your deposit will be credited to Play Wallet after admin approval.",
             paymentMethod: "Payment method", depositAmount: "Deposit amount (ETB)",
-            paymentSms: "Payment SMS / confirmation", depositPlaceholder: "Minimum 10 ETB",
+            paymentSms: "Payment SMS / confirmation", depositPlaceholder: "Minimum 1 ETB",
             smsPlaceholder: "Paste the full payment SMS / confirmation here", submitDeposit: "📤 Submit Deposit",
             withdrawTitle: "💸 Withdrawal Request",
             withdrawDescription: "Withdrawals are paid from your Main Wallet. The requested amount is reserved when you submit and returned if the request is rejected.",
@@ -6888,7 +6888,7 @@ function applyAppLanguage(language) {
             depositAccountName: "የቴሌብር አካውንት ስም", depositAccountPhone: "የተቀማጭ ስልክ ቁጥር", copyDepositPhone: "📋 ስልክ ቁጥሩን ቅዳ", phoneCopied: "ስልክ ቁጥሩ ተቀድቷል!", copyFailed: "መቅዳት አልተቻለም። እባክዎ በእጅ ይቅዱ።",
             depositDescription: "የተጠቀሙትን የክፍያ ዘዴ ይምረጡ፣ የላኩትን መጠን ያስገቡ እና ሙሉ የክፍያ SMS ይለጥፉ። አስተዳዳሪው ካጸደቀው በኋላ ገንዘቡ ወደ Play Wallet ይገባል።",
             paymentMethod: "የክፍያ ዘዴ", depositAmount: "የተቀማጭ መጠን (ETB)",
-            paymentSms: "የክፍያ SMS / ማረጋገጫ", depositPlaceholder: "ቢያንስ 10 ETB ያስገቡ",
+            paymentSms: "የክፍያ SMS / ማረጋገጫ", depositPlaceholder: "ቢያንስ 1 ETB ያስገቡ",
             smsPlaceholder: "ሙሉውን የክፍያ SMS / ማረጋገጫ እዚህ ይለጥፉ", submitDeposit: "📤 ተቀማጭ ጥያቄ ላክ",
             withdrawTitle: "💸 የማውጣት ጥያቄ",
             withdrawDescription: "የሚወጣው ገንዘብ ከMain Wallet ይከፈላል። ጥያቄውን ሲያቀርቡ መጠኑ ይያዛል፤ ጥያቄው ከተከለከለ ይመለሳል።",
@@ -6901,7 +6901,7 @@ function applyAppLanguage(language) {
             depositAccountName: "Maqaa herrega Telebirr", depositAccountPhone: "Lakkoofsa bilbila maallaqa galchuu", copyDepositPhone: "📋 Lakkoofsa bilbilaa kooppii godhi", phoneCopied: "Lakkoofsi bilbilaa kooppii ta'eera!", copyFailed: "Kooppii gochuun hin danda'amne. Maaloo harkaan kooppii godhi.",
             depositDescription: "Mala kaffaltii fayyadamtan filadhaa, maallaqa ergitan galchaa, ergaa SMS kaffaltii guutuu maxxansaa. Admin erga mirkaneessee booda maallaqni Play Wallet keessa seena.",
             paymentMethod: "Mala kaffaltii", depositAmount: "Baay’ina maallaqa galchuu (ETB)",
-            paymentSms: "SMS kaffaltii / mirkaneessa", depositPlaceholder: "Xiqqaate 10 ETB galchaa",
+            paymentSms: "SMS kaffaltii / mirkaneessa", depositPlaceholder: "Xiqqaate 1 ETB galchaa",
             smsPlaceholder: "SMS kaffaltii guutuu asitti maxxansaa", submitDeposit: "📤 Gaaffii ergi",
             withdrawTitle: "💸 Gaaffii Maallaqa Baasuu",
             withdrawDescription: "Maallaqni Main Wallet irraa kaffalama. Yeroo gaaffii ergitan maallaqni ni qabama; gaaffiin yoo didame ni deebi’a.",
@@ -6914,7 +6914,7 @@ function applyAppLanguage(language) {
             depositAccountName: "ስም ሕሳብ Telebirr", depositAccountPhone: "ቁጽሪ ተሌፎን ተቐማጢ", copyDepositPhone: "📋 ቁጽሪ ተሌፎን ቅዳሕ", phoneCopied: "ቁጽሪ ተሌፎን ተቐዲሑ!", copyFailed: "ቁጽሪ ምቕዳሕ ኣይተኻእለን። ብኢድኩም ቅድሑ።",
             depositDescription: "ዝተጠቐምኩምሉ ኣገባብ ክፍሊት ምረጹ፣ ዝሰደድኩምዎ መጠን ኣእትዉ፣ ምሉእ SMS ክፍሊት ለጥፉ። ኣማሓዳሪ ድሕሪ ምጽዳቑ ገንዘብ ናብ Play Wallet ይኣቱ።",
             paymentMethod: "ኣገባብ ክፍሊት", depositAmount: "መጠን ተቐማጢ (ETB)",
-            paymentSms: "SMS ክፍሊት / መረጋገጺ", depositPlaceholder: "ብውሑዱ 10 ETB ኣእትዉ",
+            paymentSms: "SMS ክፍሊት / መረጋገጺ", depositPlaceholder: "ብውሑዱ 1 ETB ኣእትዉ",
             smsPlaceholder: "ምሉእ SMS ክፍሊት ኣብዚ ለጥፉ", submitDeposit: "📤 ሕቶ ተቐማጢ ስደዱ",
             withdrawTitle: "💸 ሕቶ ምውጻእ",
             withdrawDescription: "ገንዘብ ካብ Main Wallet ይኽፈል። ሕቶ ምስ ኣቕረብኩም መጠኑ ይተሓዝ፤ ሕቶኹም እንተተነጺጉ ይምለስ።",
@@ -14078,8 +14078,8 @@ async function submitProfileDeposit() {
     const amount = Number(document.getElementById("profileDepositAmount")?.value);
     const sms = String(document.getElementById("profileDepositSms")?.value || "").trim();
 
-    if (!Number.isFinite(amount) || amount < 10 || amount > 1000 || Math.round(amount * 100) !== amount * 100) {
-        showToast("Enter a valid deposit amount (10–1000 ETB).");
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1000 || Math.round(amount * 100) !== amount * 100) {
+        showToast("Enter a valid deposit amount (1–1000 ETB).");
         return;
     }
     if (sms.length < 5) {
