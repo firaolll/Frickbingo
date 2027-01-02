@@ -59,7 +59,7 @@ const TELEBIRR_ALLOWED_SIM_NUMBER = String(process.env.TELEBIRR_ALLOWED_SIM_NUMB
 const DATABASE_FILE =
 String(process.env.DATABASE_FILE || "frickbingo.db").trim();
 
-const MIN_DEPOSIT = 10;
+const MIN_DEPOSIT = 1;
 const MAX_DEPOSIT = 1000;
 const MIN_WITHDRAW = 50;
 const REFERRAL_PLAY_BONUS = 5;
